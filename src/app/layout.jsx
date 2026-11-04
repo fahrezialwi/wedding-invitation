@@ -9,7 +9,7 @@ const arabic = Scheherazade_New({
 });
 
 export const metadata = {
-  title: "#diPinangALWI",
+  title: "#diPInangALWI",
   description: "Undangan pernikahan " + wedding.bride + " & " + wedding.groom,
   referrer: "strict-origin-when-cross-origin",
 };

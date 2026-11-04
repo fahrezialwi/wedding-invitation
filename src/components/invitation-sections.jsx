@@ -33,7 +33,7 @@ export function SectionHome() {
           {"Minggu, 20 Desember 2026"}
         </p>
         {/* <p className="tag" data-bind="hashtag">
-          {"#diPinangALWI"}
+          {"#diPInangALWI"}
         </p> */}
         <a className="scroll-hint" href="#mempelai">
           {"Gulir ke bawah"}
@@ -538,17 +538,16 @@ export function SectionRsvp() {
 }
 
 const BEHIND_STORY = [
-  "Ada banyak hal yang pernah kita semogakan dalam diam, banyak harapan yang kita titipkan lewat doa, dan banyak masa depan yang hanya berani kita bayangkan.",
-  "Hingga akhirnya, kita sampai di titik ini. Bukan karena semua berjalan sempurna, tetapi karena Tuhan perlahan menjawab doa-doa yang pernah kita panjatkan.",
-  "Semoga kita bukan hanya menjadi doa yang dikabulkan, tetapi juga dua hati yang selalu memilih untuk bertahan, saling menggenggam, dan pulang ke satu sama lain.",
-  "Semoga yang hari ini kita syukuri, kelak menjadi cerita indah yang kita kenang bersama sampai tua.",
+  "Setiap perjalanan memiliki ceritanya sendiri, begitu pula dengan kita. Ada doa yang diam-diam kita panjatkan, harapan yang kita simpan, dan masa depan yang perlahan kita impikan bersama.",
+  "Hingga akhirnya, Allah mempertemukan langkah kita pada satu tujuan. Hari ini, dengan penuh syukur, kita memutuskan untuk melangkah lebih jauh, mengikat dua hati dalam satu janji.",
+  "Semoga perjalanan ini menjadi awal dari kisah panjang yang dipenuhi cinta, kesabaran, dan kebahagiaan. Bukan hanya untuk hari ini, tetapi untuk selamanya.",
 ];
 
 export function SectionBehindStory() {
   return (
     <section className="section save-date behind-story" id="behind-story">
       <div className="arch reveal">
-        <h2 className="script">{"Behind the Story"}</h2>
+        <h2 className="script">{"Our Story"}</h2>
         {BEHIND_STORY.map((text) => (
           <p className="verse-text" key={text}>
             {text}
@@ -574,7 +573,7 @@ export function SectionPenutup() {
         </p>
         <p>{"Atas kehadiran dan doa restunya kami ucapkan terima kasih."}</p>
         {/* <div className="tag" data-bind="hashtag">
-          {"#diPinangALWI"}
+          {"#diPInangALWI"}
         </div> */}
       </div>
     </section>
@@ -592,7 +591,7 @@ export function InvitationFooter() {
         height="466"
       /> */}
       <div className="tag" data-bind="hashtag">
-        {"#diPinangALWI"}
+        {"#diPInangALWI"}
       </div>
       <p className="micro">
         {"The Wedding of "}
