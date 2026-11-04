@@ -1,0 +1,10 @@
+{
+  "version": "1.200",
+  "styles": [
+    "Regular 400",
+    "Bold 700"
+  ],
+  "charactersPerStyle": 757,
+  "lowercaseZ": "Baseline z with no long descending loop; accented z rebuilt.",
+  "bold": "Real expanded vector outlines, 36 font units total stroke expansion; no browser faux bold."
+}
