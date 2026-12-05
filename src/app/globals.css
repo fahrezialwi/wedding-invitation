@@ -3887,7 +3887,7 @@ body {
   z-index: 1;
 }
 .youtube-viewport:empty:after {
-  content: "Tentrem Ayem";
+  content: "Musik";
   position: absolute;
   inset: 0;
   display: grid;

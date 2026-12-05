@@ -1215,7 +1215,7 @@ export function initializeInvitation() {
   }
   function startReadyYouTube(){
    if(!ytReady||!ytPlayer)return;
-   clearTimeout(ytPlayTimer);ytPendingPlay=false;setSoundState('starting','Memulai Tentrem Ayem…');
+   clearTimeout(ytPlayTimer);ytPendingPlay=false;setSoundState('starting','Memulai lagu…');
    ytPlayer.unMute();ytPlayer.setVolume(70);ytPlayer.playVideo();
    ytPlayTimer=later(()=>{if(!ytPlaying){setSoundState('needs-tap','Tekan Aktifkan musik untuk memulai suara.');musicHelp('Musik belum aktif. Tekan tombol di bawah untuk memulai suara.');}},4500);
   }
@@ -1225,7 +1225,7 @@ export function initializeInvitation() {
    if(['http:','https:'].includes(location.protocol))vars.origin=location.origin;
    ytPlayer=new YT.Player('youtube-player',{width:'100%',height:'200',videoId:activeYouTubeId,playerVars:vars,events:{
     onReady(event){clearTimeout(ytLoadTimer);ytReady=true;ytLoading=false;event.target.setVolume(70);const iframe=event.target.getIframe();iframe.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen');iframe.setAttribute('referrerpolicy','strict-origin-when-cross-origin');setSoundState('ready','Musik siap. Buka undangan atau tekan Putar lagu.');if(ytPendingPlay)startReadyYouTube();updateSoundtrackButton();},
-    onStateChange(event){if([1,2].includes(event.data))clearTimeout(ytPlayTimer);ytPlaying=event.data===1;if(ytPlaying){const muted=event.target.isMuted(),volume=event.target.getVolume();if(muted||volume===0){ytPlaying=false;setSoundState('muted','Pemutar masih bisu. Tekan Aktifkan musik.');musicHelp('Pemutar masih dalam kondisi bisu. Tekan Aktifkan musik.');}else setSoundState('playing','Tentrem Ayem sedang diputar · volume '+volume+'%.');}else if(event.data===2)setSoundState('paused','Musik dijeda. Tekan Putar musik untuk melanjutkan.');else if(event.data===3)setSoundState('buffering','Lagu sedang dimuat…');updateSoundtrackButton();},
+    onStateChange(event){if([1,2].includes(event.data))clearTimeout(ytPlayTimer);ytPlaying=event.data===1;if(ytPlaying){const muted=event.target.isMuted(),volume=event.target.getVolume();if(muted||volume===0){ytPlaying=false;setSoundState('muted','Pemutar masih bisu. Tekan Aktifkan musik.');musicHelp('Pemutar masih dalam kondisi bisu. Tekan Aktifkan musik.');}else setSoundState('playing','Lagu sedang diputar · volume '+volume+'%.');}else if(event.data===2)setSoundState('paused','Musik dijeda. Tekan Putar musik untuk melanjutkan.');else if(event.data===3)setSoundState('buffering','Lagu sedang dimuat…');updateSoundtrackButton();},
     onAutoplayBlocked(){clearTimeout(ytPlayTimer);ytPendingPlay=false;ytPlaying=false;setSoundState('needs-tap','Browser meminta satu ketukan lagi untuk memulai musik.');musicHelp('Browser menahan pemutaran otomatis. Tekan Aktifkan musik.');updateSoundtrackButton();},
     onError(event){clearTimeout(ytLoadTimer);clearTimeout(ytPlayTimer);ytPlaying=false;ytLoading=false;document.body.dataset.musicError=String(event.data);const msg=event.data===153?'YouTube memerlukan halaman dari server atau hosting. Gunakan pembuka MULAI-OLIVE.cmd pada paket pratinjau, atau pilih MP3.':'YouTube belum dapat memutar lagu ini. Coba tombol putar pada pemutar, atau pilih MP3.';setSoundState('error',msg);musicHelp(msg);updateSoundtrackButton();}
    }});
