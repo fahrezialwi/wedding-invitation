@@ -418,7 +418,7 @@ export function SectionHadiah() {
 export function SectionRsvp() {
   return (
     <section className="section rsvp" id="rsvp">
-      <div className="reveal">
+      <div className="reveal" data-reveal-group="rsvp-card">
         <span className="section-number">{"06 / DOA & KEHADIRAN"}</span>
         <h2>{"RSVP & Ucapan"}</h2>
         <p className="lead">
@@ -427,7 +427,7 @@ export function SectionRsvp() {
           }
         </p>
       </div>
-      <form id="rsvp-form" className="reveal">
+      <form id="rsvp-form" className="reveal" data-reveal-group="rsvp-card">
         {/* Isian jebakan untuk bot; tersembunyi dari tamu. */}
         <div className="rsvp-hp" aria-hidden="true">
           <label htmlFor="rsvp-website">{"Website"}</label>

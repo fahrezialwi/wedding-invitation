@@ -417,8 +417,15 @@ export function initializeInvitation() {
       (items) =>
         items.forEach((item) => {
           if (item.isIntersecting) {
-            item.target.classList.add("visible");
-            revealObserver.unobserve(item.target);
+            // Elemen dengan data-reveal-group yang sama muncul serentak (mis. judul + formulir RSVP).
+            const group = item.target.dataset.revealGroup;
+            const targets = group
+              ? $$(`[data-reveal-group="${group}"]`)
+              : [item.target];
+            targets.forEach((el) => {
+              el.classList.add("visible");
+              revealObserver.unobserve(el);
+            });
           }
         }),
       {
