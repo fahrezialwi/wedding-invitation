@@ -225,6 +225,8 @@ export function initializeInvitation() {
       }),
       akadLabel: `${c.akadStart.replace(":", ".")} – ${c.akadEnd.replace(":", ".")} WIB`,
       receptionLabel: `${c.receptionStart.replace(":", ".")} – ${c.receptionEnd.replace(":", ".")} WIB`,
+      // Akad & Resepsi digabung dalam satu kartu.
+      eventLabel: `${c.akadStart.replace(":", ".")} WIB – selesai`,
     };
   }
   function render() {
@@ -521,10 +523,8 @@ export function initializeInvitation() {
   listen($("#calendar"), "click", () => {
     const c = WEDDING_CONFIG,
       now = icsDate(new Date());
-    const events = [
-      ["akad", "Akad Nikah", c.akadStart, c.akadEnd],
-      ["resepsi", "Resepsi", c.receptionStart, c.receptionEnd],
-    ];
+    // Satu acara gabungan; jam selesai memakai perkiraan dari receptionEnd.
+    const events = [["akad-resepsi", "Akad & Resepsi", c.akadStart, c.receptionEnd]];
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
@@ -583,9 +583,17 @@ export function initializeInvitation() {
     const time = d.toLocaleTimeString("id-ID", { ...opt, hour: "2-digit", minute: "2-digit", hour12: false });
     return `${date}, ${time} WIB`;
   };
+  // Efek pudar di bawah daftar ucapan hanya saat masih ada ucapan di bawahnya.
+  function updateWishesFade() {
+    const l = $("#wishes-list");
+    l.classList.toggle("has-more", l.scrollHeight - l.scrollTop - l.clientHeight > 4);
+  }
+  listen($("#wishes-list"), "scroll", updateWishesFade, { passive: true });
+  listen(window, "resize", updateWishesFade);
   function renderWishes() {
     const list = $("#wishes-list");
     list.replaceChildren();
+    frame(updateWishesFade);
     const wishes = (wishesCache || []).filter(
       (x) => x && typeof x.name === "string" && typeof x.message === "string" && x.message.trim(),
     );
@@ -1265,13 +1273,22 @@ export function initializeInvitation() {
       "src",
       `https://www.youtube-nocookie.com/embed/${galleryVideoId}?rel=0&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`,
     );
+    // Ingat apakah musik sedang berputar, supaya bisa dilanjutkan saat popup ditutup.
+    resumeMusicAfterVideo = WEDDING_CONFIG.music
+      ? !music.paused && !music.muted
+      : ytPlaying;
     pauseSoundtrack();
     $("#video-lightbox").showModal();
   });
-  // Video berhenti saat popup ditutup.
-  listen($("#video-lightbox"), "close", () =>
-    $("#gallery-video-frame").removeAttribute("src"),
-  );
+  // Video berhenti saat popup ditutup; musik latar dilanjutkan bila tadi sedang berputar.
+  let resumeMusicAfterVideo = false;
+  listen($("#video-lightbox"), "close", () => {
+    $("#gallery-video-frame").removeAttribute("src");
+    if (!resumeMusicAfterVideo) return;
+    resumeMusicAfterVideo = false;
+    if (WEDDING_CONFIG.music) playLocalMusic();
+    else if (ytReady && ytPlayer) ytPlayer.playVideo();
+  });
   // Saat video YouTube di Galeri/Live diputar, musik latar dijeda.
   function pauseSoundtrack(){
    if(!music.paused)music.pause();

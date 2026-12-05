@@ -202,31 +202,9 @@ export function SectionAcara() {
         </p>
       </div>
       <article className="event-card reveal">
-        <h3 className="script">{"Akad Nikah"}</h3>
+        <h3 className="script">{"Akad & Resepsi"}</h3>
         <p className="event-day" data-bind="fullDate"></p>
-        <p className="event-time" data-bind="akadLabel"></p>
-        <div className="event-location">
-          <div className="event-location-text">
-            <p className="event-venue" data-bind="venue"></p>
-            <p className="event-address" data-bind="address"></p>
-            <a
-              className="btn map-link"
-              target="_blank"
-              rel="noopener noreferrer"
-              hidden={true}
-            >
-              <svg className="icon" aria-hidden="true">
-                <use href="#i-pin"></use>
-              </svg>
-              {"Lihat Lokasi"}
-            </a>
-          </div>
-        </div>
-      </article>
-      <article className="event-card reveal">
-        <h3 className="script">{"Resepsi"}</h3>
-        <p className="event-day" data-bind="fullDate"></p>
-        <p className="event-time" data-bind="receptionLabel"></p>
+        <p className="event-time" data-bind="eventLabel"></p>
         <div className="event-location">
           <div className="event-location-text">
             <p className="event-venue" data-bind="venue"></p>
@@ -330,7 +308,7 @@ export function SectionGaleri() {
         hidden={true}
       >
         <img id="gallery-video-thumb" alt="Video prewedding Pipit dan Alwi" loading="lazy" />
-        <span className="video-play" aria-hidden="true"></span>
+        <span className="video-play" aria-hidden="true">{"Putar Video"}</span>
       </button>
       <div className="gallery-stage reveal" hidden={true}>
         <img id="gallery-stage-image" alt="Galeri foto Pipit dan Alwi" />

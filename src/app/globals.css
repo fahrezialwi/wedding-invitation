@@ -5422,3 +5422,59 @@ body {
   overflow: hidden;
 }
 
+
+/* Tombol play video Galeri di pojok kanan bawah (pil kecil) agar thumbnail tidak tertutup. */
+.gallery .gallery-video .video-play {
+  top: auto;
+  left: auto;
+  right: 14px;
+  bottom: 14px;
+  transform: none;
+  width: auto;
+  height: 34px;
+  padding: 0 14px 0 32px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  font-family: var(--modern-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: #263a27;
+  background: #ffffffe0;
+  box-shadow: 0 6px 18px #0003;
+}
+.gallery .gallery-video .video-play::after {
+  left: 14px;
+  transform: translateY(-50%);
+  border-width: 6px 0 6px 10px;
+}
+
+/* Tombol musik (Jeda) memakai hijau yang sama dengan tombol lain (Lihat Lokasi, Kirim). */
+.sound-button.playing {
+  background: rgb(83, 97, 66);
+  border-color: rgb(83, 97, 66);
+  color: #fff;
+}
+
+/* Daftar ucapan dibatasi tingginya; sisanya digulir di dalam kartu. */
+#wishes-list {
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(83, 97, 66, 0.35) transparent;
+}
+#wishes-list::-webkit-scrollbar {
+  width: 4px;
+}
+#wishes-list::-webkit-scrollbar-thumb {
+  background: rgba(83, 97, 66, 0.35);
+  border-radius: 4px;
+}
+/* Pudar di bagian bawah selama masih ada ucapan yang belum terlihat. */
+#wishes-list.has-more {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 48px), transparent);
+}
