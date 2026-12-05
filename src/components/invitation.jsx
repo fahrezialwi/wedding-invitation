@@ -136,6 +136,15 @@ export default function Invitation() {
           </filter>
         </defs>
       </svg>
+      <aside className="desktop-hero" aria-hidden="true">
+        <img data-photo="desktopPhoto" alt="" />
+        <div className="desktop-hero-copy">
+          <p className="desktop-hero-label">{"The Wedding Of"}</p>
+          <p className="desktop-hero-names" data-bind="couple">
+            {"Pipit & Alwi"}
+          </p>
+        </div>
+      </aside>
       <div
         className="cover"
         id="cover"

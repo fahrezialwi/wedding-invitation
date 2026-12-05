@@ -51,6 +51,8 @@
   "music": "",
   "coverPhoto": "/assets/couple/cover-8611.webp",
   "heroPhoto": "/assets/couple/hero-9306.webp",
+  "desktopPhoto": "/assets/couple/desktop-9816.webp",
+  "desktopPhotoDemo": false,
   "storyPhoto1": "/assets/couple/gallery-couple-1.webp",
   "storyPhoto2": "/assets/couple/gallery-couple-2.webp",
   "storyPhoto3": "/assets/couple/gallery-couple-3.webp",
