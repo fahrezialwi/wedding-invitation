@@ -237,8 +237,6 @@ export function initializeInvitation() {
     document.title = `${b.couple} · ${WEDDING_CONFIG.designVariant} — ${b.fullDate}`;
     $('meta[name="description"]').content =
       `Undangan pernikahan ${b.couple}, ${b.fullDate}.`;
-    if (!$("#guest-name").value && guest !== "Tamu Undangan")
-      $("#guest-name").value = guest;
     ["bride", "groom"].forEach((role) => {
       const portrait = $(`#portrait-${role}`);
       portrait.replaceChildren();
@@ -576,11 +574,14 @@ export function initializeInvitation() {
     }
     renderWishes();
   }
+  // Tanggal dan jam ucapan, selalu dalam WIB: "5 Des 2026, 14.03 WIB".
   const wishDate = (v) => {
     const d = new Date(v);
-    return isNaN(d)
-      ? ""
-      : d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+    if (isNaN(d)) return "";
+    const opt = { timeZone: "Asia/Jakarta" };
+    const date = d.toLocaleDateString("id-ID", { ...opt, day: "numeric", month: "short", year: "numeric" });
+    const time = d.toLocaleTimeString("id-ID", { ...opt, hour: "2-digit", minute: "2-digit", hour12: false });
+    return `${date}, ${time} WIB`;
   };
   function renderWishes() {
     const list = $("#wishes-list");
