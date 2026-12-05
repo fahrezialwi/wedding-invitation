@@ -5653,3 +5653,26 @@ body {
     transform: none;
   }
 }
+
+/* Urutan ditukar: Wedding Event tampil sebelum Save the Date, tetapi latarnya tetap per posisi.
+   Wedding Event memakai latar gambar joglo (bekas Save the Date), Save the Date memakai latar parallax. */
+#acara {
+  background: var(--cover) center bottom/cover no-repeat;
+  padding-bottom: 290px;
+  min-height: 710px;
+}
+#tanggal {
+  background: transparent;
+  padding-bottom: 42px;
+  min-height: 0;
+}
+@media (max-width: 450px) {
+  #acara {
+    padding-bottom: 270px;
+  }
+}
+
+/* Jarak bawah kartu mempelai pria sebelum section berikutnya. */
+.couple {
+  padding-bottom: 40px;
+}

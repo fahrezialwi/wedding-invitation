@@ -29,9 +29,6 @@ export function SectionHome() {
           <img data-photo="heroPhoto" alt="Foto Pipit dan Alwi" />
         </div>
         <h2 data-bind="couple">{"Pipit & Alwi"}</h2>
-        <p className="hero-date" data-bind="fullDate">
-          {"Minggu, 20 Desember 2026"}
-        </p>
         {/* <p className="tag" data-bind="hashtag">
           {"#diPInangALWI"}
         </p> */}

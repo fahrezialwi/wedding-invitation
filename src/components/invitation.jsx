@@ -183,8 +183,8 @@ export default function Invitation() {
         <InvitationBackground />
         <SectionHome />
         <SectionMempelai />
-        <SectionTanggal />
         <SectionAcara />
+        <SectionTanggal />
         <SectionPhotobooth />
         <SectionGaleri />
         <SectionLive />
