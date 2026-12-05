@@ -177,8 +177,8 @@ export default function Invitation() {
         <SectionTanggal />
         <SectionAcara />
         <SectionPhotobooth />
-        <SectionLive />
         <SectionGaleri />
+        <SectionLive />
         <SectionBehindStory />
         <SectionHadiah />
         <SectionRsvp />
@@ -316,6 +316,45 @@ export default function Invitation() {
           {"×"}
         </button>
         <img id="lightbox-image" alt="" />
+        <button
+          className="lightbox-nav prev"
+          id="lightbox-prev"
+          aria-label="Foto sebelumnya"
+        >
+          {"‹"}
+        </button>
+        <button
+          className="lightbox-nav next"
+          id="lightbox-next"
+          aria-label="Foto berikutnya"
+        >
+          {"›"}
+        </button>
+        <div className="photo-view-caption" data-bind="couple">
+          {"Pipit & Alwi"}
+        </div>
+      </dialog>
+      <dialog
+        className="lightbox video-lightbox"
+        id="video-lightbox"
+        aria-label="Video prewedding"
+      >
+        <button
+          className="close-dialog"
+          data-close="video-lightbox"
+          aria-label="Tutup video"
+        >
+          {"×"}
+        </button>
+        <div className="video-lightbox-frame">
+          <iframe
+            id="gallery-video-frame"
+            title="Video Prewedding Pipit dan Alwi"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen={true}
+          ></iframe>
+        </div>
         <div className="photo-view-caption" data-bind="couple">
           {"Pipit & Alwi"}
         </div>

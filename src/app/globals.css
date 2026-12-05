@@ -5022,7 +5022,7 @@ body {
   padding-bottom: 45px;
 }
 
-/* Kartu nama tamu di sampul dan judul Galeri Foto rata tengah. */
+/* Kartu nama tamu di sampul dan judul Galeri rata tengah. */
 .cover-greeting,
 .cover-greeting p,
 .gallery h2 {
@@ -5147,3 +5147,278 @@ body {
   line-height: 1.5;
   letter-spacing: 0;
 }
+
+/* Video prewedding YouTube di atas foto Galeri. */
+.gallery .gallery-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 24px 0 14px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1f2a1f;
+  box-shadow: 0 10px 28px #304c3526;
+}
+.gallery .gallery-video[hidden] {
+  display: none;
+}
+.gallery .gallery-video {
+  display: block;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.gallery .gallery-video img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s;
+}
+.gallery .gallery-video:hover img {
+  transform: scale(1.03);
+}
+.gallery .gallery-video .video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 62px;
+  height: 62px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #ffffffd9;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px #0004;
+}
+.gallery .gallery-video .video-play::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  transform: translate(-50%, -50%);
+  border-style: solid;
+  border-width: 11px 0 11px 18px;
+  border-color: transparent transparent transparent #263a27;
+}
+
+/* Popup video prewedding: tampilan sama seperti popup foto, lebih lebar. */
+.video-lightbox {
+  width: min(960px, calc(100vw - 24px));
+  padding: 0;
+  overflow: hidden;
+}
+.video-lightbox .video-lightbox-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.video-lightbox iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Tombol geser kiri/kanan di popup foto galeri. */
+.lightbox .lightbox-nav {
+  position: absolute;
+  top: calc(50% - 22px);
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffffc7;
+  backdrop-filter: blur(8px);
+  color: #263a27;
+  font-size: 24px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0 0 3px;
+}
+.lightbox .lightbox-nav.prev {
+  left: 12px;
+}
+.lightbox .lightbox-nav.next {
+  right: 12px;
+}
+.lightbox .lightbox-nav[hidden] {
+  display: none;
+}
+
+/* Foto besar galeri disembunyikan; foto dibuka lewat popup dari grid. */
+.gallery .gallery-stage[hidden] {
+  display: none;
+}
+
+/* Kotak foto ke-9: tanda "Lihat lainnya" untuk menampilkan semua foto. */
+.gallery-tile.gallery-more .tile-number {
+  display: none;
+}
+.gallery-tile .gallery-more-label {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: #1f2a1fa6;
+  color: var(--cream, #fffdf4);
+  font-family: var(--modern-body);
+  text-align: center;
+}
+.gallery-tile .gallery-more-label strong {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.gallery-tile .gallery-more-label span {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* Judul RSVP berada di atas formulir: bayangan formulir tidak menimpa judul (penyebab beda warna),
+   dan formulir naik 1px agar tidak ada garis/celah di sambungan. */
+.rsvp > div:first-child {
+  position: relative;
+  /* Formulir juga z-index 1 dari aturan lain, jadi judul harus 2. */
+  z-index: 2;
+  box-shadow: none;
+}
+.rsvp form {
+  position: relative;
+  margin-top: -1px;
+}
+
+/* Galeri berlatar krem polos (latar aslinya). Live Streaming section sendiri dengan latar
+   parallax (transparan, memperlihatkan latar halaman) seperti Wedding Event. */
+.gallery {
+  background: #fbfcf7;
+}
+.live {
+  background: transparent;
+}
+
+/* ===== Sampul baru: foto penuh satu layar (referensi gaya sinematik) ===== */
+#cover {
+  background: #1b221b;
+}
+#cover .cover-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 13svh 0 6svh;
+}
+/* Foto memenuhi seluruh sampul, di belakang semua teks. */
+#cover .cover-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #1b221b;
+}
+#cover .cover-photo img {
+  object-position: center 55%;
+}
+/* Lapisan gelap agar teks terbaca: lebih gelap di atas dan bawah. */
+#cover .cover-content::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 16, 12, 0.62) 0%,
+    rgba(12, 16, 12, 0.28) 32%,
+    rgba(12, 16, 12, 0.2) 55%,
+    rgba(12, 16, 12, 0.72) 100%
+  );
+}
+/* Kotak judul tetap static supaya foto (absolute) mengacu ke seluruh sampul;
+   teks di dalamnya yang dinaikkan di atas lapisan gelap. */
+#cover .cover-label,
+#cover h1,
+#cover .cover-greeting,
+#cover .cover-open {
+  position: relative;
+  z-index: 2;
+  top: auto;
+  left: auto;
+  transform: none;
+}
+#cover .cover-top {
+  position: static;
+  width: 86%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#cover .cover-label {
+  top: 0;
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  color: rgba(255, 255, 255, 0.82);
+}
+#cover h1 {
+  margin: 0;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+/* Kartu penerima: kaca gelap di bagian bawah. */
+#cover .cover-greeting {
+  width: 84%;
+  margin-top: auto;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(18, 22, 17, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+}
+#cover .cover-greeting .greeting,
+#cover .cover-greeting .at-place {
+  color: rgba(255, 255, 255, 0.72);
+}
+#cover .cover-greeting .guest {
+  color: #fff;
+}
+#cover .cover-open {
+  margin-top: 18px;
+}
+#cover .btn {
+  background: #fffdf4;
+  color: #2f3f2c;
+  border: 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* Isian jebakan bot di formulir RSVP: tidak terlihat dan tidak bisa difokus. */
+.rsvp-hp {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+

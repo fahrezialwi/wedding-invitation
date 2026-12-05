@@ -49,11 +49,14 @@ export function initializeInvitation() {
   let WEDDING_CONFIG = structuredClone(initialConfig);
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+  // Nama tamu dari ?to= atau ?kepada=. Keduanya sama, tetapi ?kepada= dipakai untuk
+  // tamu keluarga Nasution sehingga nama orang tua mempelai pria memakai versi Nasution.
+  const urlParams = new URLSearchParams(location.search);
+  const forNasution = urlParams.has("kepada");
   const guest =
-    (new URLSearchParams(location.search).get("to") || "Tamu Undangan")
+    (urlParams.get("kepada") || urlParams.get("to") || "Tamu Undangan")
       .trim()
       .slice(0, 100) || "Tamu Undangan";
-  const storeKey = "serat-katresnan-rsvp-v1";
   const music = $("#music");
   const photoSelector = '[data-photo], .portrait img, #gallery-grid img, #gallery-stage-image, #lightbox-image';
   const watchedPhotos = new WeakSet();
@@ -140,7 +143,7 @@ export function initializeInvitation() {
     const url = safeUrl(c.liveUrl),
       id = url ? youtubeVideoId(url) : "",
       frame = $("#live-frame"),
-      src = id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1` : "";
+      src = id ? `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}` : "";
     if (frame.getAttribute("src") !== src) {
       if (src) frame.setAttribute("src", src);
       else frame.removeAttribute("src");
@@ -151,6 +154,22 @@ export function initializeInvitation() {
     $("#live-youtube").href = url;
     $("#live-youtube").hidden = !id;
     $("#live-empty").hidden = !!url;
+  }
+  // Video prewedding (YouTube) di Galeri: thumbnail, diklik → popup besar.
+  let galleryVideoId = "";
+  function renderGalleryVideo(c) {
+    const url = safeUrl(c.galleryVideoUrl || ""),
+      id = url ? youtubeVideoId(url) : "",
+      box = $("#gallery-video"),
+      thumb = $("#gallery-video-thumb");
+    if (!box || !thumb) return;
+    galleryVideoId = id;
+    const src = id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "";
+    if (thumb.getAttribute("src") !== src) {
+      if (src) thumb.setAttribute("src", src);
+      else thumb.removeAttribute("src");
+    }
+    box.hidden = !id;
   }
   function toast(message) {
     $("#toast").textContent = message;
@@ -171,6 +190,10 @@ export function initializeInvitation() {
     const c = WEDDING_CONFIG;
     return {
       ...c,
+      groomParents:
+        forNasution && c.groomParentsNasution
+          ? c.groomParentsNasution
+          : c.groomParents,
       couple: `${c.bride} & ${c.groom}`,
       monogram: c.groom.slice(0, 1) + c.bride.slice(0, 1),
       groomInitial: c.groom.slice(0, 1),
@@ -248,12 +271,12 @@ export function initializeInvitation() {
     });
     $("#live").hidden = !safeUrl(c.liveUrl);
     renderLive(c);
+    renderGalleryVideo(c);
     $("#bank-content").hidden = !(c.bank && c.account);
     $("#bank-empty").hidden = !!(c.bank && c.account);
     $("#gift-address-content").hidden = !c.giftAddress;
-    $("#rsvp-note").textContent = c.whatsapp
-      ? "Konfirmasi disimpan di perangkat ini. Setelah menyimpan, lanjutkan dengan tombol WhatsApp untuk mengirim kepada mempelai."
-      : "Mode contoh: konfirmasi tersimpan di perangkat ini dan belum dikirim kepada mempelai.";
+    $("#rsvp-note").textContent =
+      "Konfirmasi dan ucapan Anda langsung diterima oleh kedua mempelai.";
     if (music.getAttribute("src") !== (c.music || null)) {
       music.pause();
       if (c.music) music.src = c.music;
@@ -266,11 +289,15 @@ export function initializeInvitation() {
     renderWishes();
     refreshExtra();
   }
+  let galleryExpanded = false;
   function renderGallery() {
     const grid = $("#gallery-grid");
     grid.replaceChildren();
     const photos = WEDDING_CONFIG.gallery;
-    const n = photos.length || 4;
+    // Maksimal 9 kotak; kotak ke-9 jadi tombol "Lihat lainnya".
+    const limit = 9;
+    const collapsed = !galleryExpanded && photos.length > limit;
+    const n = collapsed ? limit : photos.length || 4;
     for (let i = 0; i < n; i++) {
       const button = document.createElement(photos.length ? "button" : "div");
       button.className = "gallery-tile";
@@ -282,11 +309,22 @@ export function initializeInvitation() {
         im.alt = `Momen ${WEDDING_CONFIG.bride} & ${WEDDING_CONFIG.groom}, foto ${i + 1}`;
         im.loading = "lazy";
         button.append(im);
-        listen(button, "click", () => {
-          $("#lightbox-image").src = photos[i];
-          $("#lightbox-image").alt = im.alt;
-          $("#lightbox").showModal();
-        });
+        if (collapsed && i === limit - 1) {
+          button.classList.add("gallery-more");
+          button.setAttribute("aria-label", `Lihat ${photos.length - i} foto lainnya`);
+          const more = document.createElement("span");
+          more.className = "gallery-more-label";
+          const count = document.createElement("strong");
+          count.textContent = `+${photos.length - i}`;
+          const text = document.createElement("span");
+          text.textContent = "Lihat lainnya";
+          more.append(count, text);
+          button.append(more);
+          listen(button, "click", () => {
+            galleryExpanded = true;
+            renderGallery();
+          });
+        } else listen(button, "click", () => openLightbox(i));
       } else {
         const d = document.createElement("div");
         d.className = "gallery-empty";
@@ -523,69 +561,64 @@ export function initializeInvitation() {
     );
     toast("Kalender diunduh. Buka berkas untuk menyimpan acaranya.");
   });
-  function readWishes() {
+  // Ucapan tamu dimuat dari database (Neon) lewat /api/rsvp.
+  let wishesCache = null,
+    wishesError = false;
+  async function loadWishes() {
     try {
-      const v = JSON.parse(localStorage.getItem(storeKey) || "[]");
-      return Array.isArray(v)
-        ? v
-            .filter(
-              (x) =>
-                x &&
-                typeof x.name === "string" &&
-                typeof x.message === "string" &&
-                x.wedding ===
-                  WEDDING_CONFIG.groom +
-                    "|" +
-                    WEDDING_CONFIG.bride +
-                    "|" +
-                    WEDDING_CONFIG.date,
-            )
-            .slice(-100)
-        : [];
+      const res = await fetch("/api/rsvp", { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      wishesCache = Array.isArray(data.wishes) ? data.wishes : [];
+      wishesError = false;
     } catch {
-      return [];
+      wishesError = true;
     }
+    renderWishes();
   }
+  const wishDate = (v) => {
+    const d = new Date(v);
+    return isNaN(d)
+      ? ""
+      : d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  };
   function renderWishes() {
     const list = $("#wishes-list");
     list.replaceChildren();
-    const wishes = readWishes().filter((x) => x.message.trim());
+    const wishes = (wishesCache || []).filter(
+      (x) => x && typeof x.name === "string" && typeof x.message === "string" && x.message.trim(),
+    );
     $("#wishes-count").textContent = wishes.length + " ucapan";
     if (!wishes.length) {
       const p = document.createElement("p");
       p.className = "empty-wishes";
-      p.textContent = "Jadilah yang pertama merangkai doa untuk kami.";
+      p.textContent =
+        wishesCache === null
+          ? wishesError
+            ? "Ucapan belum dapat dimuat. Muat ulang halaman untuk mencoba lagi."
+            : "Memuat ucapan…"
+          : "Jadilah yang pertama merangkai doa untuk kami.";
       list.append(p);
       return;
     }
-    wishes
-      .slice()
-      .reverse()
-      .forEach((w) => {
-        const d = document.createElement("article");
-        d.className = "wish";
-        const title = document.createElement("h4");
-        title.textContent = w.name.slice(0, 100);
-        const msg = document.createElement("p");
-        msg.textContent = w.message.slice(0, 500);
-        const status = document.createElement("div");
-        status.className = "micro";
-        status.textContent =
-          (w.attendance === "yes" ? "Berencana hadir" : "Mendoakan dari jauh") +
-          " · Tersimpan di perangkat ini";
-        d.append(title, msg, status);
-        list.append(d);
-      });
+    wishes.forEach((w) => {
+      const d = document.createElement("article");
+      d.className = "wish";
+      const title = document.createElement("h4");
+      title.textContent = w.name.slice(0, 100);
+      const msg = document.createElement("p");
+      msg.textContent = w.message.slice(0, 500);
+      const status = document.createElement("div");
+      status.className = "micro";
+      status.textContent = wishDate(w.created_at);
+      d.append(title, msg, status);
+      list.append(d);
+    });
   }
   function attendanceChange() {
     const yes = $("#attendance").value === "yes";
-    $("#event-options").hidden = !yes;
     $("#pax").disabled = !yes;
     $("#pax").required = yes;
-    $$("#event-options input").forEach((i) => {
-      i.disabled = !yes;
-      if (!yes) i.checked = false;
-    });
   }
   listen($("#attendance"), "change", attendanceChange);
   listen(
@@ -593,8 +626,10 @@ export function initializeInvitation() {
     "input",
     () => ($("#message-count").textContent = $("#wish-message").value.length),
   );
-  listen($("#rsvp-form"), "submit", (e) => {
+  let rsvpSending = false;
+  listen($("#rsvp-form"), "submit", async (e) => {
     e.preventDefault();
+    if (rsvpSending) return;
     const name = $("#guest-name").value.trim();
     if (!name) {
       $("#guest-name").setCustomValidity("Silakan isi nama Anda.");
@@ -602,54 +637,41 @@ export function initializeInvitation() {
       return;
     }
     const attendance = $("#attendance").value;
-    const events = $$("#event-options input:checked").map((i) => i.value);
-    if (attendance === "yes" && !events.length) {
-      toast("Pilih setidaknya satu acara yang akan dihadiri.");
-      return;
-    }
     const record = {
       name,
       attendance,
       pax: attendance === "yes" ? Number($("#pax").value) : 0,
-      events,
       message: $("#wish-message").value.trim(),
-      date: new Date().toISOString(),
-      wedding:
-        WEDDING_CONFIG.groom +
-        "|" +
-        WEDDING_CONFIG.bride +
-        "|" +
-        WEDDING_CONFIG.date,
+      isNasution: forNasution,
+      website: $("#rsvp-website")?.value || "",
     };
-    let stored = false;
+    const submit = $("#rsvp-form .submit"),
+      label = $("#submit-label");
+    rsvpSending = true;
+    submit.disabled = true;
+    label.textContent = "Mengirim…";
     try {
-      let all = JSON.parse(localStorage.getItem(storeKey) || "[]");
-      if (!Array.isArray(all)) all = [];
-      all.push(record);
-      localStorage.setItem(storeKey, JSON.stringify(all.slice(-100)));
-      stored = true;
-    } catch {}
-    renderWishes();
-    const phone = WEDDING_CONFIG.whatsapp.replace(/\D/g, "");
-    const wa = $("#whatsapp-confirm");
-    wa.hidden = !phone;
-    if (phone) {
-      const message = `Assalamu'alaikum, saya ${record.name}.\nKonfirmasi pernikahan ${WEDDING_CONFIG.bride} & ${WEDDING_CONFIG.groom}, ${dateBindings().fullDate}.\n${attendance === "yes" ? `Insyaallah hadir (${record.pax} orang).\nAcara: ${events.join(", ")}.` : "Mohon maaf, belum dapat hadir."}\n\n${record.message}`;
-      wa.href =
-        "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+      const res = await fetch("/api/rsvp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(record),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Konfirmasi gagal dikirim. Silakan coba lagi.");
+      if (data.wish && data.wish.message) wishesCache = [data.wish, ...(wishesCache || [])];
+      renderWishes();
+      $("#wish-message").value = "";
+      $("#message-count").textContent = "0";
+      $("#rsvp-status").textContent = "Terima kasih, konfirmasi Anda sudah kami terima.";
+      toast("Terima kasih. Konfirmasi Anda sudah terkirim.");
+    } catch (err) {
+      $("#rsvp-status").textContent = err.message;
+      toast(err.message);
+    } finally {
+      rsvpSending = false;
+      submit.disabled = false;
+      label.textContent = "Kirim";
     }
-    $("#rsvp-status").textContent =
-      (stored
-        ? "Konfirmasi tersimpan di perangkat ini."
-        : "Penyimpanan perangkat tidak tersedia; konfirmasi belum disimpan.") +
-      (phone
-        ? " Klik tombol WhatsApp di atas untuk mengirimkannya kepada mempelai."
-        : " Konfirmasi ini belum dikirim kepada mempelai.");
-    toast(
-      stored
-        ? "Terima kasih. Konfirmasi disimpan di perangkat ini."
-        : "Penyimpanan perangkat tidak tersedia.",
-    );
   });
   listen($("#guest-name"), "input", () =>
     $("#guest-name").setCustomValidity(""),
@@ -862,6 +884,7 @@ export function initializeInvitation() {
     refreshModern();
     $("#live").hidden = false;
     renderLive(c);
+    renderGalleryVideo(c);
   }
   function showGalleryPhoto() {
     const photos = WEDDING_CONFIG.gallery;
@@ -887,16 +910,49 @@ export function initializeInvitation() {
     galleryIndex++;
     showGalleryPhoto();
   });
-  listen($("#gallery-stage-image"), "click", () => {
+  listen($("#gallery-stage-image"), "click", () => openLightbox(galleryIndex));
+  // Popup foto: geser kiri/kanan lewat tombol, swipe, atau panah keyboard.
+  let lightboxIndex = 0;
+  function showLightboxPhoto() {
+    const photos = WEDDING_CONFIG.gallery;
+    if (!photos.length) return;
+    lightboxIndex = (lightboxIndex + photos.length) % photos.length;
+    const im = $("#lightbox-image");
+    im.src = photos[lightboxIndex];
+    im.alt = `Momen ${WEDDING_CONFIG.bride} & ${WEDDING_CONFIG.groom}, foto ${lightboxIndex + 1}`;
+    im.classList.toggle("sample-photo", WEDDING_CONFIG.galleryDemo !== false);
+    $("#lightbox-prev").hidden = photos.length < 2;
+    $("#lightbox-next").hidden = photos.length < 2;
+  }
+  function openLightbox(i) {
     if (!WEDDING_CONFIG.gallery.length) return;
-    $("#lightbox-image").src = WEDDING_CONFIG.gallery[galleryIndex];
-    $("#lightbox-image").alt = `Foto galeri ${galleryIndex + 1}`;
-    $("#lightbox-image").classList.toggle(
-      "sample-photo",
-      WEDDING_CONFIG.galleryDemo !== false,
-    );
-    $("#lightbox").showModal();
+    lightboxIndex = i;
+    showLightboxPhoto();
+    if (!$("#lightbox").open) $("#lightbox").showModal();
+  }
+  function stepLightbox(d) {
+    lightboxIndex += d;
+    showLightboxPhoto();
+  }
+  listen($("#lightbox-prev"), "click", () => stepLightbox(-1));
+  listen($("#lightbox-next"), "click", () => stepLightbox(1));
+  listen($("#lightbox"), "keydown", (e) => {
+    if (e.key === "ArrowLeft") stepLightbox(-1);
+    else if (e.key === "ArrowRight") stepLightbox(1);
   });
+  let swipeX = null,
+    swipeY = null;
+  listen($("#lightbox"), "touchstart", (e) => {
+    swipeX = e.touches[0].clientX;
+    swipeY = e.touches[0].clientY;
+  }, { passive: true });
+  listen($("#lightbox"), "touchend", (e) => {
+    if (swipeX === null) return;
+    const dx = e.changedTouches[0].clientX - swipeX,
+      dy = e.changedTouches[0].clientY - swipeY;
+    swipeX = swipeY = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) stepLightbox(dx < 0 ? 1 : -1);
+  }, { passive: true });
   listen($("#gallery-grid"), "click", () =>
     $("#lightbox-image").classList.toggle(
       "sample-photo",
@@ -1202,6 +1258,35 @@ export function initializeInvitation() {
   listen($('#open-invitation'),'click',()=>{updateSoundtrackButton();if(WEDDING_CONFIG.music)playLocalMusic();else if(!document.documentElement.classList.contains('preview-mode'))prepareYouTube(true);});
   listen(music,'play',()=>{if(ytReady&&ytPlayer)ytPlayer.pauseVideo();updateSoundtrackButton();});listen(music,'pause',updateSoundtrackButton);
   listen(document,'visibilitychange',()=>{if(document.hidden&&ytReady&&ytPlayer)ytPlayer.pauseVideo();});
+  listen($("#gallery-video"), "click", () => {
+    if (!galleryVideoId) return;
+    $("#gallery-video-frame").setAttribute(
+      "src",
+      `https://www.youtube-nocookie.com/embed/${galleryVideoId}?rel=0&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`,
+    );
+    pauseSoundtrack();
+    $("#video-lightbox").showModal();
+  });
+  // Video berhenti saat popup ditutup.
+  listen($("#video-lightbox"), "close", () =>
+    $("#gallery-video-frame").removeAttribute("src"),
+  );
+  // Saat video YouTube di Galeri/Live diputar, musik latar dijeda.
+  function pauseSoundtrack(){
+   if(!music.paused)music.pause();
+   if(ytReady&&ytPlayer&&ytPlaying)ytPlayer.pauseVideo();
+  }
+  const embedFrames=()=>[$('#gallery-video-frame'),$('#live-frame')].filter(Boolean);
+  embedFrames().forEach(f=>listen(f,'load',()=>{
+   try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:f.id,channel:'widget'}),'*');}catch{}
+  }));
+  listen(window,'message',e=>{
+   if(!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin))return;
+   if(!embedFrames().some(f=>f.contentWindow===e.source))return;
+   let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data;}catch{return;}
+   const state=d?.event==='onStateChange'?d.info:d?.event==='infoDelivery'?d.info?.playerState:undefined;
+   if(state===1)pauseSoundtrack();
+  });
   function applyPreviewMode() {
     const mode = new URLSearchParams(location.search).get("preview");
     if (!["cover", "acara", "mempelai", "rsvp"].includes(mode)) return;
@@ -1224,6 +1309,7 @@ export function initializeInvitation() {
   }
   render();
   attendanceChange();
+  loadWishes();
   every(updateCountdown, 1000);
   applyPreviewMode();
   if (!new URLSearchParams(location.search).has("preview") && !WEDDING_CONFIG.music)

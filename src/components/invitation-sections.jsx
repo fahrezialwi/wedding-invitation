@@ -320,10 +320,19 @@ export function SectionGaleri() {
       <div className="reveal">
         <h2>
           <span>{"Galeri"}</span>
-          <em>{"Foto"}</em>
         </h2>
       </div>
-      <div className="gallery-stage reveal">
+      <button
+        type="button"
+        className="gallery-video reveal"
+        id="gallery-video"
+        aria-label="Putar video prewedding"
+        hidden={true}
+      >
+        <img id="gallery-video-thumb" alt="Video prewedding Pipit dan Alwi" loading="lazy" />
+        <span className="video-play" aria-hidden="true"></span>
+      </button>
+      <div className="gallery-stage reveal" hidden={true}>
         <img id="gallery-stage-image" alt="Galeri foto Pipit dan Alwi" />
         <button className="prev" id="gallery-prev" aria-label="Foto sebelumnya">
           {"‹"}
@@ -441,6 +450,11 @@ export function SectionRsvp() {
         </p>
       </div>
       <form id="rsvp-form" className="reveal">
+        {/* Isian jebakan untuk bot; tersembunyi dari tamu. */}
+        <div className="rsvp-hp" aria-hidden="true">
+          <label htmlFor="rsvp-website">{"Website"}</label>
+          <input id="rsvp-website" name="website" tabIndex={-1} autoComplete="off" />
+        </div>
         <div className="field">
           <label htmlFor="guest-name">{"Nama lengkap *"}</label>
           <input
@@ -472,17 +486,6 @@ export function SectionRsvp() {
             </select>
           </div>
         </div>
-        <fieldset className="event-options" id="event-options" hidden={true}>
-          <legend>{"Acara yang akan dihadiri *"}</legend>
-          <label>
-            <input type="checkbox" name="events" defaultValue="Akad Nikah" />
-            {"Akad Nikah"}
-          </label>
-          <label>
-            <input type="checkbox" name="events" defaultValue="Resepsi" />
-            {"Resepsi"}
-          </label>
-        </fieldset>
         <div className="field">
           <label htmlFor="wish-message">{"Doa & ucapan"}</label>
           <textarea
@@ -503,9 +506,7 @@ export function SectionRsvp() {
           <span id="submit-label">{"Kirim"}</span>
         </button>
         <p className="local-note small" id="rsvp-note">
-          {
-            "Mode contoh: konfirmasi tersimpan di perangkat ini dan belum dikirim kepada mempelai."
-          }
+          {"Konfirmasi dan ucapan Anda langsung diterima oleh kedua mempelai."}
         </p>
         <a
           className="btn outline"

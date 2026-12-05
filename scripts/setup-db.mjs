@@ -1,0 +1,27 @@
+// Membuat tabel RSVP di Neon. Jalankan: node --env-file=.env.local scripts/setup-db.mjs
+import { neon } from "@neondatabase/serverless";
+
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL belum diisi (cek .env.local).");
+  process.exit(1);
+}
+const sql = neon(process.env.DATABASE_URL);
+
+await sql`
+  CREATE TABLE IF NOT EXISTS rsvp (
+    id          bigserial PRIMARY KEY,
+    name        text        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
+    attendance  text        NOT NULL CHECK (attendance IN ('yes', 'no')),
+    pax         smallint    NOT NULL DEFAULT 0 CHECK (pax BETWEEN 0 AND 5),
+    message     text        NOT NULL DEFAULT '' CHECK (char_length(message) <= 500),
+    is_nasution boolean     NOT NULL DEFAULT false,
+    ip_hash     text,
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`;
+// Kolom "events" (pilihan acara) tidak dipakai lagi.
+await sql`ALTER TABLE rsvp DROP COLUMN IF EXISTS events`;
+await sql`CREATE INDEX IF NOT EXISTS rsvp_created_at_idx ON rsvp (created_at DESC)`;
+await sql`CREATE INDEX IF NOT EXISTS rsvp_ip_hash_idx ON rsvp (ip_hash, created_at DESC)`;
+
+const [{ count }] = await sql`SELECT count(*)::int AS count FROM rsvp`;
+console.log(`Tabel rsvp siap. Jumlah baris saat ini: ${count}`);
