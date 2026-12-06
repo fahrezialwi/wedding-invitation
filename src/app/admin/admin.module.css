@@ -1,0 +1,201 @@
+/* Halaman admin: lapisan penuh layar yang bisa digulir sendiri (body undangan memakai overflow hidden). */
+.wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: auto;
+  background: #f4f5ef;
+  color: #1f2a20;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #304c35;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.nav a {
+  color: #304c35;
+  font-weight: 600;
+  text-decoration: none;
+}
+.linkButton {
+  border: 1px solid #c9cfbf;
+  background: #fff;
+  color: #1f2a20;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.stat {
+  background: #fff;
+  border: 1px solid #dde2d4;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.statValue {
+  font-size: 20px;
+  font-weight: 700;
+  color: #304c35;
+}
+.statLabel {
+  font-size: 12px;
+  color: #6b7466;
+}
+.section {
+  margin-bottom: 36px;
+  scroll-margin-top: 16px;
+}
+.h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.note {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #6b7466;
+}
+.tableWrap {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #dde2d4;
+  border-radius: 10px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #edf0e7;
+}
+.table th {
+  position: sticky;
+  top: 0;
+  background: #f8f9f4;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7466;
+  white-space: nowrap;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table a {
+  color: #304c35;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.strong {
+  font-weight: 600;
+}
+.mono {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.message {
+  min-width: 240px;
+  max-width: 420px;
+  white-space: pre-wrap;
+}
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #e8eddf;
+  font-size: 11px;
+  color: #304c35;
+}
+.yes,
+.no {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.yes {
+  background: #e2efe0;
+  color: #2f6b34;
+}
+.no {
+  background: #f3e3e0;
+  color: #8a3a2c;
+}
+.empty {
+  text-align: center !important;
+  color: #6b7466;
+  padding: 24px !important;
+}
+.login {
+  width: min(340px, calc(100% - 32px));
+  margin: 18vh auto 0;
+  padding: 28px 24px;
+  background: #fff;
+  border: 1px solid #dde2d4;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.input {
+  padding: 10px 12px;
+  border: 1px solid #c9cfbf;
+  border-radius: 8px;
+  font-size: 15px;
+  background: #fff;
+  color: #1f2a20;
+}
+.button {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #304c35;
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+}
+.error {
+  margin: 0;
+  color: #8a3a2c;
+  font-size: 13px;
+}

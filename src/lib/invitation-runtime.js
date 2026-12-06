@@ -1337,8 +1337,15 @@ export function initializeInvitation() {
   render();
   attendanceChange();
   loadWishes();
-  // Catat kunjungan (kapan, IP, lokasi) — dilewati saat mode pratinjau/edit.
-  if (!urlParams.has("preview") && !urlParams.has("edit"))
+  // Catat kunjungan (kapan, IP, lokasi) — dilewati saat mode pratinjau/edit dan saat dibuka lokal.
+  if (
+    !urlParams.has("preview") &&
+    !urlParams.has("edit") &&
+    !["localhost", "127.0.0.1"].includes(location.hostname) &&
+    // Skrip bisa terpanggil dua kali dalam satu pemuatan; catat sekali saja.
+    !window.__visitLogged
+  ) {
+    window.__visitLogged = true;
     fetch("/api/visit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1350,6 +1357,7 @@ export function initializeInvitation() {
         referrer: document.referrer,
       }),
     }).catch(() => {});
+  }
   every(updateCountdown, 1000);
   applyPreviewMode();
   if (!new URLSearchParams(location.search).has("preview") && !WEDDING_CONFIG.music)
