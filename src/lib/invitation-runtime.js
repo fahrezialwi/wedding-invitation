@@ -1313,6 +1313,9 @@ export function initializeInvitation() {
    let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data;}catch{return;}
    const state=d?.event==='onStateChange'?d.info:d?.event==='infoDelivery'?d.info?.playerState:undefined;
    if(state===1)pauseSoundtrack();
+   // Untuk pelacak progres video (25/50/75/100%).
+   if(d?.event==='infoDelivery'||d?.event==='onStateChange')
+    window.dispatchEvent(new CustomEvent('wedding:video',{detail:{frame:embedFrames().find(f=>f.contentWindow===e.source)?.id,state,currentTime:d.info?.currentTime,duration:d.info?.duration}}));
   });
   function applyPreviewMode() {
     const mode = new URLSearchParams(location.search).get("preview");
@@ -1387,6 +1390,81 @@ export function initializeInvitation() {
       },
       true,
     );
+
+    // Event umum: section yang dilihat, lama membaca, musik, dan progres video.
+    const sent = new Set();
+    const event = (type, name, value = null, once = true) => {
+      const key = `${type}:${name}`;
+      if (once && sent.has(key)) return;
+      sent.add(key);
+      post("/api/event", { type, name, value });
+    };
+
+    // Section dianggap dilihat bila >= 35% bagiannya tampil (setelah sampul dibuka).
+    const seen = new IntersectionObserver(
+      (items) =>
+        items.forEach((it) => {
+          if (it.isIntersecting && !document.querySelector("#cover:not([hidden]):not(.opened)"))
+            event("section", it.target.id);
+        }),
+      { threshold: [0.35] },
+    );
+    const observeSections = () =>
+      $$("section.section[id]").forEach((el) => {
+        if (el.hidden) return;
+        // Amati ulang: section yang sudah tampil di balik sampul (mis. Pembuka) ikut tercatat.
+        seen.unobserve(el);
+        seen.observe(el);
+      });
+    observeSections();
+    $("#open-invitation")?.addEventListener("click", () => setTimeout(observeSections, 1600));
+
+    // Lama membaca: hanya menghitung waktu saat tab aktif; dikirim tiap kali tab disembunyikan/ditutup.
+    let activeMs = 0,
+      since = document.hidden ? 0 : performance.now();
+    const flushDuration = () => {
+      if (since) activeMs += performance.now() - since;
+      since = 0;
+      if (activeMs >= 1000)
+        post("/api/event", { type: "duration", name: "aktif", value: Math.round(activeMs / 1000) });
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flushDuration();
+      else since = performance.now();
+    });
+    window.addEventListener("pagehide", flushDuration);
+    // Cadangan bila browser ditutup paksa: kirim juga tiap 30 detik selama halaman aktif.
+    setInterval(() => {
+      if (document.hidden) return;
+      flushDuration();
+      since = performance.now();
+    }, 30000);
+
+    // Musik: dicatat saat statusnya berubah menjadi diputar atau dijeda.
+    let lastMusic = "";
+    new MutationObserver(() => {
+      const st = document.body.dataset.musicState;
+      if ((st === "playing" || st === "paused") && st !== lastMusic) {
+        lastMusic = st;
+        event("music", st === "playing" ? "diputar" : "dijeda", null, false);
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ["data-music-state"] });
+
+    // Video: mulai diputar dan tonggak 25/50/75/100% per pemutar.
+    const durations = {};
+    window.addEventListener("wedding:video", (e) => {
+      const { frame, state, currentTime, duration } = e.detail || {};
+      if (!frame) return;
+      const name = frame === "live-frame" ? "live" : "prewedding";
+      if (duration) durations[frame] = duration;
+      if (state === 1) event("video", `${name}:mulai`);
+      if (state === 0) event("video", `${name}:100%`);
+      const total = durations[frame];
+      if (total && currentTime != null)
+        [25, 50, 75].forEach((m) => {
+          if (currentTime / total >= m / 100) event("video", `${name}:${m}%`);
+        });
+    });
   }
   every(updateCountdown, 1000);
   applyPreviewMode();

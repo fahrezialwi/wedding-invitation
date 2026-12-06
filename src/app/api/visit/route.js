@@ -1,6 +1,7 @@
 // API kunjungan: mencatat kapan link undangan dibuka, dari IP dan lokasi mana.
 // Lokasi diambil dari header geolokasi Vercel (perkiraan berdasarkan IP, bukan GPS).
 import { neon } from "@neondatabase/serverless";
+import { isBot } from "../../../lib/track-server";
 
 // Batas catatan per IP agar tabel tidak dibanjiri (mis. muat ulang berkali-kali).
 const RATE_LIMIT = 30;
@@ -30,6 +31,7 @@ export async function POST(request) {
   try {
     body = await request.json();
   } catch {}
+  if (isBot(request)) return new Response(null, { status: 204 });
 
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||

@@ -1,5 +1,6 @@
 // API klik: mencatat setiap tombol/tautan yang diklik tamu, beserta penerima link (?kepada= / ?to=).
 import { neon } from "@neondatabase/serverless";
+import { isBot } from "../../../lib/track-server";
 
 // Batas catatan per IP agar tabel tidak dibanjiri.
 const RATE_LIMIT = 300;
@@ -13,6 +14,7 @@ export async function POST(request) {
   try {
     body = await request.json();
   } catch {}
+  if (isBot(request)) return new Response(null, { status: 204 });
 
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||

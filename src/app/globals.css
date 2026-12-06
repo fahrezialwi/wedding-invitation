@@ -5686,3 +5686,21 @@ body {
   border-radius: 6px 28px 6px 28px;
   overflow: hidden;
 }
+
+/* Desktop: lebar kolom undangan mengikuti rasio layar HP 9:19,5 terhadap tinggi jendela. */
+@media (min-width: 900px) {
+  :root {
+    --col-w: clamp(380px, calc(100vh * 9 / 19.5), 540px);
+  }
+  .page,
+  .photo-wall,
+  #cover {
+    width: var(--col-w);
+  }
+  .desktop-hero {
+    right: var(--col-w);
+  }
+  .toast {
+    left: calc(100vw - var(--col-w) / 2);
+  }
+}

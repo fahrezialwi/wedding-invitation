@@ -412,3 +412,145 @@
   border-radius: 3px;
   background: #304c35;
 }
+
+/* Kartu dua kolom, formulir, filter, tombol kecil, dan status tamu. */
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+}
+.formCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #dde2d4;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.formCard textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.row > * {
+  flex: 1;
+  min-width: 0;
+}
+.flash {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #e2efe0;
+  color: #2f6b34;
+  font-weight: 600;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.search {
+  flex: 1 1 220px;
+}
+.filters .input {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.dateLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #6b7466;
+}
+.buttonSmall {
+  display: inline-block;
+  padding: 7px 12px;
+  border: 1px solid #304c35;
+  border-radius: 8px;
+  background: #304c35;
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.buttonSmall:hover {
+  background: #3d5e43;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.actions .buttonSmall {
+  background: #fff;
+  color: #304c35 !important;
+}
+.actions .buttonSmall:hover {
+  background: #f1f4ec;
+}
+.reset {
+  font-size: 13px;
+  color: #6b7466;
+}
+.exportLink {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: #304c35;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.exportLink + .exportLink {
+  margin-left: 0;
+}
+.danger {
+  padding: 6px 10px;
+  border: 1px solid #e3c9c3;
+  border-radius: 8px;
+  background: #fff;
+  color: #8a3a2c;
+  font-size: 12px;
+}
+.danger:hover {
+  background: #f8ece9;
+}
+.st_belum,
+.st_dibuka,
+.st_rsvp {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st_belum {
+  background: #eceee8;
+  color: #5b6257;
+}
+.st_dibuka {
+  background: #f6ecd6;
+  color: #7a5a17;
+}
+.st_rsvp {
+  background: #e2efe0;
+  color: #2f6b34;
+}
+
+/* Stylesheet undangan memberi input/select lebar 100%; di baris filter lebarnya mengikuti isi. */
+.filters .input {
+  width: auto;
+}
+.filters .search {
+  flex: 1 1 220px;
+  min-width: 0;
+}
