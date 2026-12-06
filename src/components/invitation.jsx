@@ -339,9 +339,7 @@ export default function Invitation() {
         >
           {"›"}
         </button>
-        <div className="photo-view-caption" data-bind="couple">
-          {"Pipit & Alwi"}
-        </div>
+        <div className="photo-view-caption" id="lightbox-count" aria-live="polite"></div>
       </dialog>
       <dialog
         className="lightbox video-lightbox"
@@ -364,9 +362,21 @@ export default function Invitation() {
             allowFullScreen={true}
           ></iframe>
         </div>
-        <div className="photo-view-caption" data-bind="couple">
-          {"Pipit & Alwi"}
-        </div>
+        <button
+          className="lightbox-nav prev"
+          id="video-prev"
+          aria-label="Foto sebelumnya"
+        >
+          {"‹"}
+        </button>
+        <button
+          className="lightbox-nav next"
+          id="video-next"
+          aria-label="Foto berikutnya"
+        >
+          {"›"}
+        </button>
+        <div className="photo-view-caption" id="video-count"></div>
       </dialog>
       <dialog className="editor" id="editor" aria-labelledby="editor-title">
         <div className="dialog-header">

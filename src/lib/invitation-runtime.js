@@ -778,9 +778,7 @@ export function initializeInvitation() {
     const open = isRsvpOpen(c.rsvpDeadline);
     const label = rsvpDeadlineLabel(c.rsvpDeadline);
     const form = $("#rsvp-form");
-    $("#rsvp-note").textContent = label
-      ? `Konfirmasi dan ucapan dapat diisi hingga ${label}.`
-      : "Konfirmasi dan ucapan Anda langsung diterima oleh kedua mempelai.";
+    $("#rsvp-note").textContent = "* Wajib diisi";
     let closed = $("#rsvp-closed");
     if (!open && !closed) {
       closed = document.createElement("p");
@@ -1113,8 +1111,17 @@ export function initializeInvitation() {
     im.src = photos[lightboxIndex];
     im.alt = `Momen ${WEDDING_CONFIG.bride} & ${WEDDING_CONFIG.groom}, foto ${lightboxIndex + 1}`;
     im.classList.toggle("sample-photo", WEDDING_CONFIG.galleryDemo !== false);
-    $("#lightbox-prev").hidden = photos.length < 2;
-    $("#lightbox-next").hidden = photos.length < 2;
+    const nav = photos.length < 2 && !galleryVideoId;
+    $("#lightbox-prev").hidden = nav;
+    $("#lightbox-next").hidden = nav;
+    galleryViewed(`foto-${lightboxIndex + 1}`);
+    // Urutan di galeri: video (bila ada) = 1, lalu foto-foto.
+    const offset = galleryVideoId ? 1 : 0;
+    $("#lightbox-count").textContent = `${lightboxIndex + 1 + offset} / ${photos.length + offset}`;
+  }
+  // Untuk pelacakan: foto/video galeri mana saja yang dilihat.
+  function galleryViewed(name) {
+    window.dispatchEvent(new CustomEvent("wedding:gallery", { detail: { name } }));
   }
   function openLightbox(i) {
     if (!WEDDING_CONFIG.gallery.length) return;
@@ -1123,8 +1130,22 @@ export function initializeInvitation() {
     if (!$("#lightbox").open) $("#lightbox").showModal();
   }
   function stepLightbox(d) {
-    lightboxIndex += d;
+    const n = WEDDING_CONFIG.gallery.length,
+      next = lightboxIndex + d;
+    if (galleryVideoId && (next < 0 || next >= n)) {
+      $("#lightbox").close();
+      openVideoLightbox();
+      return;
+    }
+    lightboxIndex = next;
     showLightboxPhoto();
+  }
+  // Dari popup video ke foto pertama (kanan) atau foto terakhir (kiri).
+  function videoToPhoto(d) {
+    const n = WEDDING_CONFIG.gallery.length;
+    if (!n) return;
+    $("#video-lightbox").close();
+    openLightbox(d > 0 ? 0 : n - 1);
   }
   listen($("#lightbox-prev"), "click", () => stepLightbox(-1));
   listen($("#lightbox-next"), "click", () => stepLightbox(1));
@@ -1450,8 +1471,20 @@ export function initializeInvitation() {
   listen($('#open-invitation'),'click',()=>{updateSoundtrackButton();if(WEDDING_CONFIG.music)playLocalMusic();else if(!document.documentElement.classList.contains('preview-mode'))prepareYouTube(true);});
   listen(music,'play',()=>{if(ytReady&&ytPlayer)ytPlayer.pauseVideo();updateSoundtrackButton();});listen(music,'pause',updateSoundtrackButton);
   listen(document,'visibilitychange',()=>{if(document.hidden&&ytReady&&ytPlayer)ytPlayer.pauseVideo();});
-  listen($("#gallery-video"), "click", () => {
+  listen($("#gallery-video"), "click", () => openVideoLightbox());
+  listen($("#video-prev"), "click", () => videoToPhoto(-1));
+  listen($("#video-next"), "click", () => videoToPhoto(1));
+  listen($("#video-lightbox"), "keydown", (e) => {
+    if (e.key === "ArrowLeft") videoToPhoto(-1);
+    else if (e.key === "ArrowRight") videoToPhoto(1);
+  });
+  function openVideoLightbox() {
     if (!galleryVideoId) return;
+    const hasPhotos = WEDDING_CONFIG.gallery.length > 0;
+    $("#video-prev").hidden = !hasPhotos;
+    $("#video-next").hidden = !hasPhotos;
+    galleryViewed("video");
+    $("#video-count").textContent = `1 / ${WEDDING_CONFIG.gallery.length + 1}`;
     $("#gallery-video-frame").setAttribute(
       "src",
       `https://www.youtube-nocookie.com/embed/${galleryVideoId}?rel=0&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`,
@@ -1461,8 +1494,8 @@ export function initializeInvitation() {
       ? !music.paused && !music.muted
       : ytPlaying;
     pauseSoundtrack();
-    $("#video-lightbox").showModal();
-  });
+    if (!$("#video-lightbox").open) $("#video-lightbox").showModal();
+  }
   // Video berhenti saat popup ditutup; musik latar dilanjutkan bila tadi sedang berputar.
   let resumeMusicAfterVideo = false;
   listen($("#video-lightbox"), "close", () => {
@@ -1623,6 +1656,12 @@ export function initializeInvitation() {
         event("music", st === "playing" ? "diputar" : "dijeda", null, false);
       }
     }).observe(document.body, { attributes: true, attributeFilter: ["data-music-state"] });
+
+    // Galeri: foto/video mana saja yang dibuka di popup.
+    window.addEventListener("wedding:gallery", (e) => {
+      const name = e.detail?.name;
+      if (name) event("galeri", name);
+    });
 
     // Video: mulai diputar dan tonggak 25/50/75/100% per pemutar.
     const durations = {};

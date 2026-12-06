@@ -462,7 +462,7 @@ export function SectionRsvp() {
           </div>
         </div>
         <div className="field">
-          <label htmlFor="wish-message">{"Doa & ucapan"}</label>
+          <label htmlFor="wish-message">{"Doa & ucapan *"}</label>
           <textarea
             id="wish-message"
             name="message"
@@ -482,7 +482,7 @@ export function SectionRsvp() {
           <span id="submit-label">{"Kirim"}</span>
         </button>
         <p className="local-note small" id="rsvp-note">
-          {"Konfirmasi dan ucapan Anda langsung diterima oleh kedua mempelai."}
+          {"* Wajib diisi"}
         </p>
         <a
           className="btn outline"

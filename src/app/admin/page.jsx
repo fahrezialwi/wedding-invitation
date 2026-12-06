@@ -123,7 +123,7 @@ function Login({ salah, siap }) {
   return (
     <div className={s.wrap}>
       <form action={login} className={s.login}>
-        <h1 className={s.title}>Admin Undangan</h1>
+        <h1 className={s.title}>{wedding.hashtag} Admin</h1>
         {siap ? (
           <>
             <label className={s.label} htmlFor="password">
@@ -173,7 +173,7 @@ export default async function AdminPage({ searchParams }) {
     <div className={s.wrap}>
       <div className={s.page}>
         <header className={s.header}>
-          <h1 className={s.title}>Admin Undangan</h1>
+          <h1 className={s.title}>{wedding.hashtag} Admin</h1>
           <form action={logout}>
             <button className={s.linkButton}>Keluar</button>
           </form>
@@ -300,7 +300,7 @@ async function TabRangkuman({ sql, params }) {
         ) y GROUP BY b ORDER BY b`,
       sql`
         SELECT type, name, count(DISTINCT session_id)::int AS sesi, count(*)::int AS total
-        FROM events_asli WHERE type IN ('music', 'video') GROUP BY type, name`,
+        FROM events_asli WHERE type IN ('music', 'video', 'galeri') GROUP BY type, name`,
     ]);
 
   const devices = Object.entries(
@@ -318,6 +318,12 @@ async function TabRangkuman({ sql, params }) {
   const BUCKETS = ["< 10 detik", "10–30 detik", "30 dtk–1 menit", "1–3 menit", "> 3 menit"];
   const bucketRows = BUCKETS.map((label, i) => [label, durBuckets.find((b) => b.bucket === i + 1)?.jumlah || 0]);
   const mediaVal = (type, name, key = "sesi") => media.find((m) => m.type === type && m.name === name)?.[key] || 0;
+  // Galeri: video lalu foto sesuai urutan; label "Foto 3", dst.
+  const galleryRows = media
+    .filter((m) => m.type === "galeri")
+    .map((m) => [m.name === "video" ? 0 : Number(m.name.replace("foto-", "")) || 999, m])
+    .sort((a, b) => a[0] - b[0])
+    .map(([n, m]) => [n === 0 ? "Video prewedding" : `Foto ${n}`, m.sesi]);
   const videoRows = ["mulai", "25%", "50%", "75%", "100%"].map((m) => [
     m === "mulai" ? "Mulai diputar" : `Ditonton ${m}`,
     mediaVal("video", `prewedding:${m}`),
@@ -327,8 +333,8 @@ async function TabRangkuman({ sql, params }) {
     <>
       <section className={s.stats}>
         <Stat label="Kunjungan tamu asli" value={stat.kunjungan} />
-        <Stat label="Terkirim via IG" value={stat.terkirim_ig} />
-        <Stat label="Terkirim via WA" value={stat.terkirim_wa} />
+        <Stat label="Terdeteksi via IG" value={stat.terkirim_ig} />
+        <Stat label="Terdeteksi via WA" value={stat.terkirim_wa} />
         <Stat label="Dibuka hari ini" value={stat.hari_ini} />
         <Stat label="IP unik" value={stat.ip_unik} />
         <Stat label="Penerima link" value={stat.penerima} />
@@ -374,6 +380,11 @@ async function TabRangkuman({ sql, params }) {
           <h3 className={s.h3}>Video prewedding</h3>
           <p className={s.note}>Jumlah kunjungan yang mencapai tiap tahap.</p>
           <BarList rows={videoRows} empty="Belum ada yang memutar video." />
+        </section>
+        <section className={s.rankCard}>
+          <h3 className={s.h3}>Galeri dilihat</h3>
+          <p className={s.note}>Jumlah kunjungan yang membuka tiap foto/video di popup galeri.</p>
+          <BarList rows={galleryRows} empty="Belum ada yang membuka galeri." />
         </section>
         <section className={s.rankCard}>
           <h3 className={s.h3}>Musik latar</h3>
@@ -564,18 +575,10 @@ async function TabTerkirim({ sql, f, params }) {
   const count = (st) => base.filter((g) => g.status === st).length;
   return (
     <section className={s.section}>
-      <p className={s.note}>
-        Saat link dikirim lewat DM Instagram, server Meta langsung membuka link itu untuk membuat
-        pratinjau. Waktu pratinjau itu dipakai sebagai tanda <b>undangan sudah terkirim</b>. Untuk
-        WhatsApp, pratinjau dibuat oleh HP pengirim saat link ditempel di chat, jadi artinya pesan{" "}
-        <b>sudah disiapkan</b> (belum tentu sampai/dibaca; centang WA tidak bisa dilacak). Penerima
-        tanpa jejak pratinjau dianggap dikirim lewat WhatsApp, dengan waktu perkiraan = saat pertama
-        dibuka tamu.
-      </p>
       <section className={s.stats}>
         <Stat label="Penerima link" value={base.length} />
-        <Stat label="Terdeteksi terkirim via IG" value={base.filter((g) => g.lewat_meta).length} />
-        <Stat label="Terkirim via WA" value={base.filter((g) => g.lewat_wa).length} />
+        <Stat label="Terdeteksi via IG" value={base.filter((g) => g.lewat_meta).length} />
+        <Stat label="Terdeteksi via WA" value={base.filter((g) => g.lewat_wa).length} />
         <Stat label={SENT_STATUS.belum} value={count("belum")} />
         <Stat label={SENT_STATUS.dibuka} value={count("dibuka")} />
         <Stat label={SENT_STATUS.rsvp} value={count("rsvp")} />
@@ -958,11 +961,6 @@ async function TabPengunjung({ sql, f, params }) {
     <section className={s.section}>
       <Filters tab="pengunjung" f={f} placeholder="Cari penerima / kota / IP / perangkat" jenis="pengunjung" sumber />
       <h2 className={s.h2} id="tabel">Pengunjung ({total})</h2>
-      <p className={s.note}>
-        Lokasi adalah perkiraan dari alamat IP, bukan GPS. “Pratinjau IG” = server Meta membuka link saat
-        dikirim lewat DM Instagram; “Pratinjau WA” = HP pengirim membuat pratinjau saat link ditempel
-        di WhatsApp; “Server” = pemindai link lain. Semuanya bukan tamu.
-      </p>
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
