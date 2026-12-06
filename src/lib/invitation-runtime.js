@@ -659,6 +659,8 @@ export function initializeInvitation() {
       pax: attendance === "yes" ? Number($("#pax").value) : 0,
       message: $("#wish-message").value.trim(),
       isNasution: forNasution,
+      // Nama penerima undangan dari link (?kepada= / ?to=), kosong bila tidak ada.
+      invitedTo: (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100),
       website: $("#rsvp-website")?.value || "",
     };
     const submit = $("#rsvp-form .submit"),

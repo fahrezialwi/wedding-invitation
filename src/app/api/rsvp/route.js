@@ -61,6 +61,8 @@ export async function POST(request) {
   const pax =
     attendance === "yes" ? Math.min(5, Math.max(1, Number.parseInt(body.pax, 10) || 1)) : 0;
   const isNasution = body.isNasution === true;
+  // Penerima undangan sesuai link (?kepada= / ?to=); bisa berbeda dari nama yang diisi.
+  const invitedTo = clean(body.invitedTo, 100);
 
   if (!name) return Response.json({ error: "Silakan isi nama Anda." }, { status: 400 });
   if (!attendance)
@@ -81,8 +83,8 @@ export async function POST(request) {
       );
 
     const [row] = await sql`
-      INSERT INTO rsvp (name, attendance, pax, message, is_nasution, ip_hash)
-      VALUES (${name}, ${attendance}, ${pax}, ${message}, ${isNasution}, ${ipHash})
+      INSERT INTO rsvp (name, invited_to, attendance, pax, message, is_nasution, ip_hash)
+      VALUES (${name}, ${invitedTo}, ${attendance}, ${pax}, ${message}, ${isNasution}, ${ipHash})
       RETURNING name, message, created_at`;
     return Response.json({ ok: true, wish: row }, { status: 201 });
   } catch (err) {

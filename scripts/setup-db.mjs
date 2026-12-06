@@ -20,6 +20,8 @@ await sql`
   )`;
 // Kolom "events" (pilihan acara) tidak dipakai lagi.
 await sql`ALTER TABLE rsvp DROP COLUMN IF EXISTS events`;
+// Penerima undangan dari link (?kepada= / ?to=), terpisah dari nama yang diisi tamu.
+await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS invited_to text NOT NULL DEFAULT ''`;
 await sql`CREATE INDEX IF NOT EXISTS rsvp_created_at_idx ON rsvp (created_at DESC)`;
 await sql`CREATE INDEX IF NOT EXISTS rsvp_ip_hash_idx ON rsvp (ip_hash, created_at DESC)`;
 
