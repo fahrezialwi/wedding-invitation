@@ -5765,3 +5765,9 @@ body {
   line-height: 1.6;
   color: #4f6448;
 }
+
+/* Tanda "&" di antara mempelai: garis tepi krem agar menonjol di atas ilustrasi joglo. */
+.couple .and {
+  -webkit-text-stroke: 3px #d9d1b9;
+  paint-order: stroke fill;
+}
