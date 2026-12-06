@@ -5771,3 +5771,19 @@ body {
   -webkit-text-stroke: 3px #d9d1b9;
   paint-order: stroke fill;
 }
+
+/* Semua kartu krem memakai garis kiri emas seperti kartu Akad & Resepsi. */
+#salam.intro-card,
+.profile .profile-card,
+#acara .event-heading,
+#tanggal .arch,
+#behind-story .arch,
+#live > div.reveal,
+.gift-shell,
+.rsvp > div:first-child,
+.rsvp form,
+.rsvp .rsvp-closed,
+.rsvp .wishes,
+#penutup > div.reveal {
+  border-left: 3px solid #ac9b63;
+}
