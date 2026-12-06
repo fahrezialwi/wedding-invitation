@@ -4,11 +4,13 @@
 import { neon } from "@neondatabase/serverless";
 import { headers } from "next/headers";
 import wedding from "../../config/wedding.json";
-import { addGuest, addGuestsBulk, deleteGuest, deleteRsvp, login, logout } from "./actions";
+import { deleteGuest, deleteRsvp, login, logout } from "./actions";
 import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
 import CopyButton from "./copy-button";
-import { LIMIT, fetchClicks, fetchEvents, fetchGuests, fetchRsvp, fetchVisits, readFilters } from "./queries";
+import { PAGE_SIZE, fetchClicks, fetchEvents, fetchGuests, fetchRsvp, fetchVisits, readFilters } from "./queries";
+import WaGenerator from "./wa-generator";
+import { inviteLink, waMessage, waUrl } from "./wa-template";
 import s from "./admin.module.css";
 
 export const metadata = {
@@ -19,7 +21,7 @@ export const metadata = {
 const CHART_DAYS = 30;
 const TABS = [
   ["rangkuman", "Rangkuman"],
-  ["tamu", "Tamu"],
+  ["undangan", "Undangan WA"],
   ["ucapan", "Ucapan & RSVP"],
   ["pengunjung", "Pengunjung"],
   ["klik", "Klik & Aktivitas"],
@@ -107,39 +109,6 @@ function perangkat(ua = "") {
 
 const lokasi = (v) => [v.city, v.region, v.country].filter(Boolean).join(", ") || "—";
 
-// Teks undangan WhatsApp per tamu.
-function pesanWhatsApp(nama, link) {
-  const tgl = new Date(`${wedding.date}T00:00:00+07:00`).toLocaleDateString("id-ID", {
-    timeZone: "Asia/Jakarta",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  return [
-    "Assalamu'alaikum Warahmatullahi Wabarakatuh",
-    "",
-    "Kepada Yth.",
-    nama,
-    "",
-    "Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami:",
-    "",
-    `${wedding.brideFull} & ${wedding.groomFull}`,
-    "",
-    `${tgl}, ${wedding.akadStart.replace(":", ".")} WIB – selesai`,
-    `${wedding.venue}, ${wedding.address}`,
-    "",
-    "Informasi lengkap acara dan konfirmasi kehadiran:",
-    link,
-    "",
-    "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
-    "",
-    "Wassalamu'alaikum Warahmatullahi Wabarakatuh",
-    "",
-    `${wedding.bride} & ${wedding.groom}`,
-  ].join("\n");
-}
-
 async function siteUrl() {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
   const h = await headers();
@@ -188,10 +157,10 @@ export default async function AdminPage({ searchParams }) {
   const f = readFilters(params);
 
   let content;
-  if (tab === "tamu") content = <TabTamu sql={sql} f={f} pesan={params.pesan} />;
-  else if (tab === "ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} />;
-  else if (tab === "pengunjung") content = <TabPengunjung sql={sql} f={f} />;
-  else if (tab === "klik") content = <TabKlik sql={sql} f={f} />;
+  if (tab === "undangan") content = <TabUndangan sql={sql} f={f} pesan={params.pesan} />;
+  else if (tab === "ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} params={params} />;
+  else if (tab === "pengunjung") content = <TabPengunjung sql={sql} f={f} params={params} />;
+  else if (tab === "klik") content = <TabKlik sql={sql} f={f} params={params} />;
   else content = <TabRangkuman sql={sql} />;
 
   return (
@@ -352,7 +321,7 @@ async function TabRangkuman({ sql }) {
         <Stat label="IP unik" value={stat.ip_unik} />
         <Stat label="Penerima link" value={stat.penerima} />
         <Stat label="Penerima yang kembali lagi" value={stat.kembali} />
-        <Stat label="Tamu terdaftar · belum buka" value={`${stat.tamu} · ${stat.tamu_belum}`} />
+        <Stat label="Undangan WA dibuat · belum dibuka" value={`${stat.tamu} · ${stat.tamu_belum}`} />
         <Stat label="Rata-rata lama membaca" value={durasi(dur.rata)} />
         <Stat label="RSVP masuk" value={stat.rsvp} />
         <Stat label="Hadir" value={`${stat.hadir} (${stat.orang} orang)`} />
@@ -411,7 +380,7 @@ async function TabRangkuman({ sql }) {
         <h2 className={s.h2}>Per penerima link ({guests.length})</h2>
         <p className={s.note}>
           Digabung dari kunjungan, klik, lama membaca, dan RSVP berdasarkan nama di link (?to= /
-          ?kepada=). Lihat menu Tamu untuk yang belum membuka.
+          ?kepada=). Lihat menu Undangan WA untuk yang belum membuka.
         </p>
         <div className={s.tableWrap}>
           <table className={s.table}>
@@ -561,63 +530,31 @@ function RsvpCell({ attendance, pax, nama }) {
   );
 }
 
-/* ===================== Tamu ===================== */
+/* ===================== Undangan WA ===================== */
 
-async function TabTamu({ sql, f, pesan }) {
+async function TabUndangan({ sql, f, pesan }) {
   const [guests, base] = await Promise.all([fetchGuests(sql, f), siteUrl()]);
   const all = f.status || f.q ? await fetchGuests(sql, { q: "", status: "" }) : guests;
   const count = (st) => all.filter((g) => g.status === st).length;
-  const info =
-    pesan === "ditambah"
-      ? "Tamu ditambahkan."
-      : pesan === "sudah-ada"
-        ? "Nama itu sudah ada di daftar."
-        : pesan === "dihapus"
-          ? "Tamu dihapus."
-          : pesan?.startsWith("massal-")
-            ? (([, a, b]) => `${a} dari ${b} nama ditambahkan (sisanya sudah ada).`)(pesan.split("-"))
-            : "";
 
   return (
     <>
-      <section className={s.stats}>
-        <Stat label="Tamu terdaftar" value={all.length} />
-        <Stat label={STATUS.belum} value={count("belum")} />
-        <Stat label={STATUS.dibuka} value={count("dibuka")} />
-        <Stat label={STATUS.rsvp} value={count("rsvp")} />
-      </section>
-
-      {info && <p className={s.flash}>{info}</p>}
-
-      <div className={s.grid2}>
-        <form action={addGuest} className={s.formCard}>
-          <h3 className={s.h3}>Tambah tamu</h3>
-          <input name="name" placeholder="Nama di undangan, mis. Keluarga Budi" required maxLength={100} className={s.input} />
-          <div className={s.row}>
-            <input name="phone" placeholder="No. WhatsApp (opsional)" inputMode="tel" className={s.input} />
-            <input name="grp" placeholder="Grup (opsional), mis. Kantor" maxLength={60} className={s.input} />
-          </div>
-          <ParamSelect />
-          <button className={s.button}>Tambah</button>
-        </form>
-        <form action={addGuestsBulk} className={s.formCard}>
-          <h3 className={s.h3}>Tambah banyak sekaligus</h3>
-          <textarea
-            name="list"
-            rows={5}
-            required
-            className={s.input}
-            placeholder={"Satu tamu per baris:\nKeluarga Budi\nAndi Saputra | 0812xxxx | Kantor"}
-          />
-          <ParamSelect />
-          <button className={s.button}>Tambah semua</button>
-        </form>
-      </div>
+      <WaGenerator base={base} />
 
       <section className={s.section}>
+        <h2 className={s.h2}>Undangan yang sudah dibuat ({all.length})</h2>
+        <p className={s.note}>
+          Tercatat otomatis setiap kali pesan disalin atau dikirim dari generator di atas.
+        </p>
+        <section className={s.stats}>
+          <Stat label={STATUS.belum} value={count("belum")} />
+          <Stat label={STATUS.dibuka} value={count("dibuka")} />
+          <Stat label={STATUS.rsvp} value={count("rsvp")} />
+        </section>
+        {pesan === "dihapus" && <p className={s.flash}>Undangan dihapus dari daftar.</p>}
         <form className={s.filters} action="/admin">
-          <input type="hidden" name="tab" value="tamu" />
-          <input name="q" defaultValue={f.q} placeholder="Cari nama / grup / nomor" className={`${s.input} ${s.search}`} />
+          <input type="hidden" name="tab" value="undangan" />
+          <input name="q" defaultValue={f.q} placeholder="Cari nama / nomor" className={`${s.input} ${s.search}`} />
           <select name="status" defaultValue={f.status} className={s.input}>
             <option value="">Semua status</option>
             {Object.entries(STATUS).map(([k, v]) => (
@@ -628,7 +565,7 @@ async function TabTamu({ sql, f, pesan }) {
           </select>
           <button className={s.buttonSmall}>Terapkan</button>
           {(f.q || f.status) && (
-            <a href="/admin?tab=tamu" className={s.reset}>
+            <a href="/admin?tab=undangan" className={s.reset}>
               Reset
             </a>
           )}
@@ -643,20 +580,20 @@ async function TabTamu({ sql, f, pesan }) {
                 <th>Dibuka</th>
                 <th>Lama membaca</th>
                 <th>RSVP</th>
-                <th>Link &amp; pesan</th>
+                <th>Kirim ulang</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
               {guests.map((g) => {
-                const link = `${base}/?${g.param}=${encodeURIComponent(g.name)}`;
-                const msg = pesanWhatsApp(g.name, link);
+                const link = inviteLink(base, g.name, g.param);
+                const msg = waMessage(g.greeting || g.name, link);
                 return (
                   <tr key={g.id}>
                     <td>
-                      <div className={s.strong}>{g.name}</div>
+                      <div className={s.strong}>{g.greeting || g.name}</div>
                       <div className={s.muted}>
-                        {[g.param === "kepada" ? "kepada" : "", g.grp, g.phone].filter(Boolean).join(" · ") || "—"}
+                        {[`?${g.param}=${g.name}`, g.phone].filter(Boolean).join(" · ")}
                       </div>
                     </td>
                     <td>
@@ -678,15 +615,9 @@ async function TabTamu({ sql, f, pesan }) {
                     </td>
                     <td>
                       <div className={s.actions}>
-                        <CopyButton text={link} label="Salin link" className={s.buttonSmall} />
                         <CopyButton text={msg} label="Salin pesan" className={s.buttonSmall} />
-                        <a
-                          className={s.buttonSmall}
-                          href={`https://wa.me/${g.phone}?text=${encodeURIComponent(msg)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {g.phone ? "Kirim WA" : "WA (pilih kontak)"}
+                        <a className={s.buttonSmall} href={waUrl(g.phone, msg)} target="_blank" rel="noopener noreferrer">
+                          WA
                         </a>
                       </div>
                     </td>
@@ -696,7 +627,7 @@ async function TabTamu({ sql, f, pesan }) {
                         <ConfirmButton
                           className={s.danger}
                           title={`Hapus ${g.name}`}
-                          message={`Hapus tamu "${g.name}" dari daftar?`}
+                          message={`Hapus "${g.greeting || g.name}" dari daftar undangan? Data kunjungan & RSVP-nya tetap tersimpan.`}
                         >
                           Hapus
                         </ConfirmButton>
@@ -707,7 +638,9 @@ async function TabTamu({ sql, f, pesan }) {
               })}
               {!guests.length && (
                 <Empty cols={7}>
-                  {all.length ? "Tidak ada tamu yang cocok dengan filter." : "Belum ada tamu. Tambahkan lewat formulir di atas."}
+                  {all.length
+                    ? "Tidak ada undangan yang cocok dengan filter."
+                    : "Belum ada undangan. Buat lewat generator di atas."}
                 </Empty>
               )}
             </tbody>
@@ -715,15 +648,6 @@ async function TabTamu({ sql, f, pesan }) {
         </div>
       </section>
     </>
-  );
-}
-
-function ParamSelect() {
-  return (
-    <select name="param" defaultValue="to" className={s.input}>
-      <option value="to">Link ?to= (umum)</option>
-      <option value="kepada">Link ?kepada= (keluarga Nasution)</option>
-    </select>
   );
 }
 
@@ -767,23 +691,70 @@ function ExportLink({ jenis, f, label = "Unduh CSV" }) {
   );
 }
 
-const shownOf = (rows, total) => `${rows.length}${rows.length < total ? ` dari ${total}` : ""}`;
+// Nomor halaman dari query string (mis. ?hal=2), minimal 1.
+const pageOf = (params, name) => Math.max(1, Number.parseInt(params?.[name], 10) || 1);
+// Total baris hasil filter (kolom _total dari count(*) OVER()).
+const totalOf = (rows) => rows[0]?._total ?? 0;
+
+// Navigasi halaman: tetap membawa filter dan halaman tabel lain di URL.
+function Pager({ params, name, page, total, anchor }) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (pages <= 1) return null;
+  const href = (n) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params || {}))
+      if (typeof v === "string" && v && k !== name && k !== "pesan") q.set(k, v);
+    if (n > 1) q.set(name, String(n));
+    return `/admin?${q}${anchor ? `#${anchor}` : ""}`;
+  };
+  // Tampilkan halaman pertama, terakhir, dan dua di sekitar halaman aktif.
+  const nums = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])]
+    .filter((n) => n >= 1 && n <= pages)
+    .sort((a, b) => a - b);
+  const from = (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(total, page * PAGE_SIZE);
+  return (
+    <nav className={s.pager} aria-label="Halaman">
+      <span className={s.muted}>
+        {from}–{to} dari {total}
+      </span>
+      <div className={s.pagerLinks}>
+        {page > 1 ? <a href={href(page - 1)}>‹ Sebelumnya</a> : <span className={s.pagerOff}>‹ Sebelumnya</span>}
+        {nums.map((n, i) => (
+          <span key={n} className={s.pagerGroup}>
+            {i > 0 && n - nums[i - 1] > 1 && <span className={s.muted}>…</span>}
+            {n === page ? (
+              <span className={s.pagerCurrent} aria-current="page">
+                {n}
+              </span>
+            ) : (
+              <a href={href(n)}>{n}</a>
+            )}
+          </span>
+        ))}
+        {page < pages ? <a href={href(page + 1)}>Berikutnya ›</a> : <span className={s.pagerOff}>Berikutnya ›</span>}
+      </div>
+    </nav>
+  );
+}
 
 /* ===================== Ucapan & RSVP ===================== */
 
-async function TabUcapan({ sql, f, pesan }) {
-  const [rsvps, [{ total }]] = await Promise.all([
-    fetchRsvp(sql, f),
-    sql`SELECT count(*)::int AS total FROM rsvp`,
+async function TabUcapan({ sql, f, pesan, params }) {
+  const page = pageOf(params, "hal");
+  const [rsvps, [sum]] = await Promise.all([
+    fetchRsvp(sql, f, PAGE_SIZE, (page - 1) * PAGE_SIZE),
+    sql`SELECT count(*) FILTER (WHERE attendance = 'yes')::int AS hadir,
+               coalesce(sum(pax) FILTER (WHERE attendance = 'yes'), 0)::int AS orang
+        FROM rsvp`,
   ]);
-  const hadir = rsvps.filter((r) => r.attendance === "yes");
+  const total = totalOf(rsvps);
   return (
     <section className={s.section}>
       {pesan === "dihapus" && <p className={s.flash}>RSVP dihapus.</p>}
       <Filters tab="ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" />
       <h2 className={s.h2}>
-        Ucapan &amp; RSVP ({shownOf(rsvps, total)}) · hadir {hadir.length} (
-        {hadir.reduce((a, r) => a + r.pax, 0)} orang)
+        Ucapan &amp; RSVP ({total}) · semua yang hadir: {sum.hadir} ({sum.orang} orang)
       </h2>
       <div className={s.tableWrap}>
         <table className={s.table}>
@@ -832,21 +803,21 @@ async function TabUcapan({ sql, f, pesan }) {
           </tbody>
         </table>
       </div>
+      <Pager params={params} name="hal" page={page} total={total} anchor="" />
     </section>
   );
 }
 
 /* ===================== Pengunjung ===================== */
 
-async function TabPengunjung({ sql, f }) {
-  const [visits, [{ total }]] = await Promise.all([
-    fetchVisits(sql, f),
-    sql`SELECT count(*)::int AS total FROM visits`,
-  ]);
+async function TabPengunjung({ sql, f, params }) {
+  const page = pageOf(params, "hal");
+  const visits = await fetchVisits(sql, f, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+  const total = totalOf(visits);
   return (
     <section className={s.section}>
       <Filters tab="pengunjung" f={f} placeholder="Cari penerima / kota / IP / perangkat" jenis="pengunjung" />
-      <h2 className={s.h2}>Pengunjung ({shownOf(visits, total)})</h2>
+      <h2 className={s.h2}>Pengunjung ({total})</h2>
       <p className={s.note}>Lokasi adalah perkiraan dari alamat IP, bukan GPS. Bot tidak dicatat.</p>
       <div className={s.tableWrap}>
         <table className={s.table}>
@@ -887,6 +858,7 @@ async function TabPengunjung({ sql, f }) {
           </tbody>
         </table>
       </div>
+      <Pager params={params} name="hal" page={page} total={total} anchor="" />
     </section>
   );
 }
@@ -896,10 +868,12 @@ async function TabPengunjung({ sql, f }) {
 const EVENT_LABEL = { section: "Melihat section", duration: "Lama membaca", music: "Musik", video: "Video" };
 const sectionName = Object.fromEntries(SECTIONS);
 
-async function TabKlik({ sql, f }) {
-  const [clicks, events, summary, [{ total }], [{ totalEv }]] = await Promise.all([
-    fetchClicks(sql, f),
-    fetchEvents(sql, f, 300),
+async function TabKlik({ sql, f, params }) {
+  const page = pageOf(params, "hal");
+  const pageEv = pageOf(params, "hal_aktivitas");
+  const [clicks, events, summary] = await Promise.all([
+    fetchClicks(sql, f, PAGE_SIZE, (page - 1) * PAGE_SIZE),
+    fetchEvents(sql, f, PAGE_SIZE, (pageEv - 1) * PAGE_SIZE),
     sql`
       SELECT
         coalesce(nullif(label, ''), element_id) AS tombol,
@@ -912,9 +886,9 @@ async function TabKlik({ sql, f }) {
       GROUP BY 1
       ORDER BY klik DESC
       LIMIT 100`,
-    sql`SELECT count(*)::int AS total FROM clicks`,
-    sql`SELECT count(*)::int AS "totalEv" FROM events`,
   ]);
+  const total = totalOf(clicks);
+  const totalEv = totalOf(events);
   return (
     <>
       <section className={s.section}>
@@ -956,7 +930,7 @@ async function TabKlik({ sql, f }) {
           jenis="klik"
           extraExport={["event", "Unduh CSV aktivitas"]}
         />
-        <h2 className={s.h2}>Riwayat klik ({shownOf(clicks, total)})</h2>
+        <h2 className={s.h2} id="riwayat-klik">Riwayat klik ({total})</h2>
         <div className={s.tableWrap}>
           <table className={s.table}>
             <thead>
@@ -994,10 +968,11 @@ async function TabKlik({ sql, f }) {
             </tbody>
           </table>
         </div>
+        <Pager params={params} name="hal" page={page} total={total} anchor="riwayat-klik" />
       </section>
 
       <section className={s.section}>
-        <h2 className={s.h2}>Riwayat aktivitas ({shownOf(events, totalEv)})</h2>
+        <h2 className={s.h2} id="riwayat-aktivitas">Riwayat aktivitas ({totalEv})</h2>
         <p className={s.note}>Section yang dilihat, lama membaca, musik, dan progres video.</p>
         <div className={s.tableWrap}>
           <table className={s.table}>
@@ -1028,6 +1003,7 @@ async function TabKlik({ sql, f }) {
             </tbody>
           </table>
         </div>
+        <Pager params={params} name="hal_aktivitas" page={pageEv} total={totalEv} anchor="riwayat-aktivitas" />
       </section>
     </>
   );

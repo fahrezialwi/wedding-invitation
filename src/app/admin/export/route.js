@@ -58,10 +58,10 @@ const COLUMNS = {
     ["Session", (r) => r.session_id],
   ],
   tamu: [
-    ["Nama tamu", (r) => r.name],
+    ["Sapaan", (r) => r.greeting],
+    ["Nama di link", (r) => r.name],
     ["Param", (r) => r.param],
     ["WhatsApp", (r) => r.phone],
-    ["Grup", (r) => r.grp],
     ["Status", (r) => ({ belum: "Belum dibuka", dibuka: "Dibuka, belum RSVP", rsvp: "Sudah RSVP" })[r.status]],
     ["Dibuka (kali)", (r) => r.dibuka],
     ["Pertama dibuka", (r) => wib(r.pertama)],

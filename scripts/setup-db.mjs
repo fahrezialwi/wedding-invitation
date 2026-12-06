@@ -95,6 +95,8 @@ await sql`
     created_at  timestamptz NOT NULL DEFAULT now()
   )`;
 await sql`CREATE UNIQUE INDEX IF NOT EXISTS guests_name_uniq ON guests (lower(trim(name)))`;
+// Sapaan di pesan WA, mis. "Irfan Rahmadi dan Keluarga" (nama di link tetap "Irfan Rahmadi").
+await sql`ALTER TABLE guests ADD COLUMN IF NOT EXISTS greeting text NOT NULL DEFAULT ''`;
 
 const [{ count }] = await sql`SELECT count(*)::int AS count FROM rsvp`;
 console.log(`Tabel rsvp siap. Jumlah baris saat ini: ${count}`);
