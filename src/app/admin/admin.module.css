@@ -782,13 +782,23 @@
 }
 
 /* Loading: putaran + kerangka berkilau selama data dimuat. */
+/* Tanda "Memuat data…" melayang di tengah layar, di atas kerangka. */
 .loadingRow {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1001;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  padding: 12px 18px;
+  border: 1px solid #e6dcc0;
+  border-radius: 12px;
+  background: #fffdf4;
+  box-shadow: 0 10px 30px rgba(48, 76, 53, 0.18);
   font-size: 13px;
-  color: #6b7b62;
+  color: #4a533c;
 }
 .spinner {
   width: 18px;
@@ -903,4 +913,51 @@
 .resetButton:hover {
   border-color: #ac9b63;
   color: #304c35;
+}
+
+/* Catat manual undangan yang dikirim sebelum pelacakan aktif. */
+.catat {
+  margin-bottom: 16px;
+  border: 1px solid #e6dcc0;
+  border-left: 3px solid #ac9b63;
+  border-radius: 10px;
+  background: #fffdf4;
+}
+.catat summary {
+  padding: 12px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #304c35;
+}
+.catatForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+.catatForm .label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.catatForm textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+.catatForm .muted {
+  margin: 0;
+  font-size: 12px;
+}
+.inlineForm {
+  display: inline;
+}
+.linkDanger {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9a4a3c;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
 }

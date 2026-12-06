@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import wedding from "../../config/wedding.json";
-import { deleteRsvp, login, logout, updateRsvp } from "./actions";
+import { addSent, deleteRsvp, deleteSent, login, logout, updateRsvp } from "./actions";
 import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
 import { PAGE_SIZE, SENT_FILTERS, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
@@ -69,6 +69,7 @@ const calDate = (iso, opt) => {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("id-ID", { timeZone: "UTC", ...opt });
 };
 const tanggalPendek = (iso) => calDate(iso, { day: "numeric", month: "short" });
+const tanggalTahun = (iso) => calDate(iso, { day: "numeric", month: "short", year: "numeric" });
 const tanggalPanjang = (iso) => calDate(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 // 75 -> "1 mnt 15 dtk"
@@ -116,8 +117,11 @@ function perangkat(ua = "") {
 
 const KIND = { tamu: "Tamu", meta: "Pratinjau IG", wa: "Pratinjau WA", server: "Server" };
 // Lewat mana undangan terdeteksi terkirim.
+const VIA_MANUAL = { wa: "WhatsApp", ig: "Instagram", lain: "lainnya" };
 const lewat = (g) =>
-  g.wa_perkiraan
+  g.manual
+    ? `${VIA_MANUAL[g.manual_via]} (dicatat manual)`
+    : g.wa_perkiraan
     ? "WhatsApp (perkiraan)"
     : [g.lewat_meta && "Instagram", g.lewat_wa && "WhatsApp"].filter(Boolean).join(" & ") || "pemindai link";
 const SENT_STATUS = { belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp: "Sudah RSVP" };
@@ -185,7 +189,7 @@ export default async function AdminPage({ searchParams }) {
 
   let content;
   if (tab === "template-undangan") content = <TabUndangan />;
-  else if (tab === "undangan-terkirim") content = <TabTerkirim sql={sql} f={f} params={params} />;
+  else if (tab === "undangan-terkirim") content = <TabTerkirim sql={sql} f={f} params={params} pesan={params.pesan} />;
   else if (tab === "rsvp-ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} params={params} />;
   else if (tab === "pengunjung") content = <TabPengunjung sql={sql} f={f} params={params} />;
   else if (tab === "aktivitas-klik") content = <TabKlik sql={sql} f={f} params={params} />;
@@ -230,7 +234,7 @@ async function TabRangkuman({ sql, params }) {
   const pageG = pageOf(params, "hal_penerima");
   // Tanggal hari ini (WIB) untuk kotak "Dibuka hari ini".
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  const [[stat], daily, guests, places, agents, topClicks, sections, [dur], durBuckets, media] =
+  const [[stat], daily, guests, places, agents, topClicks, sections, [dur], durBuckets, media, sent] =
     await Promise.all([
       sql`
         SELECT
@@ -248,11 +252,6 @@ async function TabRangkuman({ sql, params }) {
           (SELECT count(*)::int FROM rsvp WHERE attendance = 'no') AS tidak_hadir,
           (SELECT count(*)::int FROM rsvp WHERE message <> '') AS ucapan,
           (SELECT count(*)::int FROM clicks_asli) AS klik,
-          (SELECT count(DISTINCT lower(trim(invited_to)))::int FROM visit_kinds
-             WHERE kind = 'meta' AND invited_to <> '') AS terkirim_ig,
-          (SELECT count(*)::int FROM (
-             SELECT 1 FROM visit_kinds WHERE invited_to <> '' GROUP BY lower(trim(invited_to))
-             HAVING bool_or(kind = 'wa') OR NOT bool_or(kind <> 'tamu')) x) AS terkirim_wa,
           (SELECT count(DISTINCT session_id)::int FROM visits_asli WHERE session_id <> '') AS sesi`,
       // Kunjungan per hari (WIB), termasuk hari tanpa kunjungan.
       sql`
@@ -331,7 +330,11 @@ async function TabRangkuman({ sql, params }) {
       sql`
         SELECT type, name, count(DISTINCT session_id)::int AS sesi, count(*)::int AS total
         FROM events_asli WHERE type IN ('music', 'video', 'galeri') GROUP BY type, name`,
+      // Undangan via IG/WA: dihitung sama persis dengan menu Undangan Terkirim.
+      fetchSent(sql, readFilters({})),
     ]);
+  stat.terkirim_ig = sent.filter((g) => g.lewat_meta).length;
+  stat.terkirim_wa = sent.filter((g) => g.lewat_wa).length;
 
   const devices = Object.entries(
     agents.reduce((acc, { user_agent }) => {
@@ -595,7 +598,7 @@ async function TabUndangan() {
 
 /* ===================== Undangan Terkirim ===================== */
 
-async function TabTerkirim({ sql, f, params }) {
+async function TabTerkirim({ sql, f, params, pesan = "" }) {
   const page = pageOf(params, "hal");
   const per = perOf(params);
   const [matched, all] = await Promise.all([
@@ -612,8 +615,12 @@ async function TabTerkirim({ sql, f, params }) {
     if (st) q.set("status", st);
     return `/admin?${q}`;
   };
+  const dicatat = /^dicatat-(\d+)$/.exec(pesan)?.[1];
   return (
     <section className={s.section}>
+      {dicatat && <p className={s.flash}>{dicatat} undangan dicatat sebagai sudah dikirim.</p>}
+      {pesan === "catatan-dihapus" && <p className={s.flash}>Catatan manual dihapus.</p>}
+      <CatatTerkirim kosong={pesan === "kosong"} />
       <section className={s.stats}>
         <Stat label="Penerima link" value={base.length} href={sentHref("")} active={!f.status} />
         {[
@@ -672,7 +679,21 @@ async function TabTerkirim({ sql, f, params }) {
                   <div className={s.muted}>?{g.param || "to"}=</div>
                 </td>
                 <td className={s.nowrap}>
-                  {g.dikirim ? (
+                  {g.manual ? (
+                    <>
+                      {tanggalTahun(g.manual_tgl)}
+                      <div className={s.muted}>via {lewat(g)}</div>
+                      <form action={deleteSent} className={s.inlineForm}>
+                        <input type="hidden" name="id" value={g.manual_id} />
+                        <ConfirmButton
+                          className={s.linkDanger}
+                          message={`Hapus catatan manual untuk ${g.invited_to}?`}
+                        >
+                          hapus catatan
+                        </ConfirmButton>
+                      </form>
+                    </>
+                  ) : g.dikirim ? (
                     <>
                       {waktu(g.dikirim)}
                       <div className={s.muted}>via {lewat(g)}</div>
@@ -705,6 +726,44 @@ async function TabTerkirim({ sql, f, params }) {
       </div>
       <Pager params={params} name="hal" page={page} total={matched.length} anchor="tabel" />
     </section>
+  );
+}
+
+// Form catat manual: undangan yang dikirim sebelum pelacakan terpasang (tidak punya jejak otomatis).
+function CatatTerkirim({ kosong }) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  return (
+    <details className={s.catat} id="catat" open={kosong}>
+      <summary>+ Catat undangan yang sudah dikirim sebelum pelacakan aktif</summary>
+      <form action={addSent} className={s.catatForm}>
+        {kosong && <p className={s.error}>Isi minimal satu nama.</p>}
+        <label className={s.label}>
+          Nama penerima (satu per baris, sama persis dengan nama di link ?to=)
+          <textarea className={s.input} name="names" rows={5} placeholder={"Budi Santoso\nKeluarga Besar Fulan"} />
+        </label>
+        <div className={s.row}>
+          <label className={s.label}>
+            Dikirim lewat
+            <select className={s.input} name="via" defaultValue="wa">
+              <option value="wa">WhatsApp</option>
+              <option value="ig">Instagram</option>
+              <option value="lain">Lainnya</option>
+            </select>
+          </label>
+          <label className={s.label}>
+            Tanggal kirim
+            <input className={s.input} type="date" name="tanggal" defaultValue={today} max={today} />
+          </label>
+        </div>
+        <p className={s.muted}>
+          Nama yang sudah tercatat otomatis tetap memakai data otomatisnya. Status dibuka/RSVP tetap terdeteksi
+          dari kunjungan dan RSVP tamu.
+        </p>
+        <div className={s.actions}>
+          <button className={s.buttonSmall}>Simpan</button>
+        </div>
+      </form>
+    </details>
   );
 }
 
@@ -859,11 +918,15 @@ async function TabUcapan({ sql, f, pesan, params }) {
   const rsvps = await fetchRsvp(sql, f, perOf(params), (page - 1) * perOf(params));
   const total = totalOf(rsvps);
   const edited = rsvps.filter((r) => r.edit_count > 0).map((r) => r.id);
-  const [history, [editing]] = await Promise.all([
+  const [history, [editing], penerima] = await Promise.all([
     edited.length
       ? sql`SELECT * FROM rsvp_history WHERE rsvp_id = ANY(${edited}) ORDER BY edited_at DESC`
       : [],
     editId ? sql`SELECT * FROM rsvp WHERE id = ${editId}` : [[]],
+    editId
+      ? sql`SELECT DISTINCT ON (lower(trim(invited_to))) invited_to FROM visits
+            WHERE invited_to <> '' ORDER BY lower(trim(invited_to)), created_at`
+      : [],
   ]);
   const historyOf = (id) => history.filter((h) => String(h.rsvp_id) === String(id));
   const totalEdited = rsvps.length ? Number(rsvps[0]._edited || 0) : 0;
@@ -871,7 +934,7 @@ async function TabUcapan({ sql, f, pesan, params }) {
     <section className={s.section}>
       {pesan === "dihapus" && <p className={s.flash}>RSVP dihapus.</p>}
       {pesan === "diubah" && <p className={s.flash}>RSVP disimpan.</p>}
-      {editing?.id && <EditRsvp r={editing} kurang={pesan === "kurang"} />}
+      {editing?.id && <EditRsvp r={editing} kurang={pesan === "kurang"} penerima={penerima.map((p) => p.invited_to)} />}
       <Filters tab="rsvp-ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" rsvpStatus />
       <h2 className={s.h2}>
         <span id="tabel" />
@@ -966,7 +1029,7 @@ function EditTrail({ r, items }) {
   );
 }
 
-function EditRsvp({ r, kurang }) {
+function EditRsvp({ r, kurang, penerima = [] }) {
   return (
     <form action={updateRsvp} className={`${s.formCard} ${s.editCard}`} id="edit">
       <h3 className={s.h3}>Edit RSVP dari {r.name}</h3>
@@ -975,6 +1038,23 @@ function EditRsvp({ r, kurang }) {
       <label className={s.label}>
         Nama
         <input className={s.input} name="name" defaultValue={r.name} maxLength={100} required />
+      </label>
+      <label className={s.label}>
+        Penerima link (nama di ?to= / ?kepada=)
+        <input
+          className={s.input}
+          name="invited_to"
+          defaultValue={r.invited_to}
+          maxLength={100}
+          list="daftar-penerima"
+          placeholder="Kosong bila dari link umum"
+        />
+        <datalist id="daftar-penerima">
+          {penerima.map((p) => (
+            <option key={p} value={p} />
+          ))}
+        </datalist>
+        <span className={s.muted}>Isi agar RSVP ini terhitung “Sudah RSVP” di Undangan Terkirim.</span>
       </label>
       <div className={s.row}>
         <label className={s.label}>

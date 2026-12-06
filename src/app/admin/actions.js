@@ -62,8 +62,14 @@ export async function updateRsvp(formData) {
   const attendance = formData.get("attendance") === "no" ? "no" : "yes";
   const pax = attendance === "yes" ? Math.min(5, Math.max(1, Number.parseInt(formData.get("pax"), 10) || 1)) : 0;
   const message = String(formData.get("message") ?? "").trim().slice(0, 500);
+  // Nama di link undangan yang dipakai tamu (untuk menghubungkan RSVP ke daftar Undangan Terkirim).
+  const invitedTo = clean(formData.get("invited_to"), 100);
   if (!id || !name) redirect(`/admin?tab=rsvp-ucapan&edit=${id || ""}&pesan=kurang#edit`);
-  const [prev] = await sql`SELECT name, attendance, pax, message FROM rsvp WHERE id = ${id}`;
+  const [prev] = await sql`SELECT name, attendance, pax, message, invited_to FROM rsvp WHERE id = ${id}`;
+  // Menghubungkan ke penerima link bukan perubahan jawaban tamu: tidak dicatat di riwayat edit.
+  if (prev && prev.invited_to !== invitedTo) {
+    await sql`UPDATE rsvp SET invited_to = ${invitedTo} WHERE id = ${id}`;
+  }
   const same =
     prev && prev.name === name && prev.attendance === attendance && prev.pax === pax && prev.message === message;
   if (prev && !same) {
@@ -79,6 +85,34 @@ export async function updateRsvp(formData) {
       FROM old WHERE r.id = old.id`;
   }
   redirect("/admin?tab=rsvp-ucapan&pesan=diubah");
+}
+
+// Catat manual undangan yang sudah dikirim (mis. sebelum pelacakan terpasang).
+// Satu nama per baris, persis seperti nama di link (?to=...). Nama yang sudah ada diperbarui.
+export async function addSent(formData) {
+  const sql = await guard();
+  const via = ["wa", "ig", "lain"].includes(formData.get("via")) ? formData.get("via") : "wa";
+  const raw = String(formData.get("tanggal") || "");
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const seen = new Set();
+  const names = String(formData.get("names") || "")
+    .split(/\r?\n/)
+    .map((n) => clean(n, 100))
+    .filter((n) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()))
+    .slice(0, 500);
+  if (!names.length) redirect("/admin?tab=undangan-terkirim&pesan=kosong#catat");
+  await sql`
+    INSERT INTO sent_manual (invited_to, via, sent_on)
+    SELECT n, ${via}, ${date}::date FROM unnest(${names}::text[]) AS n
+    ON CONFLICT ((lower(trim(invited_to)))) DO UPDATE SET via = EXCLUDED.via, sent_on = EXCLUDED.sent_on`;
+  redirect(`/admin?tab=undangan-terkirim&pesan=dicatat-${names.length}`);
+}
+
+export async function deleteSent(formData) {
+  const sql = await guard();
+  const id = Number.parseInt(formData.get("id"), 10);
+  if (id) await sql`DELETE FROM sent_manual WHERE id = ${id}`;
+  redirect("/admin?tab=undangan-terkirim&pesan=catatan-dihapus");
 }
 
 // Hapus satu RSVP/ucapan (mis. data uji atau kiriman ganda). Ucapan ikut hilang dari undangan.

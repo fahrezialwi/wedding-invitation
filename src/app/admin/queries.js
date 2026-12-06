@@ -80,10 +80,12 @@ export async function fetchSent(sql, f) {
   const rows = await sql`
     SELECT max(k.label) AS invited_to,
            max(k.param) AS param,
-           min(k.created_at) FILTER (WHERE k.kind <> 'tamu') AS dikirim,
+           min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp', 'manual')) AS dikirim,
+           min(k.created_at) AS awal,
            bool_or(k.kind = 'meta') AS lewat_meta,
            bool_or(k.kind = 'wa') AS lewat_wa,
-           count(*) FILTER (WHERE k.kind <> 'tamu')::int AS pratinjau,
+           count(*) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp', 'manual'))::int AS pratinjau,
+           max(m.id) AS manual_id, max(m.via) AS manual_via, max(m.sent_on)::text AS manual_tgl,
            count(*) FILTER (WHERE k.kind = 'tamu')::int AS dibuka,
            min(k.created_at) FILTER (WHERE k.kind = 'tamu') AS pertama,
            max(k.created_at) FILTER (WHERE k.kind = 'tamu') AS terakhir,
@@ -91,23 +93,38 @@ export async function fetchSent(sql, f) {
     FROM (
       SELECT lower(trim(invited_to)) AS k, invited_to AS label, param, kind, created_at
       FROM visit_kinds WHERE invited_to <> ''
+      -- Nama link dari RSVP juga dihitung: tamu bisa RSVP sebelum kunjungannya tercatat.
+      UNION ALL
+      SELECT lower(trim(invited_to)), invited_to, CASE WHEN is_nasution THEN 'kepada' ELSE 'to' END,
+             'rsvp', created_at
+      FROM rsvp WHERE invited_to <> ''
+      -- Undangan yang dicatat manual dari admin.
+      UNION ALL
+      SELECT lower(trim(invited_to)), invited_to, 'to', 'manual',
+             (sent_on + time '12:00') AT TIME ZONE 'Asia/Jakarta'
+      FROM sent_manual
     ) k
+    LEFT JOIN sent_manual m ON lower(trim(m.invited_to)) = k.k
     LEFT JOIN (
       SELECT DISTINCT ON (lower(trim(invited_to))) lower(trim(invited_to)) AS k, name, attendance, pax
       FROM rsvp WHERE invited_to <> '' ORDER BY lower(trim(invited_to)), created_at DESC
     ) r ON r.k = k.k
     WHERE (${f.q} = '' OR k.label ILIKE ${like(f.q)})
     GROUP BY k.k
-    ORDER BY coalesce(min(k.created_at) FILTER (WHERE k.kind <> 'tamu'), min(k.created_at)) DESC`;
+    ORDER BY coalesce(min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp', 'manual')), min(k.created_at)) DESC`;
   // Tanpa jejak pratinjau (IG/WA/pemindai) = dianggap dikirim lewat WhatsApp; waktunya
   // diperkirakan dari saat pertama dibuka (paling lambat terkirim saat itu).
+  // Catatan manual dipakai bila tidak ada jejak otomatis.
   const withStatus = rows.map((g) => {
-    const perkiraan = !g.dikirim;
+    const manual = !g.dikirim && g.manual_via;
+    const perkiraan = !g.dikirim && !g.manual_via;
     return {
       ...g,
+      manual: Boolean(manual),
       wa_perkiraan: perkiraan,
-      lewat_wa: g.lewat_wa || perkiraan,
-      dikirim: g.dikirim || g.pertama,
+      lewat_meta: g.lewat_meta || g.manual_via === "ig",
+      lewat_wa: g.lewat_wa || perkiraan || g.manual_via === "wa",
+      dikirim: g.dikirim || (manual ? null : g.pertama || g.awal),
       status: g.attendance ? "rsvp" : g.dibuka ? "dibuka" : "belum",
     };
   });
