@@ -18,13 +18,21 @@ export const metadata = {
 
 const CHART_DAYS = 30;
 const TABS = [
-  ["rangkuman", "Beranda"],
+  ["beranda", "Beranda"],
   ["pengunjung", "Pengunjung"],
-  ["terkirim", "Undangan Terkirim"],
-  ["ucapan", "RSVP & Ucapan"],
-  ["klik", "Aktivitas Klik"],
-  ["undangan", "Template Undangan"],
+  ["undangan-terkirim", "Undangan Terkirim"],
+  ["rsvp-ucapan", "RSVP & Ucapan"],
+  ["aktivitas-klik", "Aktivitas Klik"],
+  ["template-undangan", "Template Undangan"],
 ];
+// Nama tab lama tetap diterima agar tautan/bookmark lama tidak rusak.
+const OLD_TABS = {
+  rangkuman: "beranda",
+  terkirim: "undangan-terkirim",
+  ucapan: "rsvp-ucapan",
+  klik: "aktivitas-klik",
+  undangan: "template-undangan",
+};
 // Urutan section di halaman undangan (untuk grafik "sampai mana tamu menggulir").
 const SECTIONS = [
   ["home", "Pembuka"],
@@ -157,16 +165,17 @@ export default async function AdminPage({ searchParams }) {
   if (!(await isLoggedIn()))
     return <Login salah={params.salah} siap={Boolean(process.env.ADMIN_PASSWORD)} />;
 
-  const tab = TABS.some(([k]) => k === params.tab) ? params.tab : "rangkuman";
+  const asked = OLD_TABS[params.tab] || params.tab;
+  const tab = TABS.some(([k]) => k === asked) ? asked : "beranda";
   const sql = neon(process.env.DATABASE_URL);
   const f = readFilters(params);
 
   let content;
-  if (tab === "undangan") content = <TabUndangan />;
-  else if (tab === "terkirim") content = <TabTerkirim sql={sql} f={f} params={params} />;
-  else if (tab === "ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} params={params} />;
+  if (tab === "template-undangan") content = <TabUndangan />;
+  else if (tab === "undangan-terkirim") content = <TabTerkirim sql={sql} f={f} params={params} />;
+  else if (tab === "rsvp-ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} params={params} />;
   else if (tab === "pengunjung") content = <TabPengunjung sql={sql} f={f} params={params} />;
-  else if (tab === "klik") content = <TabKlik sql={sql} f={f} params={params} />;
+  else if (tab === "aktivitas-klik") content = <TabKlik sql={sql} f={f} params={params} />;
   else content = <TabRangkuman sql={sql} params={params} />;
 
   return (
@@ -584,7 +593,7 @@ async function TabTerkirim({ sql, f, params }) {
         <Stat label={SENT_STATUS.rsvp} value={count("rsvp")} />
       </section>
       <form className={s.filters} action="/admin">
-        <input type="hidden" name="tab" value="terkirim" />
+        <input type="hidden" name="tab" value="undangan-terkirim" />
         <input name="q" defaultValue={f.q} placeholder="Cari nama penerima" className={`${s.input} ${s.search}`} />
         <select name="status" defaultValue={f.status} className={s.input}>
           <option value="">Semua status</option>
@@ -596,7 +605,7 @@ async function TabTerkirim({ sql, f, params }) {
         </select>
         <button className={s.buttonSmall}>Terapkan</button>
         {(f.q || f.status) && (
-          <a href="/admin?tab=terkirim" className={s.reset}>
+          <a href="/admin?tab=undangan-terkirim" className={s.reset}>
             Reset
           </a>
         )}
@@ -814,7 +823,7 @@ async function TabUcapan({ sql, f, pesan, params }) {
       {pesan === "dihapus" && <p className={s.flash}>RSVP dihapus.</p>}
       {pesan === "diubah" && <p className={s.flash}>RSVP disimpan.</p>}
       {editing?.id && <EditRsvp r={editing} kurang={pesan === "kurang"} />}
-      <Filters tab="ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" />
+      <Filters tab="rsvp-ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" />
       <h2 className={s.h2}>
         <span id="tabel" />
         RSVP &amp; Ucapan ({total})
@@ -858,7 +867,7 @@ async function TabUcapan({ sql, f, pesan, params }) {
                 <td>{r.attendance === "yes" ? r.pax : "—"}</td>
                 <td className={s.message}>{r.message || "—"}</td>
                 <td className={s.rowActions}>
-                  <a className={s.buttonSmall} href={`/admin?tab=ucapan&edit=${r.id}#edit`}>
+                  <a className={s.buttonSmall} href={`/admin?tab=rsvp-ucapan&edit=${r.id}#edit`}>
                     Edit
                   </a>
                   <form action={deleteRsvp}>
@@ -943,7 +952,7 @@ function EditRsvp({ r, kurang }) {
       </label>
       <div className={s.actions}>
         <button className={s.buttonSmall}>Simpan perubahan</button>
-        <a href="/admin?tab=ucapan" className={s.reset}>
+        <a href="/admin?tab=rsvp-ucapan" className={s.reset}>
           Batal
         </a>
       </div>
@@ -1073,7 +1082,7 @@ async function TabKlik({ sql, f, params }) {
 
       <section className={s.section}>
         <Filters
-          tab="klik"
+          tab="aktivitas-klik"
           f={f}
           placeholder="Cari penerima / tombol / section"
           jenis="klik"

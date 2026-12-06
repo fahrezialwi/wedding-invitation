@@ -6,7 +6,8 @@
   overflow: auto;
   background: #e8ebe4; /* hijau muda latar halaman undangan */
   color: #4a533c;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Font teks sama dengan halaman undangan. */
+  font-family: "DM Sans", Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -123,7 +124,7 @@
   font-weight: 600;
 }
 .mono {
-  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -769,4 +770,13 @@
   max-width: 560px;
   margin-bottom: 18px;
   border-color: #c9bb94;
+}
+
+/* Label, input, pilihan, dan tombol tidak boleh memakai font Arial / bawaan peramban: ikut font halaman. */
+.wrap label,
+.wrap input,
+.wrap select,
+.wrap textarea,
+.wrap button {
+  font-family: inherit;
 }

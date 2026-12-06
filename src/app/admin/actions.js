@@ -62,7 +62,7 @@ export async function updateRsvp(formData) {
   const attendance = formData.get("attendance") === "no" ? "no" : "yes";
   const pax = attendance === "yes" ? Math.min(5, Math.max(1, Number.parseInt(formData.get("pax"), 10) || 1)) : 0;
   const message = String(formData.get("message") ?? "").trim().slice(0, 500);
-  if (!id || !name) redirect(`/admin?tab=ucapan&edit=${id || ""}&pesan=kurang#edit`);
+  if (!id || !name) redirect(`/admin?tab=rsvp-ucapan&edit=${id || ""}&pesan=kurang#edit`);
   const [prev] = await sql`SELECT name, attendance, pax, message FROM rsvp WHERE id = ${id}`;
   const same =
     prev && prev.name === name && prev.attendance === attendance && prev.pax === pax && prev.message === message;
@@ -78,7 +78,7 @@ export async function updateRsvp(formData) {
           edit_count = r.edit_count + 1, updated_at = now()
       FROM old WHERE r.id = old.id`;
   }
-  redirect("/admin?tab=ucapan&pesan=diubah");
+  redirect("/admin?tab=rsvp-ucapan&pesan=diubah");
 }
 
 // Hapus satu RSVP/ucapan (mis. data uji atau kiriman ganda). Ucapan ikut hilang dari undangan.
@@ -86,5 +86,5 @@ export async function deleteRsvp(formData) {
   const sql = await guard();
   const id = Number.parseInt(formData.get("id"), 10);
   if (id) await sql`DELETE FROM rsvp WHERE id = ${id}`;
-  redirect("/admin?tab=ucapan&pesan=dihapus");
+  redirect("/admin?tab=rsvp-ucapan&pesan=dihapus");
 }
