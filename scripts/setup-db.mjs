@@ -43,8 +43,28 @@ await sql`
   )`;
 // Nama parameter link yang dipakai: "kepada" (keluarga Nasution), "to", atau kosong.
 await sql`ALTER TABLE visits ADD COLUMN IF NOT EXISTS param text NOT NULL DEFAULT ''`;
+// Penghubung kunjungan dengan klik-klik di pemuatan halaman yang sama.
+await sql`ALTER TABLE visits ADD COLUMN IF NOT EXISTS session_id text NOT NULL DEFAULT ''`;
 await sql`CREATE INDEX IF NOT EXISTS visits_created_at_idx ON visits (created_at DESC)`;
 await sql`CREATE INDEX IF NOT EXISTS visits_ip_idx ON visits (ip, created_at DESC)`;
+
+// Setiap klik tombol/tautan. invited_to + param = penerima link (jembatan ke visits & rsvp).
+await sql`
+  CREATE TABLE IF NOT EXISTS clicks (
+    id          bigserial PRIMARY KEY,
+    invited_to  text        NOT NULL DEFAULT '',
+    param       text        NOT NULL DEFAULT '',
+    session_id  text        NOT NULL DEFAULT '',
+    element_id  text        NOT NULL DEFAULT '',
+    label       text        NOT NULL DEFAULT '',
+    href        text        NOT NULL DEFAULT '',
+    section     text        NOT NULL DEFAULT '',
+    ip          text,
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`;
+await sql`CREATE INDEX IF NOT EXISTS clicks_created_at_idx ON clicks (created_at DESC)`;
+await sql`CREATE INDEX IF NOT EXISTS clicks_ip_idx ON clicks (ip, created_at DESC)`;
+await sql`CREATE INDEX IF NOT EXISTS clicks_invited_to_idx ON clicks (invited_to)`;
 
 const [{ count }] = await sql`SELECT count(*)::int AS count FROM rsvp`;
 console.log(`Tabel rsvp siap. Jumlah baris saat ini: ${count}`);

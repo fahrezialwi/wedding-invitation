@@ -199,3 +199,216 @@
   color: #8a3a2c;
   font-size: 13px;
 }
+
+.href {
+  max-width: 280px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+/* Menu (tab) admin. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-bottom: 1px solid #dde2d4;
+}
+.tab,
+.tabActive {
+  padding: 9px 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab {
+  color: #6b7466;
+}
+.tab:hover {
+  color: #1f2a20;
+}
+.tabActive {
+  color: #304c35;
+  border-bottom-color: #304c35;
+}
+.muted {
+  color: #6b7466;
+  font-size: 12px;
+}
+.h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Grafik kunjungan per hari: satu seri, batang ≤ 24px, ujung data membulat 4px. */
+.chartCard {
+  background: #fff;
+  border: 1px solid #dde2d4;
+  border-radius: 10px;
+  padding: 20px 16px 12px 8px;
+}
+.chart {
+  display: flex;
+  height: 220px;
+}
+.yAxis {
+  position: relative;
+  width: 32px;
+  flex: none;
+}
+.yAxis span {
+  position: absolute;
+  right: 8px;
+  transform: translateY(50%);
+  font-size: 11px;
+  color: #6b7466;
+  font-variant-numeric: tabular-nums;
+}
+.plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #edf0e7;
+}
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+.barSlot {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  outline: none;
+  cursor: default;
+}
+.barSlot:hover,
+.barSlot:focus-visible {
+  background: rgba(48, 76, 53, 0.06);
+}
+.bar {
+  position: relative;
+  width: min(24px, 70%);
+  background: #304c35;
+  border-radius: 4px 4px 0 0;
+}
+.barSlot:hover .bar,
+.barSlot:focus-visible .bar {
+  background: #3d5e43;
+}
+.barLabel {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1f2a20;
+}
+.tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #1f2a20;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.barSlot:hover .tooltip,
+.barSlot:focus-visible .tooltip {
+  display: flex;
+}
+.barSlot:first-child .tooltip,
+.barSlot:nth-child(2) .tooltip,
+.barSlot:nth-child(3) .tooltip {
+  left: 0;
+  transform: none;
+}
+.barSlot:last-child .tooltip,
+.barSlot:nth-last-child(2) .tooltip,
+.barSlot:nth-last-child(3) .tooltip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.xAxis {
+  display: flex;
+  gap: 2px;
+  margin: 6px 0 0 32px;
+}
+.xAxis span {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: #6b7466;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+/* Daftar peringkat (lokasi, perangkat, tombol). */
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+}
+.rankCard {
+  background: #fff;
+  border: 1px solid #dde2d4;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.rank {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rankRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.rankRow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rankTrack {
+  margin-top: 4px;
+  height: 6px;
+  border-radius: 3px;
+  background: #edf0e7;
+}
+.rankBar {
+  height: 100%;
+  border-radius: 3px;
+  background: #304c35;
+}

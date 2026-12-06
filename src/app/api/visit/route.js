@@ -51,10 +51,11 @@ export async function POST(request) {
 
     await sql`
       INSERT INTO visits
-        (invited_to, param, ip, city, region, country, latitude, longitude, user_agent, referrer, url)
+        (invited_to, param, session_id, ip, city, region, country, latitude, longitude, user_agent, referrer, url)
       VALUES (
         ${clean(body.invitedTo, 100)},
         ${body.param === "kepada" || body.param === "to" ? body.param : ""},
+        ${clean(body.sessionId, 64)},
         ${ip},
         ${header(request, "x-vercel-ip-city")},
         ${header(request, "x-vercel-ip-country-region")},

@@ -1337,26 +1337,56 @@ export function initializeInvitation() {
   render();
   attendanceChange();
   loadWishes();
-  // Catat kunjungan (kapan, IP, lokasi) — dilewati saat mode pratinjau/edit dan saat dibuka lokal.
-  if (
+  // ===== Pelacakan: kunjungan (kapan, IP, lokasi) dan setiap klik tombol/tautan =====
+  // Dilewati saat mode pratinjau/edit dan saat dibuka lokal (kecuali ?track=1 untuk tes).
+  // Skrip bisa terpanggil dua kali dalam satu pemuatan; semuanya dipasang sekali saja.
+  const trackable =
     !urlParams.has("preview") &&
     !urlParams.has("edit") &&
-    !["localhost", "127.0.0.1"].includes(location.hostname) &&
-    // Skrip bisa terpanggil dua kali dalam satu pemuatan; catat sekali saja.
-    !window.__visitLogged
-  ) {
-    window.__visitLogged = true;
-    fetch("/api/visit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      keepalive: true,
-      body: JSON.stringify({
-        invitedTo: (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100),
-        param: urlParams.has("kepada") ? "kepada" : urlParams.has("to") ? "to" : "",
-        url: location.pathname + location.search,
-        referrer: document.referrer,
-      }),
-    }).catch(() => {});
+    (!["localhost", "127.0.0.1"].includes(location.hostname) || urlParams.has("track"));
+  if (trackable && !window.__tracking) {
+    // Penerima dari link (?kepada= / ?to=) = jembatan antar tabel visits, clicks, dan rsvp.
+    // session_id menghubungkan klik dengan kunjungan (pemuatan halaman) yang sama.
+    const base = {
+      invitedTo: (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100),
+      param: urlParams.has("kepada") ? "kepada" : urlParams.has("to") ? "to" : "",
+      sessionId:
+        crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2),
+    };
+    window.__tracking = base;
+    const post = (url, data) => {
+      const body = JSON.stringify({ ...base, ...data });
+      // sendBeacon tetap terkirim walau halaman langsung pindah (mis. tautan Maps/Instagram).
+      if (!navigator.sendBeacon?.(url, new Blob([body], { type: "application/json" })))
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body,
+        }).catch(() => {});
+    };
+    post("/api/visit", {
+      url: location.pathname + location.search,
+      referrer: document.referrer,
+    });
+    const clickable = 'a, button, summary, [role="button"], input[type="checkbox"], input[type="radio"]';
+    document.addEventListener(
+      "click",
+      (e) => {
+        const el = e.target.closest?.(clickable);
+        if (!el) return;
+        const text = (el.getAttribute("aria-label") || el.textContent || el.querySelector("img")?.alt || el.value || "")
+          .replace(/\s+/g, " ")
+          .trim();
+        post("/api/click", {
+          elementId: el.id || "",
+          label: (el.dataset.track || text).slice(0, 120),
+          href: el.tagName === "A" ? el.href : "",
+          section: el.closest("section[id], [role=dialog][id], dialog[id], aside, #cover")?.id || "",
+        });
+      },
+      true,
+    );
   }
   every(updateCountdown, 1000);
   applyPreviewMode();
