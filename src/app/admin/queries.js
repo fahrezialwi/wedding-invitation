@@ -3,7 +3,7 @@
 
 export const LIMIT = 1000;
 // Baris per halaman bawaan untuk tabel di admin (bisa diganti 10/25/50 lewat ?per=).
-export const PAGE_SIZE = 25;
+export const PAGE_SIZE = 10;
 
 const STATUSES = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig", "wa", "hadir", "tidak", "ucapan"];
 
