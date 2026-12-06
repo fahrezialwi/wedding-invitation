@@ -1,5 +1,5 @@
 // Halaman admin berpassword (ADMIN_PASSWORD) dengan menu:
-// Rangkuman, Ucapan & RSVP, Pengunjung, Klik & Aktivitas, dan Undangan WA (generator pesan).
+// Beranda, Pengunjung, Undangan Terkirim, RSVP & Ucapan, Aktivitas Klik, dan Template Undangan (generator pesan WA).
 // Penerima link (?kepada= / ?to=) = jembatan antar tabel visits, clicks, events, dan rsvp.
 import { neon } from "@neondatabase/serverless";
 import { headers } from "next/headers";
@@ -7,7 +7,7 @@ import wedding from "../../config/wedding.json";
 import { deleteRsvp, login, logout } from "./actions";
 import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
-import { PAGE_SIZE, fetchClicks, fetchEvents, fetchRsvp, fetchVisits, readFilters } from "./queries";
+import { PAGE_SIZE, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
 import WaGenerator from "./wa-generator";
 import s from "./admin.module.css";
 
@@ -18,11 +18,12 @@ export const metadata = {
 
 const CHART_DAYS = 30;
 const TABS = [
-  ["rangkuman", "Rangkuman"],
-  ["ucapan", "Ucapan & RSVP"],
+  ["rangkuman", "Beranda"],
   ["pengunjung", "Pengunjung"],
-  ["klik", "Klik & Aktivitas"],
-  ["undangan", "Undangan WA"],
+  ["terkirim", "Undangan Terkirim"],
+  ["ucapan", "RSVP & Ucapan"],
+  ["klik", "Aktivitas Klik"],
+  ["undangan", "Template Undangan"],
 ];
 // Urutan section di halaman undangan (untuk grafik "sampai mana tamu menggulir").
 const SECTIONS = [
@@ -55,7 +56,7 @@ const calDate = (iso, opt) => {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("id-ID", { timeZone: "UTC", ...opt });
 };
 const tanggalPendek = (iso) => calDate(iso, { day: "numeric", month: "short" });
-const tanggalPanjang = (iso) => calDate(iso, { weekday: "long", day: "numeric", month: "long" });
+const tanggalPanjang = (iso) => calDate(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 // 75 -> "1 mnt 15 dtk"
 const durasi = (sec) => {
@@ -99,6 +100,14 @@ function perangkat(ua = "") {
                     : "";
   return app ? `${os} · ${app}` : os;
 }
+
+const KIND = { tamu: "Tamu", meta: "Pratinjau IG", wa: "Pratinjau WA", server: "Server" };
+// Lewat mana undangan terdeteksi terkirim.
+const lewat = (g) =>
+  g.wa_perkiraan
+    ? "WhatsApp (perkiraan)"
+    : [g.lewat_meta && "Instagram", g.lewat_wa && "WhatsApp"].filter(Boolean).join(" & ") || "pemindai link";
+const SENT_STATUS = { belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp: "Sudah RSVP" };
 
 const lokasi = (v) => [v.city, v.region, v.country].filter(Boolean).join(", ") || "—";
 
@@ -151,6 +160,7 @@ export default async function AdminPage({ searchParams }) {
 
   let content;
   if (tab === "undangan") content = <TabUndangan />;
+  else if (tab === "terkirim") content = <TabTerkirim sql={sql} f={f} params={params} />;
   else if (tab === "ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} params={params} />;
   else if (tab === "pengunjung") content = <TabPengunjung sql={sql} f={f} params={params} />;
   else if (tab === "klik") content = <TabKlik sql={sql} f={f} params={params} />;
@@ -191,21 +201,27 @@ async function TabRangkuman({ sql, params }) {
     await Promise.all([
       sql`
         SELECT
-          (SELECT count(*)::int FROM visits) AS kunjungan,
-          (SELECT count(*)::int FROM visits
+          (SELECT count(*)::int FROM visits_asli) AS kunjungan,
+          (SELECT count(*)::int FROM visits_asli
             WHERE (created_at AT TIME ZONE 'Asia/Jakarta')::date = (now() AT TIME ZONE 'Asia/Jakarta')::date) AS hari_ini,
-          (SELECT count(DISTINCT ip)::int FROM visits) AS ip_unik,
-          (SELECT count(DISTINCT lower(trim(invited_to)))::int FROM visits WHERE invited_to <> '') AS penerima,
+          (SELECT count(DISTINCT ip)::int FROM visits_asli) AS ip_unik,
+          (SELECT count(DISTINCT lower(trim(invited_to)))::int FROM visits_asli WHERE invited_to <> '') AS penerima,
           (SELECT count(*)::int FROM (
-             SELECT 1 FROM visits WHERE invited_to <> ''
+             SELECT 1 FROM visits_asli WHERE invited_to <> ''
              GROUP BY lower(trim(invited_to)) HAVING count(*) > 1) x) AS kembali,
           (SELECT count(*)::int FROM rsvp) AS rsvp,
           (SELECT count(*)::int FROM rsvp WHERE attendance = 'yes') AS hadir,
           (SELECT coalesce(sum(pax), 0)::int FROM rsvp WHERE attendance = 'yes') AS orang,
           (SELECT count(*)::int FROM rsvp WHERE attendance = 'no') AS tidak_hadir,
           (SELECT count(*)::int FROM rsvp WHERE message <> '') AS ucapan,
-          (SELECT count(*)::int FROM clicks) AS klik,
-          (SELECT count(DISTINCT session_id)::int FROM visits WHERE session_id <> '') AS sesi`,
+          (SELECT count(*)::int FROM clicks_asli) AS klik,
+          (SELECT count(*)::int FROM visit_kinds WHERE kind <> 'tamu') AS bot,
+          (SELECT count(DISTINCT lower(trim(invited_to)))::int FROM visit_kinds
+             WHERE kind = 'meta' AND invited_to <> '') AS terkirim_ig,
+          (SELECT count(*)::int FROM (
+             SELECT 1 FROM visit_kinds WHERE invited_to <> '' GROUP BY lower(trim(invited_to))
+             HAVING bool_or(kind = 'wa') OR NOT bool_or(kind <> 'tamu')) x) AS terkirim_wa,
+          (SELECT count(DISTINCT session_id)::int FROM visits_asli WHERE session_id <> '') AS sesi`,
       // Kunjungan per hari (WIB), termasuk hari tanpa kunjungan.
       sql`
         SELECT to_char(d, 'YYYY-MM-DD') AS hari,
@@ -215,7 +231,7 @@ async function TabRangkuman({ sql, params }) {
                (now() AT TIME ZONE 'Asia/Jakarta')::date - ${CHART_DAYS - 1}::int,
                (now() AT TIME ZONE 'Asia/Jakarta')::date,
                interval '1 day') AS d
-        LEFT JOIN visits v ON (v.created_at AT TIME ZONE 'Asia/Jakarta')::date = d::date
+        LEFT JOIN visits_asli v ON (v.created_at AT TIME ZONE 'Asia/Jakarta')::date = d::date
         GROUP BY d
         ORDER BY d`,
       // Per penerima link (gabungan kunjungan, klik, lama membaca, dan RSVP).
@@ -228,8 +244,8 @@ async function TabRangkuman({ sql, params }) {
                max(c.klik) AS klik, max(d.durasi) AS durasi,
                max(r.nama) AS nama, max(r.attendance) AS attendance, max(r.pax) AS pax
         FROM (
-          SELECT lower(trim(invited_to)) AS k, invited_to AS label, param FROM visits WHERE invited_to <> ''
-          UNION SELECT lower(trim(invited_to)), invited_to, param FROM clicks WHERE invited_to <> ''
+          SELECT lower(trim(invited_to)) AS k, invited_to AS label, param FROM visits_asli WHERE invited_to <> ''
+          UNION SELECT lower(trim(invited_to)), invited_to, param FROM clicks_asli WHERE invited_to <> ''
           UNION SELECT lower(trim(invited_to)), invited_to,
                        CASE WHEN is_nasution THEN 'kepada' ELSE 'to' END FROM rsvp WHERE invited_to <> ''
         ) g
@@ -237,14 +253,14 @@ async function TabRangkuman({ sql, params }) {
           SELECT lower(trim(invited_to)) AS k, count(*)::int AS dibuka,
                  count(DISTINCT nullif(session_id, ''))::int AS sesi,
                  min(created_at) AS pertama, max(created_at) AS terakhir
-          FROM visits GROUP BY 1
+          FROM visits_asli GROUP BY 1
         ) v ON v.k = g.k
-        LEFT JOIN (SELECT lower(trim(invited_to)) AS k, count(*)::int AS klik FROM clicks GROUP BY 1) c
+        LEFT JOIN (SELECT lower(trim(invited_to)) AS k, count(*)::int AS klik FROM clicks_asli GROUP BY 1) c
           ON c.k = g.k
         LEFT JOIN (
           SELECT k, sum(m)::int AS durasi FROM (
             SELECT lower(trim(invited_to)) AS k, session_id, max(value) AS m
-            FROM events WHERE type = 'duration' GROUP BY 1, 2
+            FROM events_asli WHERE type = 'duration' GROUP BY 1, 2
           ) x GROUP BY k
         ) d ON d.k = g.k
         LEFT JOIN (
@@ -257,32 +273,32 @@ async function TabRangkuman({ sql, params }) {
         LIMIT ${perOf(params)} OFFSET ${(pageG - 1) * perOf(params)}`,
       sql`
         SELECT concat_ws(', ', city, region, country) AS tempat, count(*)::int AS jumlah
-        FROM visits
+        FROM visits_asli
         WHERE city IS NOT NULL OR country IS NOT NULL
         GROUP BY 1 ORDER BY jumlah DESC LIMIT 10`,
-      sql`SELECT user_agent FROM visits ORDER BY created_at DESC LIMIT 5000`,
+      sql`SELECT user_agent FROM visits_asli ORDER BY created_at DESC LIMIT 5000`,
       sql`
         SELECT coalesce(nullif(label, ''), element_id) AS tombol, count(*)::int AS klik
-        FROM clicks GROUP BY 1 ORDER BY klik DESC LIMIT 8`,
+        FROM clicks_asli GROUP BY 1 ORDER BY klik DESC LIMIT 8`,
       sql`
         SELECT name, count(DISTINCT session_id)::int AS sesi
-        FROM events WHERE type = 'section' GROUP BY name`,
+        FROM events_asli WHERE type = 'section' GROUP BY name`,
       // Lama membaca per kunjungan = nilai terbesar yang dikirim di kunjungan itu.
       sql`
         SELECT count(*)::int AS n,
                coalesce(avg(m), 0)::float AS rata,
                coalesce(percentile_cont(0.5) WITHIN GROUP (ORDER BY m), 0)::float AS median
-        FROM (SELECT session_id, max(value) AS m FROM events WHERE type = 'duration' GROUP BY 1) x`,
+        FROM (SELECT session_id, max(value) AS m FROM events_asli WHERE type = 'duration' GROUP BY 1) x`,
       sql`
         SELECT b AS bucket, count(*)::int AS jumlah FROM (
           SELECT CASE
                    WHEN m < 10 THEN 1 WHEN m < 30 THEN 2 WHEN m < 60 THEN 3
                    WHEN m < 180 THEN 4 ELSE 5 END AS b
-          FROM (SELECT session_id, max(value) AS m FROM events WHERE type = 'duration' GROUP BY 1) x
+          FROM (SELECT session_id, max(value) AS m FROM events_asli WHERE type = 'duration' GROUP BY 1) x
         ) y GROUP BY b ORDER BY b`,
       sql`
         SELECT type, name, count(DISTINCT session_id)::int AS sesi, count(*)::int AS total
-        FROM events WHERE type IN ('music', 'video') GROUP BY type, name`,
+        FROM events_asli WHERE type IN ('music', 'video') GROUP BY type, name`,
     ]);
 
   const devices = Object.entries(
@@ -308,22 +324,27 @@ async function TabRangkuman({ sql, params }) {
   return (
     <>
       <section className={s.stats}>
-        <Stat label="Link dibuka" value={stat.kunjungan} />
+        <Stat label="Kunjungan tamu asli" value={stat.kunjungan} />
+        <Stat label="Terkirim via IG" value={stat.terkirim_ig} />
+        <Stat label="Terkirim via WA" value={stat.terkirim_wa} />
         <Stat label="Dibuka hari ini" value={stat.hari_ini} />
         <Stat label="IP unik" value={stat.ip_unik} />
         <Stat label="Penerima link" value={stat.penerima} />
         <Stat label="Penerima yang kembali lagi" value={stat.kembali} />
         <Stat label="Rata-rata lama membaca" value={durasi(dur.rata)} />
         <Stat label="RSVP masuk" value={stat.rsvp} />
-        <Stat label="Hadir" value={`${stat.hadir} (${stat.orang} orang)`} />
+        <Stat label="Hadir" value={stat.hadir} />
         <Stat label="Tidak hadir" value={stat.tidak_hadir} />
         <Stat label="Ucapan" value={stat.ucapan} />
         <Stat label="Klik tombol" value={stat.klik} />
+        <Stat label="Pratinjau link & bot (tidak dihitung)" value={stat.bot} />
       </section>
 
       <section className={s.section}>
         <h2 className={s.h2}>Kunjungan per hari</h2>
-        <p className={s.note}>{CHART_DAYS} hari terakhir (WIB). Arahkan kursor ke batang untuk detail.</p>
+        <p className={s.note}>
+          {CHART_DAYS} hari terakhir (WIB), hanya tamu asli. Arahkan kursor ke batang untuk detail.
+        </p>
         <DailyChart data={daily} />
       </section>
 
@@ -528,13 +549,127 @@ async function TabUndangan() {
   return <WaGenerator base={await siteUrl()} />;
 }
 
+/* ===================== Undangan Terkirim ===================== */
+
+async function TabTerkirim({ sql, f, params }) {
+  const page = pageOf(params, "hal");
+  const per = perOf(params);
+  const [matched, all] = await Promise.all([
+    fetchSent(sql, f),
+    f.q || f.status ? fetchSent(sql, { ...f, q: "", status: "" }) : null,
+  ]);
+  const base = all || matched;
+  const rows = matched.slice((page - 1) * per, page * per);
+  const count = (st) => base.filter((g) => g.status === st).length;
+  return (
+    <section className={s.section}>
+      <p className={s.note}>
+        Saat link dikirim lewat DM Instagram, server Meta langsung membuka link itu untuk membuat
+        pratinjau. Waktu pratinjau itu dipakai sebagai tanda <b>undangan sudah terkirim</b>. Untuk
+        WhatsApp, pratinjau dibuat oleh HP pengirim saat link ditempel di chat, jadi artinya pesan{" "}
+        <b>sudah disiapkan</b> (belum tentu sampai/dibaca; centang WA tidak bisa dilacak). Penerima
+        tanpa jejak pratinjau dianggap dikirim lewat WhatsApp, dengan waktu perkiraan = saat pertama
+        dibuka tamu.
+      </p>
+      <section className={s.stats}>
+        <Stat label="Penerima link" value={base.length} />
+        <Stat label="Terdeteksi terkirim via IG" value={base.filter((g) => g.lewat_meta).length} />
+        <Stat label="Terkirim via WA" value={base.filter((g) => g.lewat_wa).length} />
+        <Stat label={SENT_STATUS.belum} value={count("belum")} />
+        <Stat label={SENT_STATUS.dibuka} value={count("dibuka")} />
+        <Stat label={SENT_STATUS.rsvp} value={count("rsvp")} />
+      </section>
+      <form className={s.filters} action="/admin">
+        <input type="hidden" name="tab" value="terkirim" />
+        <input name="q" defaultValue={f.q} placeholder="Cari nama penerima" className={`${s.input} ${s.search}`} />
+        <select name="status" defaultValue={f.status} className={s.input}>
+          <option value="">Semua status</option>
+          {Object.entries(SENT_STATUS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <button className={s.buttonSmall}>Terapkan</button>
+        {(f.q || f.status) && (
+          <a href="/admin?tab=terkirim" className={s.reset}>
+            Reset
+          </a>
+        )}
+        <ExportLink jenis="undangan" f={f} />
+      </form>
+      <h2 className={s.h2} id="tabel">
+        Undangan ({matched.length})
+      </h2>
+      <div className={s.tableWrap}>
+        <table className={s.table}>
+          <thead>
+            <tr>
+              <th>Penerima link</th>
+              <th>Dikirim</th>
+              <th>Status</th>
+              <th>Dibuka tamu</th>
+              <th>RSVP</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((g) => (
+              <tr key={g.invited_to}>
+                <td>
+                  <div className={s.strong}>{g.invited_to}</div>
+                  <div className={s.muted}>?{g.param || "to"}=</div>
+                </td>
+                <td className={s.nowrap}>
+                  {g.dikirim ? (
+                    <>
+                      {waktu(g.dikirim)}
+                      <div className={s.muted}>via {lewat(g)}</div>
+                    </>
+                  ) : (
+                    <span className={s.muted}>Tidak terdeteksi</span>
+                  )}
+                </td>
+                <td>
+                  <span className={s[`st_${g.status}`]}>{SENT_STATUS[g.status]}</span>
+                </td>
+                <td className={s.nowrap}>
+                  {g.dibuka ? (
+                    <>
+                      {g.dibuka}× {g.dibuka > 1 && <span className={s.badge}>kembali</span>}
+                      <div className={s.muted}>terakhir {waktu(g.terakhir)}</div>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td>
+                  <RsvpCell attendance={g.attendance} pax={g.pax} nama={g.rsvp_name} />
+                </td>
+              </tr>
+            ))}
+            {!rows.length && <Empty cols={5}>Belum ada undangan yang terdeteksi.</Empty>}
+          </tbody>
+        </table>
+      </div>
+      <Pager params={params} name="hal" page={page} total={matched.length} anchor="tabel" />
+    </section>
+  );
+}
+
 /* ===================== Filter & ekspor ===================== */
 
-function Filters({ tab, f, placeholder, jenis, extraExport }) {
+function Filters({ tab, f, placeholder, jenis, extraExport, sumber }) {
   return (
     <form className={s.filters} action="/admin">
       <input type="hidden" name="tab" value={tab} />
       <input name="q" defaultValue={f.q} placeholder={placeholder} className={`${s.input} ${s.search}`} />
+      {sumber && (
+        <select name="sumber" defaultValue={f.sumber} className={s.input}>
+          <option value="asli">Tamu asli</option>
+          <option value="bot">Pratinjau link & bot</option>
+          <option value="semua">Semua</option>
+        </select>
+      )}
       <label className={s.dateLabel}>
         Dari
         <input type="date" name="dari" defaultValue={f.from || ""} className={s.input} />
@@ -544,7 +679,7 @@ function Filters({ tab, f, placeholder, jenis, extraExport }) {
         <input type="date" name="sampai" defaultValue={f.to || ""} className={s.input} />
       </label>
       <button className={s.buttonSmall}>Terapkan</button>
-      {(f.q || f.from || f.to) && (
+      {(f.q || f.from || f.to || f.sumber !== "asli") && (
         <a href={`/admin?tab=${tab}`} className={s.reset}>
           Reset
         </a>
@@ -560,6 +695,8 @@ function ExportLink({ jenis, f, label = "Unduh CSV" }) {
   if (f.q) q.set("q", f.q);
   if (f.from) q.set("dari", f.from);
   if (f.to) q.set("sampai", f.to);
+  if (f.sumber && f.sumber !== "asli") q.set("sumber", f.sumber);
+  if (f.status) q.set("status", f.status);
   return (
     <a href={`/admin/export?${q}`} className={s.exportLink}>
       ⬇ {label}
@@ -656,12 +793,7 @@ function Pager({ params, name, page, total, anchor }) {
 
 async function TabUcapan({ sql, f, pesan, params }) {
   const page = pageOf(params, "hal");
-  const [rsvps, [sum]] = await Promise.all([
-    fetchRsvp(sql, f, perOf(params), (page - 1) * perOf(params)),
-    sql`SELECT count(*) FILTER (WHERE attendance = 'yes')::int AS hadir,
-               coalesce(sum(pax) FILTER (WHERE attendance = 'yes'), 0)::int AS orang
-        FROM rsvp`,
-  ]);
+  const rsvps = await fetchRsvp(sql, f, perOf(params), (page - 1) * perOf(params));
   const total = totalOf(rsvps);
   return (
     <section className={s.section}>
@@ -669,7 +801,7 @@ async function TabUcapan({ sql, f, pesan, params }) {
       <Filters tab="ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" />
       <h2 className={s.h2}>
         <span id="tabel" />
-        Ucapan &amp; RSVP ({total}) · semua yang hadir: {sum.hadir} ({sum.orang} orang)
+        RSVP &amp; Ucapan ({total})
       </h2>
       <div className={s.tableWrap}>
         <table className={s.table}>
@@ -731,9 +863,13 @@ async function TabPengunjung({ sql, f, params }) {
   const total = totalOf(visits);
   return (
     <section className={s.section}>
-      <Filters tab="pengunjung" f={f} placeholder="Cari penerima / kota / IP / perangkat" jenis="pengunjung" />
+      <Filters tab="pengunjung" f={f} placeholder="Cari penerima / kota / IP / perangkat" jenis="pengunjung" sumber />
       <h2 className={s.h2} id="tabel">Pengunjung ({total})</h2>
-      <p className={s.note}>Lokasi adalah perkiraan dari alamat IP, bukan GPS. Bot tidak dicatat.</p>
+      <p className={s.note}>
+        Lokasi adalah perkiraan dari alamat IP, bukan GPS. “Pratinjau IG” = server Meta membuka link saat
+        dikirim lewat DM Instagram; “Pratinjau WA” = HP pengirim membuat pratinjau saat link ditempel
+        di WhatsApp; “Server” = pemindai link lain. Semuanya bukan tamu.
+      </p>
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
@@ -744,6 +880,7 @@ async function TabPengunjung({ sql, f, params }) {
               <th>Lokasi</th>
               <th>IP</th>
               <th>Perangkat</th>
+              <th>Sumber</th>
             </tr>
           </thead>
           <tbody>
@@ -767,9 +904,12 @@ async function TabPengunjung({ sql, f, params }) {
                 </td>
                 <td className={s.mono}>{v.ip || "—"}</td>
                 <td title={v.user_agent}>{perangkat(v.user_agent)}</td>
+                <td>
+                  <span className={s[`kind_${v.kind}`]}>{KIND[v.kind]}</span>
+                </td>
               </tr>
             ))}
-            {!visits.length && <Empty cols={6}>Tidak ada pengunjung.</Empty>}
+            {!visits.length && <Empty cols={7}>Tidak ada pengunjung.</Empty>}
           </tbody>
         </table>
       </div>
@@ -799,7 +939,7 @@ async function TabKlik({ sql, f, params }) {
         count(DISTINCT nullif(lower(trim(invited_to)), ''))::int AS penerima,
         count(DISTINCT coalesce(nullif(session_id, ''), ip))::int AS sesi,
         count(*) OVER()::int AS _total
-      FROM clicks
+      FROM clicks_asli
       GROUP BY 1
       ORDER BY klik DESC, tombol
       LIMIT ${perOf(params)} OFFSET ${(pageBtn - 1) * perOf(params)}`,

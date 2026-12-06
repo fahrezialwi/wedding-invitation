@@ -574,8 +574,9 @@ export function initializeInvitation() {
     wishesTotal = 0,
     wishesHasMore = false,
     wishesLoading = false;
+  // RSVP tanpa ucapan tetap ditampilkan (dengan keterangan hadir/berhalangan).
   const validWish = (x) =>
-    x && typeof x.name === "string" && typeof x.message === "string" && x.message.trim();
+    x && typeof x.name === "string" && x.name.trim() && typeof x.message === "string";
   async function fetchWishes(before) {
     const q = new URLSearchParams({ limit: String(WISHES_PAGE) });
     if (before) q.set("before", before);
@@ -670,7 +671,12 @@ export function initializeInvitation() {
     const title = document.createElement("h4");
     title.textContent = w.name.slice(0, 100);
     const msg = document.createElement("p");
-    msg.textContent = w.message.slice(0, 500);
+    if (w.message.trim()) msg.textContent = w.message.slice(0, 500);
+    else {
+      msg.className = "wish-attendance";
+      msg.textContent =
+        w.attendance === "yes" ? "Akan hadir" : w.attendance === "no" ? "Berhalangan hadir" : "Telah mengonfirmasi";
+    }
     const status = document.createElement("div");
     status.className = "micro";
     status.textContent = wishDate(w.created_at);
@@ -706,8 +712,15 @@ export function initializeInvitation() {
   listen(
     $("#wish-message"),
     "input",
-    () => ($("#message-count").textContent = $("#wish-message").value.length),
+    () => {
+      $("#message-count").textContent = $("#wish-message").value.length;
+      $("#wish-message").setCustomValidity("");
+    },
   );
+  listen($("#wish-message"), "invalid", () => {
+    if (!$("#wish-message").value.trim())
+      $("#wish-message").setCustomValidity("Silakan tuliskan doa & ucapan Anda.");
+  });
   let rsvpSending = false;
   listen($("#rsvp-form"), "submit", async (e) => {
     e.preventDefault();
@@ -716,6 +729,11 @@ export function initializeInvitation() {
     if (!name) {
       $("#guest-name").setCustomValidity("Silakan isi nama Anda.");
       $("#guest-name").reportValidity();
+      return;
+    }
+    if (!$("#wish-message").value.trim()) {
+      $("#wish-message").setCustomValidity("Silakan tuliskan doa & ucapan Anda.");
+      $("#wish-message").reportValidity();
       return;
     }
     const attendance = $("#attendance").value;
@@ -742,7 +760,7 @@ export function initializeInvitation() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Konfirmasi gagal dikirim. Silakan coba lagi.");
-      if (data.wish && data.wish.message) {
+      if (validWish(data.wish)) {
         wishesCache = [data.wish, ...(wishesCache || [])];
         wishesTotal += 1;
       }

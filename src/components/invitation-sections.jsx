@@ -467,6 +467,7 @@ export function SectionRsvp() {
             id="wish-message"
             name="message"
             maxLength="500"
+            required
             placeholder="Tuliskan doa dan harapan Anda…"
           ></textarea>
           <div className="char-count">

@@ -98,5 +98,50 @@ await sql`CREATE UNIQUE INDEX IF NOT EXISTS guests_name_uniq ON guests (lower(tr
 // Sapaan di pesan WA, mis. "Irfan Rahmadi dan Keluarga" (nama di link tetap "Irfan Rahmadi").
 await sql`ALTER TABLE guests ADD COLUMN IF NOT EXISTS greeting text NOT NULL DEFAULT ''`;
 
+// ===== Jenis kunjungan =====
+// Saat link dikirim lewat DM Instagram, server Meta membuka link itu untuk membuat pratinjau
+// (memakai browser sungguhan, jadi tercatat). Itu dimanfaatkan sebagai tanda "undangan terkirim".
+//   meta   = IP milik Meta (pratinjau Instagram/Facebook)
+//   wa     = pratinjau WhatsApp, diambil HP pengirim saat link ditempel (dicatat oleh src/proxy.js)
+//   server = server lain di luar Indonesia yang tidak pernah berinteraksi (pemindai link)
+//   tamu   = pengunjung asli; yang menekan "Buka Undangan" selalu dihitung asli
+const META_NETS = [
+  "31.13.24.0/21", "31.13.64.0/18", "45.64.40.0/22", "66.220.144.0/20", "69.63.176.0/20",
+  "69.171.224.0/19", "74.119.76.0/22", "102.132.96.0/20", "103.4.96.0/22", "129.134.0.0/16",
+  "157.240.0.0/16", "163.70.128.0/17", "173.252.64.0/18", "179.60.192.0/22", "185.60.216.0/22",
+  "185.89.216.0/22", "204.15.20.0/22", "2a03:2880::/32",
+];
+await sql.query(`
+  CREATE OR REPLACE VIEW visit_kinds AS
+  SELECT v.*,
+    CASE
+      WHEN v.user_agent ~* '^WhatsApp/' THEN 'wa'
+      WHEN v.session_id <> '' AND EXISTS (
+        SELECT 1 FROM clicks c WHERE c.session_id = v.session_id AND c.element_id = 'open-invitation')
+        THEN 'tamu'
+      WHEN v.ip ~ '^[0-9A-Fa-f:.]+$' AND v.ip::inet <<= ANY (ARRAY[${META_NETS.map((n) => `'${n}'`).join(", ")}]::inet[])
+        THEN 'meta'
+      WHEN coalesce(v.country, '') <> 'ID' AND NOT EXISTS (
+        SELECT 1 FROM clicks c WHERE c.session_id = v.session_id AND v.session_id <> '')
+        THEN 'server'
+      ELSE 'tamu'
+    END AS kind
+  FROM visits v`);
+// Hanya kunjungan/klik/aktivitas tamu asli (untuk rangkuman dan statistik).
+await sql`CREATE OR REPLACE VIEW visits_asli AS SELECT * FROM visit_kinds WHERE kind = 'tamu'`;
+await sql`
+  CREATE OR REPLACE VIEW clicks_asli AS
+  SELECT * FROM clicks c
+  WHERE c.session_id = '' OR NOT EXISTS (
+    SELECT 1 FROM visit_kinds v WHERE v.session_id = c.session_id AND v.kind <> 'tamu')`;
+await sql`
+  CREATE OR REPLACE VIEW events_asli AS
+  SELECT * FROM events e
+  WHERE e.session_id = '' OR NOT EXISTS (
+    SELECT 1 FROM visit_kinds v WHERE v.session_id = e.session_id AND v.kind <> 'tamu')`;
+await sql`CREATE INDEX IF NOT EXISTS clicks_session_idx ON clicks (session_id)`;
+await sql`CREATE INDEX IF NOT EXISTS events_session_idx ON events (session_id)`;
+await sql`CREATE INDEX IF NOT EXISTS visits_session_idx ON visits (session_id)`;
+
 const [{ count }] = await sql`SELECT count(*)::int AS count FROM rsvp`;
 console.log(`Tabel rsvp siap. Jumlah baris saat ini: ${count}`);

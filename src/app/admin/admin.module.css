@@ -683,3 +683,38 @@
   min-width: 32px;
   padding: 5px 8px;
 }
+
+/* Status undangan terkirim & jenis kunjungan. */
+.st_belum,
+.st_dibuka,
+.st_rsvp,
+.kind_tamu,
+.kind_meta,
+.kind_wa,
+.kind_server {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st_belum,
+.kind_server {
+  background: #eceee8;
+  color: #5b6257;
+}
+.st_dibuka,
+.kind_meta {
+  background: #f6ecd6;
+  color: #7a5a17;
+}
+.kind_wa {
+  background: #dcefe9;
+  color: #1f6652;
+}
+.st_rsvp,
+.kind_tamu {
+  background: #e2efe0;
+  color: #2f6b34;
+}

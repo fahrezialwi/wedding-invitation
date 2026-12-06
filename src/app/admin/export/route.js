@@ -1,7 +1,7 @@
 // Ekspor CSV (bisa dibuka di Excel / Google Sheets). Hanya untuk admin yang sudah masuk.
 import { neon } from "@neondatabase/serverless";
 import { isLoggedIn } from "../auth";
-import { fetchClicks, fetchEvents, fetchRsvp, fetchVisits, readFilters } from "../queries";
+import { fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "../queries";
 
 const MAX_ROWS = 50000;
 
@@ -35,6 +35,7 @@ const COLUMNS = {
     ["Referrer", (r) => r.referrer],
     ["URL", (r) => r.url],
     ["Session", (r) => r.session_id],
+    ["Sumber", (r) => ({ tamu: "Tamu", meta: "Pratinjau Instagram", wa: "Pratinjau WhatsApp", server: "Server/pemindai" })[r.kind]],
   ],
   klik: [
     ["Waktu (WIB)", (r) => wib(r.created_at)],
@@ -46,6 +47,19 @@ const COLUMNS = {
     ["Tujuan", (r) => r.href],
     ["IP", (r) => r.ip],
     ["Session", (r) => r.session_id],
+  ],
+  undangan: [
+    ["Penerima link", (r) => r.invited_to],
+    ["Param", (r) => r.param],
+    ["Dikirim (WIB)", (r) => wib(r.dikirim)],
+    ["Lewat", (r) => (r.wa_perkiraan ? "WhatsApp (perkiraan)" : r.dikirim ? [r.lewat_meta && "Instagram", r.lewat_wa && "WhatsApp"].filter(Boolean).join(" & ") || "Pemindai link" : "")],
+    ["Status", (r) => ({ belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp: "Sudah RSVP" })[r.status]],
+    ["Dibuka tamu (kali)", (r) => r.dibuka],
+    ["Pertama dibuka", (r) => wib(r.pertama)],
+    ["Terakhir dibuka", (r) => wib(r.terakhir)],
+    ["Nama di RSVP", (r) => r.rsvp_name],
+    ["Kehadiran", (r) => (r.attendance ? (r.attendance === "yes" ? "Hadir" : "Tidak hadir") : "")],
+    ["Jumlah orang", (r) => (r.attendance === "yes" ? r.pax : "")],
   ],
   event: [
     ["Waktu (WIB)", (r) => wib(r.created_at)],
@@ -83,7 +97,9 @@ export async function GET(request) {
         ? await fetchVisits(sql, f, MAX_ROWS)
         : type === "klik"
           ? await fetchClicks(sql, f, MAX_ROWS)
-          : await fetchEvents(sql, f, MAX_ROWS);
+          : type === "undangan"
+            ? await fetchSent(sql, f)
+            : await fetchEvents(sql, f, MAX_ROWS);
 
   const lines = [columns.map(([h]) => cell(h)).join(",")];
   for (const r of rows) lines.push(columns.map(([, fn]) => cell(fn(r))).join(","));

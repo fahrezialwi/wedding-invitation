@@ -12,6 +12,9 @@ export function readFilters(params = {}) {
     q: String(params.q || "").trim().slice(0, 100),
     from: date(params.dari),
     to: date(params.sampai),
+    // Sumber kunjungan: asli (bawaan), bot (pratinjau Meta + pemindai server), semua.
+    sumber: ["bot", "semua"].includes(params.sumber) ? params.sumber : "asli",
+    status: ["belum", "dibuka", "rsvp"].includes(params.status) ? params.status : "",
   };
 }
 
@@ -29,8 +32,9 @@ export function fetchRsvp(sql, f, limit = LIMIT, offset = 0) {
 
 export function fetchVisits(sql, f, limit = LIMIT, offset = 0) {
   return sql`
-    SELECT *, count(*) OVER()::int AS _total FROM visits
-    WHERE (${f.q} = '' OR invited_to ILIKE ${like(f.q)} OR ip ILIKE ${like(f.q)}
+    SELECT *, count(*) OVER()::int AS _total FROM visit_kinds
+    WHERE (${f.sumber} = 'semua' OR (${f.sumber} = 'asli' AND kind = 'tamu') OR (${f.sumber} = 'bot' AND kind <> 'tamu'))
+      AND (${f.q} = '' OR invited_to ILIKE ${like(f.q)} OR ip ILIKE ${like(f.q)}
            OR city ILIKE ${like(f.q)} OR region ILIKE ${like(f.q)} OR user_agent ILIKE ${like(f.q)})
       AND (${f.from}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date >= ${f.from}::date)
       AND (${f.to}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date <= ${f.to}::date)
@@ -40,7 +44,7 @@ export function fetchVisits(sql, f, limit = LIMIT, offset = 0) {
 
 export function fetchClicks(sql, f, limit = LIMIT, offset = 0) {
   return sql`
-    SELECT *, count(*) OVER()::int AS _total FROM clicks
+    SELECT *, count(*) OVER()::int AS _total FROM clicks_asli
     WHERE (${f.q} = '' OR invited_to ILIKE ${like(f.q)} OR label ILIKE ${like(f.q)}
            OR element_id ILIKE ${like(f.q)} OR section ILIKE ${like(f.q)} OR href ILIKE ${like(f.q)})
       AND (${f.from}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date >= ${f.from}::date)
@@ -51,10 +55,50 @@ export function fetchClicks(sql, f, limit = LIMIT, offset = 0) {
 
 export function fetchEvents(sql, f, limit = LIMIT, offset = 0) {
   return sql`
-    SELECT *, count(*) OVER()::int AS _total FROM events
+    SELECT *, count(*) OVER()::int AS _total FROM events_asli
     WHERE (${f.q} = '' OR invited_to ILIKE ${like(f.q)} OR type ILIKE ${like(f.q)} OR name ILIKE ${like(f.q)})
       AND (${f.from}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date >= ${f.from}::date)
       AND (${f.to}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date <= ${f.to}::date)
     ORDER BY created_at DESC
     LIMIT ${limit} OFFSET ${offset}`;
+}
+
+// Undangan terkirim per penerima link: kapan link dikirim (terdeteksi dari pratinjau Meta/pemindai),
+// apakah tamunya sudah membuka sendiri, dan status RSVP-nya.
+export async function fetchSent(sql, f) {
+  const rows = await sql`
+    SELECT max(k.label) AS invited_to,
+           max(k.param) AS param,
+           min(k.created_at) FILTER (WHERE k.kind <> 'tamu') AS dikirim,
+           bool_or(k.kind = 'meta') AS lewat_meta,
+           bool_or(k.kind = 'wa') AS lewat_wa,
+           count(*) FILTER (WHERE k.kind <> 'tamu')::int AS pratinjau,
+           count(*) FILTER (WHERE k.kind = 'tamu')::int AS dibuka,
+           min(k.created_at) FILTER (WHERE k.kind = 'tamu') AS pertama,
+           max(k.created_at) FILTER (WHERE k.kind = 'tamu') AS terakhir,
+           max(r.name) AS rsvp_name, max(r.attendance) AS attendance, max(r.pax) AS pax
+    FROM (
+      SELECT lower(trim(invited_to)) AS k, invited_to AS label, param, kind, created_at
+      FROM visit_kinds WHERE invited_to <> ''
+    ) k
+    LEFT JOIN (
+      SELECT DISTINCT ON (lower(trim(invited_to))) lower(trim(invited_to)) AS k, name, attendance, pax
+      FROM rsvp WHERE invited_to <> '' ORDER BY lower(trim(invited_to)), created_at DESC
+    ) r ON r.k = k.k
+    WHERE (${f.q} = '' OR k.label ILIKE ${like(f.q)})
+    GROUP BY k.k
+    ORDER BY coalesce(min(k.created_at) FILTER (WHERE k.kind <> 'tamu'), min(k.created_at)) DESC`;
+  // Tanpa jejak pratinjau (IG/WA/pemindai) = dianggap dikirim lewat WhatsApp; waktunya
+  // diperkirakan dari saat pertama dibuka (paling lambat terkirim saat itu).
+  const withStatus = rows.map((g) => {
+    const perkiraan = !g.dikirim;
+    return {
+      ...g,
+      wa_perkiraan: perkiraan,
+      lewat_wa: g.lewat_wa || perkiraan,
+      dikirim: g.dikirim || g.pertama,
+      status: g.attendance ? "rsvp" : g.dibuka ? "dibuka" : "belum",
+    };
+  });
+  return f.status ? withStatus.filter((g) => g.status === f.status) : withStatus;
 }

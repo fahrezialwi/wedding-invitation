@@ -2566,6 +2566,10 @@ p {
 .rsvp .wish p {
   font-size: 13px;
 }
+.rsvp .wish p.wish-attendance {
+  font-style: italic;
+  opacity: 0.85;
+}
 .rsvp .empty-wishes {
   font-size: 13px;
 }

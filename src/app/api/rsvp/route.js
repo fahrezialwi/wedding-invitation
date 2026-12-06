@@ -67,13 +67,12 @@ export async function GET(request) {
     // Ambil satu lebih banyak untuk tahu masih ada ucapan berikutnya atau tidak.
     const [rows, [{ total }]] = await Promise.all([
       sql`
-        SELECT name, message, created_at
+        SELECT name, message, attendance, created_at
         FROM rsvp
-        WHERE message <> ''
-          AND (${before}::timestamptz IS NULL OR created_at < ${before}::timestamptz)
+        WHERE (${before}::timestamptz IS NULL OR created_at < ${before}::timestamptz)
         ORDER BY created_at DESC
         LIMIT ${limit + 1}`,
-      sql`SELECT count(*)::int AS total FROM rsvp WHERE message <> ''`,
+      sql`SELECT count(*)::int AS total FROM rsvp`,
     ]);
     return Response.json(
       { wishes: rows.slice(0, limit), hasMore: rows.length > limit, total },
@@ -98,7 +97,7 @@ export async function POST(request) {
 
   const name = clean(body.name, 100);
   const attendance = body.attendance === "yes" ? "yes" : body.attendance === "no" ? "no" : "";
-  // Ucapan boleh berisi baris baru; hanya dirapikan ujungnya.
+  // Ucapan wajib diisi; boleh berisi baris baru, hanya dirapikan ujungnya.
   const message =
     typeof body.message === "string" ? body.message.trim().slice(0, 500) : "";
   const pax =
@@ -110,6 +109,7 @@ export async function POST(request) {
   if (!name) return Response.json({ error: "Silakan isi nama Anda." }, { status: 400 });
   if (!attendance)
     return Response.json({ error: "Silakan pilih konfirmasi kehadiran." }, { status: 400 });
+  if (!message) return Response.json({ error: "Silakan tuliskan doa & ucapan Anda." }, { status: 400 });
 
   try {
     const sql = db();
@@ -128,7 +128,7 @@ export async function POST(request) {
     const [row] = await sql`
       INSERT INTO rsvp (name, invited_to, attendance, pax, message, is_nasution, ip_hash)
       VALUES (${name}, ${invitedTo}, ${attendance}, ${pax}, ${message}, ${isNasution}, ${ipHash})
-      RETURNING name, message, created_at`;
+      RETURNING name, message, attendance, created_at`;
     await notifyTelegram({ name, attendance, pax, message, invitedTo, isNasution });
     return Response.json({ ok: true, wish: row }, { status: 201 });
   } catch (err) {
