@@ -4,7 +4,7 @@
   inset: 0;
   z-index: 1000;
   overflow: auto;
-  background: #f3f1e6;
+  background: #e8ebe4; /* hijau muda latar halaman undangan */
   color: #4a533c;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
@@ -653,7 +653,8 @@
   font-weight: 700;
 }
 .pagerOff {
-  color: #cbbd98;
+  /* Nonaktif (halaman pertama/terakhir): tetap terbaca di latar hijau muda. */
+  color: #8a9380;
 }
 
 .pagerInfo {

@@ -332,9 +332,9 @@ async function TabRangkuman({ sql, params }) {
   return (
     <>
       <section className={s.stats}>
-        <Stat label="Kunjungan tamu asli" value={stat.kunjungan} />
-        <Stat label="Terdeteksi via IG" value={stat.terkirim_ig} />
-        <Stat label="Terdeteksi via WA" value={stat.terkirim_wa} />
+        <Stat label="Kunjungan tamu" value={stat.kunjungan} />
+        <Stat label="Undangan via IG" value={stat.terkirim_ig} />
+        <Stat label="Undangan via WA" value={stat.terkirim_wa} />
         <Stat label="Dibuka hari ini" value={stat.hari_ini} />
         <Stat label="IP unik" value={stat.ip_unik} />
         <Stat label="Penerima link" value={stat.penerima} />
@@ -577,8 +577,8 @@ async function TabTerkirim({ sql, f, params }) {
     <section className={s.section}>
       <section className={s.stats}>
         <Stat label="Penerima link" value={base.length} />
-        <Stat label="Terdeteksi via IG" value={base.filter((g) => g.lewat_meta).length} />
-        <Stat label="Terdeteksi via WA" value={base.filter((g) => g.lewat_wa).length} />
+        <Stat label="Undangan via IG" value={base.filter((g) => g.lewat_meta).length} />
+        <Stat label="Undangan via WA" value={base.filter((g) => g.lewat_wa).length} />
         <Stat label={SENT_STATUS.belum} value={count("belum")} />
         <Stat label={SENT_STATUS.dibuka} value={count("dibuka")} />
         <Stat label={SENT_STATUS.rsvp} value={count("rsvp")} />
