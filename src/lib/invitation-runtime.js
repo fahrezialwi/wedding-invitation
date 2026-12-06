@@ -566,20 +566,58 @@ export function initializeInvitation() {
     );
     toast("Kalender diunduh. Buka berkas untuk menyimpan acaranya.");
   });
-  // Ucapan tamu dimuat dari database (Neon) lewat /api/rsvp.
+  // Ucapan tamu dimuat dari database (Neon) lewat /api/rsvp, bertahap (lazy load):
+  // 20 ucapan pertama, lalu 20 berikutnya setiap kali daftar digulir mendekati bawah.
+  const WISHES_PAGE = 20;
   let wishesCache = null,
-    wishesError = false;
+    wishesError = false,
+    wishesTotal = 0,
+    wishesHasMore = false,
+    wishesLoading = false;
+  const validWish = (x) =>
+    x && typeof x.name === "string" && typeof x.message === "string" && x.message.trim();
+  async function fetchWishes(before) {
+    const q = new URLSearchParams({ limit: String(WISHES_PAGE) });
+    if (before) q.set("before", before);
+    const res = await fetch("/api/rsvp?" + q, { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  }
   async function loadWishes() {
     try {
-      const res = await fetch("/api/rsvp", { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = await res.json();
+      const data = await fetchWishes();
       wishesCache = Array.isArray(data.wishes) ? data.wishes : [];
+      wishesHasMore = !!data.hasMore;
+      wishesTotal = Number(data.total) || wishesCache.length;
       wishesError = false;
     } catch {
       wishesError = true;
     }
     renderWishes();
+  }
+  async function loadMoreWishes() {
+    if (wishesLoading || !wishesHasMore || !wishesCache?.length) return;
+    wishesLoading = true;
+    updateWishesLoader();
+    try {
+      const last = wishesCache[wishesCache.length - 1];
+      const data = await fetchWishes(last.created_at);
+      const more = Array.isArray(data.wishes) ? data.wishes : [];
+      wishesCache = [...wishesCache, ...more];
+      wishesHasMore = !!data.hasMore && more.length > 0;
+      if (data.total) wishesTotal = Number(data.total);
+      appendWishes(more);
+    } catch {
+      // Gagal sementara: coba lagi saat daftar digulir berikutnya.
+    }
+    wishesLoading = false;
+    updateWishesLoader();
+    frame(maybeLoadMoreWishes);
+  }
+  // Muat lanjutan bila sudah dekat dasar daftar (atau daftar belum cukup panjang untuk digulir).
+  function maybeLoadMoreWishes() {
+    const l = $("#wishes-list");
+    if (l.scrollHeight - l.scrollTop - l.clientHeight < 160) loadMoreWishes();
   }
   // Tanggal dan jam ucapan, selalu dalam WIB: "5 Des 2026, 14.03 WIB".
   const wishDate = (v) => {
@@ -595,16 +633,22 @@ export function initializeInvitation() {
     const l = $("#wishes-list");
     l.classList.toggle("has-more", l.scrollHeight - l.scrollTop - l.clientHeight > 4);
   }
-  listen($("#wishes-list"), "scroll", updateWishesFade, { passive: true });
+  listen(
+    $("#wishes-list"),
+    "scroll",
+    () => {
+      updateWishesFade();
+      maybeLoadMoreWishes();
+    },
+    { passive: true },
+  );
   listen(window, "resize", updateWishesFade);
   function renderWishes() {
     const list = $("#wishes-list");
     list.replaceChildren();
     frame(updateWishesFade);
-    const wishes = (wishesCache || []).filter(
-      (x) => x && typeof x.name === "string" && typeof x.message === "string" && x.message.trim(),
-    );
-    $("#wishes-count").textContent = wishes.length + " ucapan";
+    const wishes = (wishesCache || []).filter(validWish);
+    $("#wishes-count").textContent = Math.max(wishesTotal, wishes.length) + " ucapan";
     if (!wishes.length) {
       const p = document.createElement("p");
       p.className = "empty-wishes";
@@ -617,19 +661,41 @@ export function initializeInvitation() {
       list.append(p);
       return;
     }
-    wishes.forEach((w) => {
-      const d = document.createElement("article");
-      d.className = "wish";
-      const title = document.createElement("h4");
-      title.textContent = w.name.slice(0, 100);
-      const msg = document.createElement("p");
-      msg.textContent = w.message.slice(0, 500);
-      const status = document.createElement("div");
-      status.className = "micro";
-      status.textContent = wishDate(w.created_at);
-      d.append(title, msg, status);
-      list.append(d);
-    });
+    appendWishes(wishes);
+    frame(maybeLoadMoreWishes);
+  }
+  function wishElement(w) {
+    const d = document.createElement("article");
+    d.className = "wish";
+    const title = document.createElement("h4");
+    title.textContent = w.name.slice(0, 100);
+    const msg = document.createElement("p");
+    msg.textContent = w.message.slice(0, 500);
+    const status = document.createElement("div");
+    status.className = "micro";
+    status.textContent = wishDate(w.created_at);
+    d.append(title, msg, status);
+    return d;
+  }
+  // Tambahkan ucapan di bawah daftar tanpa menggambar ulang (posisi gulir tetap).
+  function appendWishes(items) {
+    const list = $("#wishes-list");
+    list.querySelector(".wishes-loader")?.remove();
+    items.filter(validWish).forEach((w) => list.append(wishElement(w)));
+    updateWishesLoader();
+    frame(updateWishesFade);
+  }
+  // Penanda di dasar daftar: "Memuat ucapan…" selama memuat lanjutan.
+  function updateWishesLoader() {
+    const list = $("#wishes-list");
+    let loader = list.querySelector(".wishes-loader");
+    if (!wishesHasMore) return loader?.remove();
+    if (!loader) {
+      loader = document.createElement("p");
+      loader.className = "wishes-loader micro";
+      list.append(loader);
+    }
+    loader.textContent = wishesLoading ? "Memuat ucapan…" : "Gulir untuk ucapan lainnya";
   }
   function attendanceChange() {
     const yes = $("#attendance").value === "yes";
@@ -676,7 +742,10 @@ export function initializeInvitation() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Konfirmasi gagal dikirim. Silakan coba lagi.");
-      if (data.wish && data.wish.message) wishesCache = [data.wish, ...(wishesCache || [])];
+      if (data.wish && data.wish.message) {
+        wishesCache = [data.wish, ...(wishesCache || [])];
+        wishesTotal += 1;
+      }
       renderWishes();
       $("#wish-message").value = "";
       $("#message-count").textContent = "0";

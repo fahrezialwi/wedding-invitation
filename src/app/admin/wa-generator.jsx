@@ -1,15 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { recordInvite } from "./actions";
 import { inviteLink, waMessage, waUrl } from "./wa-template";
 import s from "./admin.module.css";
 
-// Pembuat pesan undangan WA: ketik nama -> pesan siap disalin/dikirim.
-// Setiap kali disalin/dikirim, undangan dicatat agar statusnya (dibuka/RSVP) bisa dipantau.
+// Pembuat pesan undangan WA: ketik nama -> pesan siap disalin/dikirim. Tidak menyimpan apa pun.
 export default function WaGenerator({ base }) {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [sapaan, setSapaan] = useState("");
   const [sapaanEdited, setSapaanEdited] = useState(false);
@@ -23,12 +19,6 @@ export default function WaGenerator({ base }) {
   const link = name.trim() ? inviteLink(base, name, param) : "";
   const text = link ? waMessage(greeting || name, link) : "";
 
-  const record = async (what) => {
-    setDone(what);
-    setTimeout(() => setDone(""), 1800);
-    await recordInvite({ name: name.trim(), greeting, param, phone });
-    router.refresh();
-  };
   const copy = async (value, what) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -40,7 +30,8 @@ export default function WaGenerator({ base }) {
       document.execCommand("copy");
       t.remove();
     }
-    await record(what);
+    setDone(what);
+    setTimeout(() => setDone(""), 1800);
   };
   const reset = () => {
     setName("");
@@ -110,7 +101,6 @@ export default function WaGenerator({ base }) {
             href={text ? waUrl(phone, text) : undefined}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => (text ? record("wa") : e.preventDefault())}
           >
             {phone ? "Kirim WA" : "Kirim WA (pilih kontak)"}
           </a>

@@ -652,3 +652,34 @@
 .pagerOff {
   color: #b5bcae;
 }
+
+.pagerInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.pagerPer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pagerPer a {
+  min-width: 32px;
+  padding: 5px 8px;
+  border: 1px solid #dde2d4;
+  border-radius: 8px;
+  background: #fff;
+  color: #304c35;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.pagerPer a:hover {
+  background: #f1f4ec;
+}
+.pagerPer .pagerCurrent {
+  min-width: 32px;
+  padding: 5px 8px;
+}

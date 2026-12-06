@@ -54,17 +54,29 @@ async function notifyTelegram(r) {
 const clean = (v, max) =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 
-export async function GET() {
+// GET /api/rsvp?limit=20&before=<waktu ISO>
+// Ucapan dimuat bertahap (lazy load): "before" = waktu ucapan terakhir yang sudah tampil,
+// sehingga ucapan baru yang masuk di tengah jalan tidak membuat daftar dobel/terlewat.
+export async function GET(request) {
+  const url = new URL(request.url);
+  const limit = Math.min(50, Math.max(1, Number.parseInt(url.searchParams.get("limit"), 10) || 20));
+  const beforeRaw = url.searchParams.get("before");
+  const before = beforeRaw && !Number.isNaN(Date.parse(beforeRaw)) ? new Date(beforeRaw).toISOString() : null;
   try {
     const sql = db();
-    const rows = await sql`
-      SELECT name, message, created_at
-      FROM rsvp
-      WHERE message <> ''
-      ORDER BY created_at DESC
-      LIMIT 200`;
+    // Ambil satu lebih banyak untuk tahu masih ada ucapan berikutnya atau tidak.
+    const [rows, [{ total }]] = await Promise.all([
+      sql`
+        SELECT name, message, created_at
+        FROM rsvp
+        WHERE message <> ''
+          AND (${before}::timestamptz IS NULL OR created_at < ${before}::timestamptz)
+        ORDER BY created_at DESC
+        LIMIT ${limit + 1}`,
+      sql`SELECT count(*)::int AS total FROM rsvp WHERE message <> ''`,
+    ]);
     return Response.json(
-      { wishes: rows },
+      { wishes: rows.slice(0, limit), hasMore: rows.length > limit, total },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {

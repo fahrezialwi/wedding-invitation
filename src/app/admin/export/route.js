@@ -1,7 +1,7 @@
 // Ekspor CSV (bisa dibuka di Excel / Google Sheets). Hanya untuk admin yang sudah masuk.
 import { neon } from "@neondatabase/serverless";
 import { isLoggedIn } from "../auth";
-import { fetchClicks, fetchEvents, fetchGuests, fetchRsvp, fetchVisits, readFilters } from "../queries";
+import { fetchClicks, fetchEvents, fetchRsvp, fetchVisits, readFilters } from "../queries";
 
 const MAX_ROWS = 50000;
 
@@ -57,22 +57,6 @@ const COLUMNS = {
     ["IP", (r) => r.ip],
     ["Session", (r) => r.session_id],
   ],
-  tamu: [
-    ["Sapaan", (r) => r.greeting],
-    ["Nama di link", (r) => r.name],
-    ["Param", (r) => r.param],
-    ["WhatsApp", (r) => r.phone],
-    ["Status", (r) => ({ belum: "Belum dibuka", dibuka: "Dibuka, belum RSVP", rsvp: "Sudah RSVP" })[r.status]],
-    ["Dibuka (kali)", (r) => r.dibuka],
-    ["Pertama dibuka", (r) => wib(r.pertama)],
-    ["Terakhir dibuka", (r) => wib(r.terakhir)],
-    ["Lama membaca (detik)", (r) => r.durasi],
-    ["Klik", (r) => r.klik],
-    ["Nama di RSVP", (r) => r.rsvp_name],
-    ["Kehadiran", (r) => (r.attendance ? (r.attendance === "yes" ? "Hadir" : "Tidak hadir") : "")],
-    ["Jumlah orang", (r) => (r.attendance === "yes" ? r.pax : "")],
-    ["Ucapan", (r) => r.message],
-  ],
 };
 
 const cell = (v) => {
@@ -99,9 +83,7 @@ export async function GET(request) {
         ? await fetchVisits(sql, f, MAX_ROWS)
         : type === "klik"
           ? await fetchClicks(sql, f, MAX_ROWS)
-          : type === "event"
-            ? await fetchEvents(sql, f, MAX_ROWS)
-            : await fetchGuests(sql, f);
+          : await fetchEvents(sql, f, MAX_ROWS);
 
   const lines = [columns.map(([h]) => cell(h)).join(",")];
   for (const r of rows) lines.push(columns.map(([, fn]) => cell(fn(r))).join(","));
