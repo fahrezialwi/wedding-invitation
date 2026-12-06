@@ -335,7 +335,7 @@
   gap: 1px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #4a533c;
+  background: #304c35; /* sama dengan batang grafik & tombol */
   color: #fffdf4;
   font-size: 12px;
   white-space: nowrap;
@@ -779,4 +779,87 @@
 .wrap textarea,
 .wrap button {
   font-family: inherit;
+}
+
+/* Loading: putaran + kerangka berkilau selama data dimuat. */
+.loadingRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #6b7b62;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #dce5d4;
+  border-top-color: #304c35;
+  border-radius: 50%;
+  animation: adminSpin 0.8s linear infinite;
+}
+.skel {
+  display: block;
+  max-width: 100%;
+  margin: 6px 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ece6d3 0%, #f7f3e6 50%, #ece6d3 100%);
+  background-size: 200% 100%;
+  animation: adminShimmer 1.3s ease-in-out infinite;
+}
+@keyframes adminSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes adminShimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+  .skel {
+    animation: none;
+  }
+}
+
+/* Daftar panjang (mis. Galeri dilihat): tinggi dibatasi, sisanya digulir. */
+.scrollList {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 6px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c9bf9f transparent;
+}
+
+/* Tombol Refresh data + Keluar di kanan atas. */
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.headerActions .linkButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.headerActions .linkButton:disabled {
+  cursor: progress;
+  color: #6b7b62;
+}
+.refreshIcon,
+.refreshIconSpin {
+  display: inline-block;
+  line-height: 1;
+}
+.refreshIconSpin {
+  animation: adminSpin 0.8s linear infinite;
 }

@@ -2,6 +2,8 @@
 // Beranda, Pengunjung, Undangan Terkirim, RSVP & Ucapan, Aktivitas Klik, dan Template Undangan (generator pesan WA).
 // Penerima link (?kepada= / ?to=) = jembatan antar tabel visits, clicks, events, dan rsvp.
 import { neon } from "@neondatabase/serverless";
+import Link from "next/link";
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import wedding from "../../config/wedding.json";
 import { deleteRsvp, login, logout, updateRsvp } from "./actions";
@@ -9,6 +11,8 @@ import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
 import { PAGE_SIZE, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
 import WaGenerator from "./wa-generator";
+import RefreshButton from "./refresh-button";
+import { ContentSkeleton } from "./skeleton";
 import s from "./admin.module.css";
 
 export const metadata = {
@@ -183,23 +187,29 @@ export default async function AdminPage({ searchParams }) {
       <div className={s.page}>
         <header className={s.header}>
           <h1 className={s.title}>{wedding.hashtag} Admin</h1>
-          <form action={logout}>
-            <button className={s.linkButton}>Keluar</button>
-          </form>
+          <div className={s.headerActions}>
+            <RefreshButton />
+            <form action={logout}>
+              <button className={s.linkButton}>Keluar</button>
+            </form>
+          </div>
         </header>
         <nav className={s.tabs} aria-label="Menu admin">
           {TABS.map(([key, label]) => (
-            <a
+            <Link
               key={key}
               href={`/admin?tab=${key}`}
               className={key === tab ? s.tabActive : s.tab}
               aria-current={key === tab ? "page" : undefined}
             >
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
-        {content}
+        {/* Menu tetap tampil; isi tab diganti kerangka + putaran selama data dimuat. */}
+        <Suspense key={JSON.stringify(params)} fallback={<ContentSkeleton />}>
+          {content}
+        </Suspense>
       </div>
     </div>
   );
@@ -393,7 +403,9 @@ async function TabRangkuman({ sql, params }) {
         <section className={s.rankCard}>
           <h3 className={s.h3}>Galeri dilihat</h3>
           <p className={s.note}>Jumlah kunjungan yang membuka tiap foto/video di popup galeri.</p>
-          <BarList rows={galleryRows} empty="Belum ada yang membuka galeri." />
+          <div className={s.scrollList}>
+            <BarList rows={galleryRows} empty="Belum ada yang membuka galeri." />
+          </div>
         </section>
         <section className={s.rankCard}>
           <h3 className={s.h3}>Musik latar</h3>
