@@ -25,5 +25,26 @@ await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS invited_to text NOT NULL DEF
 await sql`CREATE INDEX IF NOT EXISTS rsvp_created_at_idx ON rsvp (created_at DESC)`;
 await sql`CREATE INDEX IF NOT EXISTS rsvp_ip_hash_idx ON rsvp (ip_hash, created_at DESC)`;
 
+// Catatan kunjungan: kapan link dibuka, dari IP dan perkiraan lokasi mana.
+await sql`
+  CREATE TABLE IF NOT EXISTS visits (
+    id          bigserial PRIMARY KEY,
+    invited_to  text        NOT NULL DEFAULT '',
+    ip          text,
+    city        text,
+    region      text,
+    country     text,
+    latitude    double precision,
+    longitude   double precision,
+    user_agent  text        NOT NULL DEFAULT '',
+    referrer    text        NOT NULL DEFAULT '',
+    url         text        NOT NULL DEFAULT '',
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`;
+// Nama parameter link yang dipakai: "kepada" (keluarga Nasution), "to", atau kosong.
+await sql`ALTER TABLE visits ADD COLUMN IF NOT EXISTS param text NOT NULL DEFAULT ''`;
+await sql`CREATE INDEX IF NOT EXISTS visits_created_at_idx ON visits (created_at DESC)`;
+await sql`CREATE INDEX IF NOT EXISTS visits_ip_idx ON visits (ip, created_at DESC)`;
+
 const [{ count }] = await sql`SELECT count(*)::int AS count FROM rsvp`;
 console.log(`Tabel rsvp siap. Jumlah baris saat ini: ${count}`);

@@ -1337,6 +1337,19 @@ export function initializeInvitation() {
   render();
   attendanceChange();
   loadWishes();
+  // Catat kunjungan (kapan, IP, lokasi) — dilewati saat mode pratinjau/edit.
+  if (!urlParams.has("preview") && !urlParams.has("edit"))
+    fetch("/api/visit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        invitedTo: (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100),
+        param: urlParams.has("kepada") ? "kepada" : urlParams.has("to") ? "to" : "",
+        url: location.pathname + location.search,
+        referrer: document.referrer,
+      }),
+    }).catch(() => {});
   every(updateCountdown, 1000);
   applyPreviewMode();
   if (!new URLSearchParams(location.search).has("preview") && !WEDDING_CONFIG.music)
