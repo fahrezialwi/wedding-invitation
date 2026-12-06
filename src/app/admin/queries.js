@@ -5,6 +5,8 @@ export const LIMIT = 1000;
 // Baris per halaman bawaan untuk tabel di admin (bisa diganti 10/25/50 lewat ?per=).
 export const PAGE_SIZE = 25;
 
+const STATUSES = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig", "wa", "hadir", "tidak", "ucapan"];
+
 // Filter dari query string: q (teks), dari & sampai (tanggal WIB, YYYY-MM-DD).
 export function readFilters(params = {}) {
   const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : null);
@@ -14,7 +16,8 @@ export function readFilters(params = {}) {
     to: date(params.sampai),
     // Sumber kunjungan: asli (bawaan), bot (pratinjau Meta + pemindai server), semua.
     sumber: ["bot", "semua"].includes(params.sumber) ? params.sumber : "asli",
-    status: ["belum", "dibuka", "rsvp"].includes(params.status) ? params.status : "",
+    // Undangan Terkirim: belum/dibuka/rsvp/pernah/kembali/ig/wa; RSVP: hadir/tidak/ucapan.
+    status: STATUSES.includes(params.status) ? params.status : "",
   };
 }
 
@@ -28,6 +31,9 @@ export function fetchRsvp(sql, f, limit = LIMIT, offset = 0) {
     WHERE (${f.q} = '' OR name ILIKE ${like(f.q)} OR invited_to ILIKE ${like(f.q)} OR message ILIKE ${like(f.q)})
       AND (${f.from}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date >= ${f.from}::date)
       AND (${f.to}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date <= ${f.to}::date)
+      AND (${f.status} <> 'hadir' OR attendance = 'yes')
+      AND (${f.status} <> 'tidak' OR attendance = 'no')
+      AND (${f.status} <> 'ucapan' OR message <> '')
     ORDER BY created_at DESC
     LIMIT ${limit} OFFSET ${offset}`;
 }
@@ -67,6 +73,9 @@ export function fetchEvents(sql, f, limit = LIMIT, offset = 0) {
 
 // Undangan terkirim per penerima link: kapan link dikirim (terdeteksi dari pratinjau Meta/pemindai),
 // apakah tamunya sudah membuka sendiri, dan status RSVP-nya.
+// Nilai status yang berlaku untuk daftar Undangan Terkirim.
+export const SENT_FILTERS = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig", "wa"];
+
 export async function fetchSent(sql, f) {
   const rows = await sql`
     SELECT max(k.label) AS invited_to,
@@ -102,5 +111,11 @@ export async function fetchSent(sql, f) {
       status: g.attendance ? "rsvp" : g.dibuka ? "dibuka" : "belum",
     };
   });
-  return f.status ? withStatus.filter((g) => g.status === f.status) : withStatus;
+  const match = {
+    ig: (g) => g.lewat_meta,
+    wa: (g) => g.lewat_wa,
+    pernah: (g) => g.dibuka > 0,
+    kembali: (g) => g.dibuka > 1,
+  }[f.status] || ((g) => g.status === f.status);
+  return f.status && SENT_FILTERS.includes(f.status) ? withStatus.filter(match) : withStatus;
 }

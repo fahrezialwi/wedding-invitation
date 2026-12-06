@@ -9,8 +9,9 @@ import wedding from "../../config/wedding.json";
 import { deleteRsvp, login, logout, updateRsvp } from "./actions";
 import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
-import { PAGE_SIZE, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
+import { PAGE_SIZE, SENT_FILTERS, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
 import WaGenerator from "./wa-generator";
+import AutoFilter from "./auto-filter";
 import RefreshButton from "./refresh-button";
 import { ContentSkeleton } from "./skeleton";
 import s from "./admin.module.css";
@@ -120,6 +121,14 @@ const lewat = (g) =>
     ? "WhatsApp (perkiraan)"
     : [g.lewat_meta && "Instagram", g.lewat_wa && "WhatsApp"].filter(Boolean).join(" & ") || "pemindai link";
 const SENT_STATUS = { belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp: "Sudah RSVP" };
+// Pilihan filter tambahan (dari kotak ringkasan) selain status di atas.
+Object.assign(SENT_STATUS, {
+  pernah: "Pernah dibuka tamu",
+  kembali: "Dibuka lebih dari sekali",
+  ig: "Undangan via IG",
+  wa: "Undangan via WA",
+});
+const RSVP_STATUS = { hadir: "Hadir", tidak: "Tidak hadir", ucapan: "Ada ucapan" };
 
 const lokasi = (v) => [v.city, v.region, v.country].filter(Boolean).join(", ") || "—";
 
@@ -219,6 +228,8 @@ export default async function AdminPage({ searchParams }) {
 
 async function TabRangkuman({ sql, params }) {
   const pageG = pageOf(params, "hal_penerima");
+  // Tanggal hari ini (WIB) untuk kotak "Dibuka hari ini".
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const [[stat], daily, guests, places, agents, topClicks, sections, [dur], durBuckets, media] =
     await Promise.all([
       sql`
@@ -351,19 +362,19 @@ async function TabRangkuman({ sql, params }) {
   return (
     <>
       <section className={s.stats}>
-        <Stat label="Kunjungan tamu" value={stat.kunjungan} />
-        <Stat label="Undangan via IG" value={stat.terkirim_ig} />
-        <Stat label="Undangan via WA" value={stat.terkirim_wa} />
-        <Stat label="Dibuka hari ini" value={stat.hari_ini} />
-        <Stat label="IP unik" value={stat.ip_unik} />
-        <Stat label="Penerima link" value={stat.penerima} />
-        <Stat label="Penerima yang kembali lagi" value={stat.kembali} />
+        <Stat label="Kunjungan tamu" value={stat.kunjungan} href="/admin?tab=pengunjung" />
+        <Stat label="Undangan via IG" value={stat.terkirim_ig} href="/admin?tab=undangan-terkirim&status=ig" />
+        <Stat label="Undangan via WA" value={stat.terkirim_wa} href="/admin?tab=undangan-terkirim&status=wa" />
+        <Stat label="Dibuka hari ini" value={stat.hari_ini} href={`/admin?tab=pengunjung&dari=${today}&sampai=${today}`} />
+        <Stat label="IP unik" value={stat.ip_unik} href="/admin?tab=pengunjung" />
+        <Stat label="Penerima link" value={stat.penerima} href="/admin?tab=undangan-terkirim&status=pernah" />
+        <Stat label="Penerima yang kembali lagi" value={stat.kembali} href="/admin?tab=undangan-terkirim&status=kembali" />
         <Stat label="Rata-rata lama membaca" value={durasi(dur.rata)} />
-        <Stat label="RSVP masuk" value={stat.rsvp} />
-        <Stat label="Hadir" value={stat.hadir} />
-        <Stat label="Tidak hadir" value={stat.tidak_hadir} />
-        <Stat label="Ucapan" value={stat.ucapan} />
-        <Stat label="Klik tombol" value={stat.klik} />
+        <Stat label="RSVP masuk" value={stat.rsvp} href="/admin?tab=rsvp-ucapan" />
+        <Stat label="Hadir" value={stat.hadir} href="/admin?tab=rsvp-ucapan&status=hadir" />
+        <Stat label="Tidak hadir" value={stat.tidak_hadir} href="/admin?tab=rsvp-ucapan&status=tidak" />
+        <Stat label="Ucapan" value={stat.ucapan} href="/admin?tab=rsvp-ucapan&status=ucapan" />
+        <Stat label="Klik tombol" value={stat.klik} href="/admin?tab=aktivitas-klik" />
       </section>
 
       <section className={s.section}>
@@ -594,20 +605,37 @@ async function TabTerkirim({ sql, f, params }) {
   const base = all || matched;
   const rows = matched.slice((page - 1) * per, page * per);
   const count = (st) => base.filter((g) => g.status === st).length;
+  // Klik kotak = filter status itu (pencarian tetap); klik lagi = lepas filter.
+  const sentHref = (st) => {
+    const q = new URLSearchParams({ tab: "undangan-terkirim" });
+    if (f.q) q.set("q", f.q);
+    if (st) q.set("status", st);
+    return `/admin?${q}`;
+  };
   return (
     <section className={s.section}>
       <section className={s.stats}>
-        <Stat label="Penerima link" value={base.length} />
-        <Stat label="Undangan via IG" value={base.filter((g) => g.lewat_meta).length} />
-        <Stat label="Undangan via WA" value={base.filter((g) => g.lewat_wa).length} />
-        <Stat label={SENT_STATUS.belum} value={count("belum")} />
-        <Stat label={SENT_STATUS.dibuka} value={count("dibuka")} />
-        <Stat label={SENT_STATUS.rsvp} value={count("rsvp")} />
+        <Stat label="Penerima link" value={base.length} href={sentHref("")} active={!f.status} />
+        {[
+          ["ig", base.filter((g) => g.lewat_meta).length],
+          ["wa", base.filter((g) => g.lewat_wa).length],
+          ["belum", count("belum")],
+          ["dibuka", count("dibuka")],
+          ["rsvp", count("rsvp")],
+        ].map(([k, v]) => (
+          <Stat
+            key={k}
+            label={SENT_STATUS[k]}
+            value={v}
+            href={sentHref(f.status === k ? "" : k)}
+            active={f.status === k}
+          />
+        ))}
       </section>
-      <form className={s.filters} action="/admin">
+      <AutoFilter className={s.filters}>
         <input type="hidden" name="tab" value="undangan-terkirim" />
         <input name="q" defaultValue={f.q} placeholder="Cari nama penerima" className={`${s.input} ${s.search}`} />
-        <select name="status" defaultValue={f.status} className={s.input}>
+        <select name="status" defaultValue={SENT_FILTERS.includes(f.status) ? f.status : ""} className={s.input}>
           <option value="">Semua status</option>
           {Object.entries(SENT_STATUS).map(([k, v]) => (
             <option key={k} value={k}>
@@ -615,14 +643,13 @@ async function TabTerkirim({ sql, f, params }) {
             </option>
           ))}
         </select>
-        <button className={s.buttonSmall}>Terapkan</button>
         {(f.q || f.status) && (
-          <a href="/admin?tab=undangan-terkirim" className={s.reset}>
-            Reset
-          </a>
+          <Link href="/admin?tab=undangan-terkirim" className={s.resetButton}>
+            ✕ Reset
+          </Link>
         )}
         <ExportLink jenis="undangan" f={f} />
-      </form>
+      </AutoFilter>
       <h2 className={s.h2} id="tabel">
         Undangan ({matched.length})
       </h2>
@@ -683,9 +710,10 @@ async function TabTerkirim({ sql, f, params }) {
 
 /* ===================== Filter & ekspor ===================== */
 
-function Filters({ tab, f, placeholder, jenis, extraExport, sumber }) {
+function Filters({ tab, f, placeholder, jenis, extraExport, sumber, rsvpStatus }) {
+  const status = rsvpStatus && RSVP_STATUS[f.status] ? f.status : "";
   return (
-    <form className={s.filters} action="/admin">
+    <AutoFilter className={s.filters}>
       <input type="hidden" name="tab" value={tab} />
       <input name="q" defaultValue={f.q} placeholder={placeholder} className={`${s.input} ${s.search}`} />
       {sumber && (
@@ -693,6 +721,16 @@ function Filters({ tab, f, placeholder, jenis, extraExport, sumber }) {
           <option value="asli">Tamu asli</option>
           <option value="bot">Pratinjau link & bot</option>
           <option value="semua">Semua</option>
+        </select>
+      )}
+      {rsvpStatus && (
+        <select name="status" defaultValue={status} className={s.input}>
+          <option value="">Semua RSVP</option>
+          {Object.entries(RSVP_STATUS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
         </select>
       )}
       <label className={s.dateLabel}>
@@ -703,15 +741,14 @@ function Filters({ tab, f, placeholder, jenis, extraExport, sumber }) {
         Sampai
         <input type="date" name="sampai" defaultValue={f.to || ""} className={s.input} />
       </label>
-      <button className={s.buttonSmall}>Terapkan</button>
-      {(f.q || f.from || f.to || f.sumber !== "asli") && (
-        <a href={`/admin?tab=${tab}`} className={s.reset}>
-          Reset
-        </a>
+      {(f.q || f.from || f.to || f.sumber !== "asli" || status) && (
+        <Link href={`/admin?tab=${tab}`} className={s.resetButton}>
+          ✕ Reset
+        </Link>
       )}
       <ExportLink jenis={jenis} f={f} />
       {extraExport && <ExportLink jenis={extraExport[0]} f={f} label={extraExport[1]} />}
-    </form>
+    </AutoFilter>
   );
 }
 
@@ -835,7 +872,7 @@ async function TabUcapan({ sql, f, pesan, params }) {
       {pesan === "dihapus" && <p className={s.flash}>RSVP dihapus.</p>}
       {pesan === "diubah" && <p className={s.flash}>RSVP disimpan.</p>}
       {editing?.id && <EditRsvp r={editing} kurang={pesan === "kurang"} />}
-      <Filters tab="rsvp-ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" />
+      <Filters tab="rsvp-ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" rsvpStatus />
       <h2 className={s.h2}>
         <span id="tabel" />
         RSVP &amp; Ucapan ({total})
@@ -992,7 +1029,8 @@ async function TabPengunjung({ sql, f, params }) {
               <th>Lokasi</th>
               <th>IP</th>
               <th>Perangkat</th>
-              <th>Sumber</th>
+              {/* Pada filter "Tamu asli" isinya selalu Tamu, jadi kolom hanya tampil untuk bot/semua. */}
+              {f.sumber !== "asli" && <th>Sumber</th>}
             </tr>
           </thead>
           <tbody>
@@ -1016,12 +1054,14 @@ async function TabPengunjung({ sql, f, params }) {
                 </td>
                 <td className={s.mono}>{v.ip || "—"}</td>
                 <td title={v.user_agent}>{perangkat(v.user_agent)}</td>
-                <td>
-                  <span className={s[`kind_${v.kind}`]}>{KIND[v.kind]}</span>
-                </td>
+                {f.sumber !== "asli" && (
+                  <td>
+                    <span className={s[`kind_${v.kind}`]}>{KIND[v.kind]}</span>
+                  </td>
+                )}
               </tr>
             ))}
-            {!visits.length && <Empty cols={7}>Tidak ada pengunjung.</Empty>}
+            {!visits.length && <Empty cols={f.sumber !== "asli" ? 7 : 6}>Tidak ada pengunjung.</Empty>}
           </tbody>
         </table>
       </div>
@@ -1181,12 +1221,23 @@ async function TabKlik({ sql, f, params }) {
 
 /* ===================== Komponen kecil ===================== */
 
-function Stat({ label, value }) {
-  return (
-    <div className={s.stat}>
+// Kotak ringkasan; bila ada href, kotak bisa diklik untuk membuka data yang terfilter.
+function Stat({ label, value, href, active }) {
+  const body = (
+    <>
       <div className={s.statValue}>{value}</div>
       <div className={s.statLabel}>{label}</div>
-    </div>
+    </>
+  );
+  if (!href) return <div className={s.stat}>{body}</div>;
+  return (
+    <Link
+      href={href}
+      className={`${s.stat} ${s.statLink} ${active ? s.statActive : ""}`}
+      aria-current={active ? "true" : undefined}
+    >
+      {body}
+    </Link>
   );
 }
 
