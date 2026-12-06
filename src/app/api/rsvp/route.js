@@ -1,11 +1,14 @@
 // API RSVP: GET = daftar ucapan publik, POST = simpan konfirmasi kehadiran ke Neon.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import wedding from "../../../config/wedding.json";
+import { isRsvpOpen, rsvpDeadlineLabel } from "../../../lib/rsvp-deadline";
 
 // Batas kiriman per IP agar tidak mudah dispam. Dibuat longgar karena banyak tamu dari
 // operator seluler yang sama bisa berbagi satu IP publik (CGNAT).
 const RATE_LIMIT = 20;
 const RATE_WINDOW_MINUTES = 10;
+const DAILY_LIMIT = 60;
 
 function db() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL belum diatur");
@@ -26,8 +29,11 @@ async function notifyTelegram(r) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chats = (process.env.TELEGRAM_CHAT_ID || "").split(",").map((v) => v.trim()).filter(Boolean);
   if (!token || !chats.length) return;
+  const label = r.updated ? "✏️ RSVP diubah" : "RSVP";
   const lines = [
-    r.attendance === "yes" ? `✅ RSVP: ${r.name} — hadir (${r.pax} orang)` : `❌ RSVP: ${r.name} — tidak hadir`,
+    r.attendance === "yes"
+      ? `${r.updated ? label : `✅ ${label}`}: ${r.name} — hadir (${r.pax} orang)`
+      : `${r.updated ? label : `❌ ${label}`}: ${r.name} — tidak hadir`,
     r.invitedTo ? `Link untuk: ${r.invitedTo}${r.isNasution ? " (kepada)" : ""}` : "Link tanpa nama penerima",
     r.message ? `\n💬 ${r.message}` : "",
   ].filter(Boolean);
@@ -50,6 +56,9 @@ async function notifyTelegram(r) {
     clearTimeout(timer);
   }
 }
+
+// Kunci ubah jawaban: acak, dikirim ke browser tamu; database hanya menyimpan hash-nya.
+const tokenHash = (t) => createHash("sha256").update("rsvp-edit:" + t).digest("hex");
 
 const clean = (v, max) =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -95,6 +104,13 @@ export async function POST(request) {
   // Isian jebakan untuk bot: manusia tidak pernah mengisinya.
   if (clean(body.website, 100)) return Response.json({ ok: true });
 
+  // Setelah batas waktu, RSVP baru maupun ubah jawaban ditolak (mencegah spam setelah acara).
+  if (!isRsvpOpen(wedding.rsvpDeadline))
+    return Response.json(
+      { error: `Konfirmasi kehadiran sudah ditutup pada ${rsvpDeadlineLabel(wedding.rsvpDeadline)}. Terima kasih.` },
+      { status: 403 },
+    );
+
   const name = clean(body.name, 100);
   const attendance = body.attendance === "yes" ? "yes" : body.attendance === "no" ? "no" : "";
   // Ucapan wajib diisi; boleh berisi baris baru, hanya dirapikan ujungnya.
@@ -114,23 +130,59 @@ export async function POST(request) {
   try {
     const sql = db();
     const ipHash = hashIp(request);
-    const [{ recent }] = await sql`
-      SELECT count(*)::int AS recent
-      FROM rsvp
-      WHERE ip_hash = ${ipHash}
-        AND created_at > now() - make_interval(mins => ${RATE_WINDOW_MINUTES})`;
-    if (recent >= RATE_LIMIT)
+    // Kiriman baru dan perubahan jawaban sama-sama dihitung untuk pembatas kiriman.
+    const [{ recent, daily }] = await sql`
+      WITH a AS (
+        SELECT created_at AS t FROM rsvp WHERE ip_hash = ${ipHash} AND created_at > now() - interval '1 day'
+        UNION ALL
+        SELECT edited_at FROM rsvp_history WHERE ip_hash = ${ipHash} AND edited_at > now() - interval '1 day'
+      )
+      SELECT count(*) FILTER (WHERE t > now() - make_interval(mins => ${RATE_WINDOW_MINUTES}))::int AS recent,
+             count(*)::int AS daily
+      FROM a`;
+    if (recent >= RATE_LIMIT || daily >= DAILY_LIMIT)
       return Response.json(
         { error: "Terlalu banyak kiriman. Silakan coba lagi beberapa menit lagi." },
         { status: 429 },
       );
 
+    // Browser ini sudah pernah mengirim (memegang kunci yang cocok): ubah jawaban lama.
+    const editId = Number.parseInt(body.editId, 10);
+    const editToken = typeof body.editToken === "string" ? body.editToken.slice(0, 100) : "";
+    const [prev] =
+      editId && editToken.length >= 20
+        ? await sql`
+            SELECT id, name, attendance, pax, message FROM rsvp
+            WHERE id = ${editId} AND edit_token_hash = ${tokenHash(editToken)}`
+        : [];
+    if (prev) {
+      const same =
+        prev.name === name && prev.attendance === attendance && prev.pax === pax && prev.message === message;
+      const [row] = same
+        ? await sql`SELECT name, message, attendance, created_at FROM rsvp WHERE id = ${prev.id}`
+        : await sql`
+            WITH old AS (SELECT * FROM rsvp WHERE id = ${prev.id} FOR UPDATE),
+            h AS (
+              INSERT INTO rsvp_history (rsvp_id, name, attendance, pax, message, edited_by, ip_hash)
+              SELECT id, name, attendance, pax, message, 'tamu', ${ipHash} FROM old
+            )
+            UPDATE rsvp r
+            SET name = ${name}, attendance = ${attendance}, pax = ${pax}, message = ${message},
+                is_nasution = ${isNasution}, edit_count = r.edit_count + 1, updated_at = now()
+            FROM old WHERE r.id = old.id
+            RETURNING r.name, r.message, r.attendance, r.created_at`;
+      if (!same) await notifyTelegram({ name, attendance, pax, message, invitedTo, isNasution, updated: true });
+      return Response.json({ ok: true, wish: row, updated: true, editId: prev.id, editToken });
+    }
+
+    const newToken = randomBytes(24).toString("base64url");
     const [row] = await sql`
-      INSERT INTO rsvp (name, invited_to, attendance, pax, message, is_nasution, ip_hash)
-      VALUES (${name}, ${invitedTo}, ${attendance}, ${pax}, ${message}, ${isNasution}, ${ipHash})
-      RETURNING name, message, attendance, created_at`;
+      INSERT INTO rsvp (name, invited_to, attendance, pax, message, is_nasution, ip_hash, edit_token_hash)
+      VALUES (${name}, ${invitedTo}, ${attendance}, ${pax}, ${message}, ${isNasution}, ${ipHash}, ${tokenHash(newToken)})
+      RETURNING id, name, message, attendance, created_at`;
     await notifyTelegram({ name, attendance, pax, message, invitedTo, isNasution });
-    return Response.json({ ok: true, wish: row }, { status: 201 });
+    const { id, ...wish } = row;
+    return Response.json({ ok: true, wish, editId: id, editToken: newToken }, { status: 201 });
   } catch (err) {
     console.error("POST /api/rsvp", err);
     return Response.json(

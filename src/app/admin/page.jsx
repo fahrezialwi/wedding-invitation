@@ -4,7 +4,7 @@
 import { neon } from "@neondatabase/serverless";
 import { headers } from "next/headers";
 import wedding from "../../config/wedding.json";
-import { deleteRsvp, login, logout } from "./actions";
+import { deleteRsvp, login, logout, updateRsvp } from "./actions";
 import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
 import { PAGE_SIZE, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
@@ -138,7 +138,10 @@ function Login({ salah, siap }) {
               autoFocus
               className={s.input}
             />
-            {salah && <p className={s.error}>Password salah.</p>}
+            {salah === "1" && <p className={s.error}>Password salah.</p>}
+            {salah === "kunci" && (
+              <p className={s.error}>Terlalu banyak percobaan. Coba lagi 15 menit lagi.</p>
+            )}
             <button className={s.button}>Masuk</button>
           </>
         ) : (
@@ -152,7 +155,7 @@ function Login({ salah, siap }) {
 export default async function AdminPage({ searchParams }) {
   const params = (await searchParams) || {};
   if (!(await isLoggedIn()))
-    return <Login salah={params.salah === "1"} siap={Boolean(process.env.ADMIN_PASSWORD)} />;
+    return <Login salah={params.salah} siap={Boolean(process.env.ADMIN_PASSWORD)} />;
 
   const tab = TABS.some(([k]) => k === params.tab) ? params.tab : "rangkuman";
   const sql = neon(process.env.DATABASE_URL);
@@ -215,7 +218,6 @@ async function TabRangkuman({ sql, params }) {
           (SELECT count(*)::int FROM rsvp WHERE attendance = 'no') AS tidak_hadir,
           (SELECT count(*)::int FROM rsvp WHERE message <> '') AS ucapan,
           (SELECT count(*)::int FROM clicks_asli) AS klik,
-          (SELECT count(*)::int FROM visit_kinds WHERE kind <> 'tamu') AS bot,
           (SELECT count(DISTINCT lower(trim(invited_to)))::int FROM visit_kinds
              WHERE kind = 'meta' AND invited_to <> '') AS terkirim_ig,
           (SELECT count(*)::int FROM (
@@ -337,7 +339,6 @@ async function TabRangkuman({ sql, params }) {
         <Stat label="Tidak hadir" value={stat.tidak_hadir} />
         <Stat label="Ucapan" value={stat.ucapan} />
         <Stat label="Klik tombol" value={stat.klik} />
-        <Stat label="Pratinjau link & bot (tidak dihitung)" value={stat.bot} />
       </section>
 
       <section className={s.section}>
@@ -793,16 +794,34 @@ function Pager({ params, name, page, total, anchor }) {
 
 async function TabUcapan({ sql, f, pesan, params }) {
   const page = pageOf(params, "hal");
+  const editId = Number.parseInt(params.edit, 10) || 0;
   const rsvps = await fetchRsvp(sql, f, perOf(params), (page - 1) * perOf(params));
   const total = totalOf(rsvps);
+  const edited = rsvps.filter((r) => r.edit_count > 0).map((r) => r.id);
+  const [history, [editing]] = await Promise.all([
+    edited.length
+      ? sql`SELECT * FROM rsvp_history WHERE rsvp_id = ANY(${edited}) ORDER BY edited_at DESC`
+      : [],
+    editId ? sql`SELECT * FROM rsvp WHERE id = ${editId}` : [[]],
+  ]);
+  const historyOf = (id) => history.filter((h) => String(h.rsvp_id) === String(id));
+  const totalEdited = rsvps.length ? Number(rsvps[0]._edited || 0) : 0;
   return (
     <section className={s.section}>
       {pesan === "dihapus" && <p className={s.flash}>RSVP dihapus.</p>}
+      {pesan === "diubah" && <p className={s.flash}>RSVP disimpan.</p>}
+      {editing?.id && <EditRsvp r={editing} kurang={pesan === "kurang"} />}
       <Filters tab="ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" />
       <h2 className={s.h2}>
         <span id="tabel" />
         RSVP &amp; Ucapan ({total})
       </h2>
+      {totalEdited > 0 && (
+        <p className={s.note}>
+          {totalEdited} RSVP pernah diubah. Tamu bisa mengubah jawabannya dari HP/browser yang sama
+          dengan yang dipakai saat mengirim; isi sebelumnya tersimpan di riwayat.
+        </p>
+      )}
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
@@ -819,7 +838,10 @@ async function TabUcapan({ sql, f, pesan, params }) {
           <tbody>
             {rsvps.map((r) => (
               <tr key={r.id}>
-                <td className={s.nowrap}>{waktu(r.created_at)}</td>
+                <td className={s.nowrap}>
+                  {waktu(r.created_at)}
+                  {r.edit_count > 0 && <EditTrail r={r} items={historyOf(r.id)} />}
+                </td>
                 <td className={s.strong}>{r.name}</td>
                 <td>
                   {r.invited_to || "—"}
@@ -832,7 +854,10 @@ async function TabUcapan({ sql, f, pesan, params }) {
                 </td>
                 <td>{r.attendance === "yes" ? r.pax : "—"}</td>
                 <td className={s.message}>{r.message || "—"}</td>
-                <td>
+                <td className={s.rowActions}>
+                  <a className={s.buttonSmall} href={`/admin?tab=ucapan&edit=${r.id}#edit`}>
+                    Edit
+                  </a>
                   <form action={deleteRsvp}>
                     <input type="hidden" name="id" value={r.id} />
                     <ConfirmButton
@@ -852,6 +877,74 @@ async function TabUcapan({ sql, f, pesan, params }) {
       </div>
       <Pager params={params} name="hal" page={page} total={total} anchor="tabel" />
     </section>
+  );
+}
+
+// Penanda "Diubah N×" + isi jawaban sebelum setiap perubahan.
+function EditTrail({ r, items }) {
+  return (
+    <details className={s.trail}>
+      <summary>
+        <span className={s.editedBadge}>Diubah {r.edit_count}×</span>
+        {r.updated_at && <span className={s.muted}> {waktu(r.updated_at)}</span>}
+      </summary>
+      <ol>
+        {items.map((h) => (
+          <li key={h.id}>
+            <div className={s.muted}>
+              {waktu(h.edited_at)} · diubah oleh {h.edited_by === "admin" ? "admin" : "tamu"}. Sebelumnya:
+            </div>
+            <div>
+              <b>{h.name}</b> · {h.attendance === "yes" ? `Hadir (${h.pax} orang)` : "Tidak hadir"}
+            </div>
+            {h.message && <div className={s.trailMsg}>“{h.message}”</div>}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function EditRsvp({ r, kurang }) {
+  return (
+    <form action={updateRsvp} className={`${s.formCard} ${s.editCard}`} id="edit">
+      <h3 className={s.h3}>Edit RSVP dari {r.name}</h3>
+      {kurang && <p className={s.muted}>Nama wajib diisi.</p>}
+      <input type="hidden" name="id" value={r.id} />
+      <label className={s.label}>
+        Nama
+        <input className={s.input} name="name" defaultValue={r.name} maxLength={100} required />
+      </label>
+      <div className={s.row}>
+        <label className={s.label}>
+          Kehadiran
+          <select className={s.input} name="attendance" defaultValue={r.attendance}>
+            <option value="yes">Hadir</option>
+            <option value="no">Tidak hadir</option>
+          </select>
+        </label>
+        <label className={s.label}>
+          Jumlah orang (jika hadir)
+          <select className={s.input} name="pax" defaultValue={String(r.pax || 1)}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n} orang
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className={s.label}>
+        Ucapan
+        <textarea className={s.input} name="message" defaultValue={r.message} maxLength={500} rows={4} />
+      </label>
+      <div className={s.actions}>
+        <button className={s.buttonSmall}>Simpan perubahan</button>
+        <a href="/admin?tab=ucapan" className={s.reset}>
+          Batal
+        </a>
+      </div>
+    </form>
   );
 }
 

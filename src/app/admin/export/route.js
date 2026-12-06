@@ -20,6 +20,8 @@ const COLUMNS = {
     ["Kehadiran", (r) => (r.attendance === "yes" ? "Hadir" : "Tidak hadir")],
     ["Jumlah orang", (r) => (r.attendance === "yes" ? r.pax : 0)],
     ["Ucapan", (r) => r.message],
+    ["Diubah (kali)", (r) => r.edit_count || 0],
+    ["Terakhir diubah (WIB)", (r) => wib(r.updated_at)],
   ],
   pengunjung: [
     ["Waktu (WIB)", (r) => wib(r.created_at)],

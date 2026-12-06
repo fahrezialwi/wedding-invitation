@@ -23,6 +23,26 @@ await sql`ALTER TABLE rsvp DROP COLUMN IF EXISTS events`;
 // Penerima undangan dari link (?kepada= / ?to=), terpisah dari nama yang diisi tamu.
 await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS invited_to text NOT NULL DEFAULT ''`;
 await sql`CREATE INDEX IF NOT EXISTS rsvp_created_at_idx ON rsvp (created_at DESC)`;
+// Ubah jawaban: saat RSVP dikirim, browser tamu menerima kunci rahasia acak; hanya sidik
+// jarinya (edit_token_hash) yang disimpan. Kiriman berikutnya dari browser itu mengubah
+// jawaban lama (bukan menambah baru). Isi sebelumnya disimpan di rsvp_history.
+await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS edit_count integer NOT NULL DEFAULT 0`;
+await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS updated_at timestamptz`;
+await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS edit_token_hash text`;
+await sql`
+  CREATE TABLE IF NOT EXISTS rsvp_history (
+    id          bigserial PRIMARY KEY,
+    rsvp_id     bigint      NOT NULL REFERENCES rsvp (id) ON DELETE CASCADE,
+    name        text        NOT NULL,
+    attendance  text        NOT NULL,
+    pax         smallint    NOT NULL DEFAULT 0,
+    message     text        NOT NULL DEFAULT '',
+    edited_by   text        NOT NULL DEFAULT 'tamu' CHECK (edited_by IN ('tamu', 'admin')),
+    ip_hash     text,
+    edited_at   timestamptz NOT NULL DEFAULT now()
+  )`;
+await sql`CREATE INDEX IF NOT EXISTS rsvp_history_rsvp_idx ON rsvp_history (rsvp_id, edited_at DESC)`;
+await sql`CREATE INDEX IF NOT EXISTS rsvp_history_ip_idx ON rsvp_history (ip_hash, edited_at DESC)`;
 await sql`CREATE INDEX IF NOT EXISTS rsvp_ip_hash_idx ON rsvp (ip_hash, created_at DESC)`;
 
 // Catatan kunjungan: kapan link dibuka, dari IP dan perkiraan lokasi mana.
@@ -142,6 +162,16 @@ await sql`
 await sql`CREATE INDEX IF NOT EXISTS clicks_session_idx ON clicks (session_id)`;
 await sql`CREATE INDEX IF NOT EXISTS events_session_idx ON events (session_id)`;
 await sql`CREATE INDEX IF NOT EXISTS visits_session_idx ON visits (session_id)`;
+
+// Percobaan login admin yang salah (untuk mengunci sementara tebak-tebakan password).
+await sql`
+  CREATE TABLE IF NOT EXISTS admin_login_fails (
+    id          bigserial PRIMARY KEY,
+    ip_hash     text        NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`;
+await sql`CREATE INDEX IF NOT EXISTS admin_login_fails_idx ON admin_login_fails (ip_hash, created_at DESC)`;
+await sql`DELETE FROM admin_login_fails WHERE created_at < now() - interval '1 day'`;
 
 const [{ count }] = await sql`SELECT count(*)::int AS count FROM rsvp`;
 console.log(`Tabel rsvp siap. Jumlah baris saat ini: ${count}`);

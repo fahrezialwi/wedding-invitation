@@ -22,7 +22,9 @@ const like = (q) => `%${q.replace(/[\\%_]/g, (m) => "\\" + m)}%`;
 
 export function fetchRsvp(sql, f, limit = LIMIT, offset = 0) {
   return sql`
-    SELECT *, count(*) OVER()::int AS _total FROM rsvp
+    SELECT *, count(*) OVER()::int AS _total,
+           count(*) FILTER (WHERE edit_count > 0) OVER()::int AS _edited
+    FROM rsvp
     WHERE (${f.q} = '' OR name ILIKE ${like(f.q)} OR invited_to ILIKE ${like(f.q)} OR message ILIKE ${like(f.q)})
       AND (${f.from}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date >= ${f.from}::date)
       AND (${f.to}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date <= ${f.to}::date)

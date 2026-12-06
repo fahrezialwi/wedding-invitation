@@ -34,13 +34,15 @@ async function logWaPreview(request) {
   try {
     const sql = neon(process.env.DATABASE_URL);
     // WhatsApp bisa mengambil halaman lebih dari sekali untuk satu pratinjau: cukup catat sekali.
-    const [{ recent }] = await sql`
-      SELECT count(*)::int AS recent FROM visits
+    // Batas per IP juga mencegah spam dengan user-agent palsu dan nama link berbeda-beda.
+    const [{ same, total }] = await sql`
+      SELECT count(*) FILTER (WHERE lower(trim(invited_to)) = lower(${invitedTo}))::int AS same,
+             count(*)::int AS total
+      FROM visits
       WHERE user_agent ~* '^WhatsApp/'
         AND ip IS NOT DISTINCT FROM ${ip}
-        AND lower(trim(invited_to)) = lower(${invitedTo})
         AND created_at > now() - interval '10 minutes'`;
-    if (recent > 0) return;
+    if (same > 0 || total >= 30) return;
     await sql`
       INSERT INTO visits
         (invited_to, param, session_id, ip, city, region, country, latitude, longitude, user_agent, referrer, url)

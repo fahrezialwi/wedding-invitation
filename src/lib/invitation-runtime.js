@@ -1,4 +1,5 @@
 import initialConfig from "../config/wedding.json";
+import { isRsvpOpen, rsvpDeadlineLabel } from "./rsvp-deadline";
 
 // Preserve the original Olive interactions with lifecycle cleanup for React.
 export function initializeInvitation() {
@@ -275,8 +276,7 @@ export function initializeInvitation() {
     $("#bank-content").hidden = !(c.bank && c.account);
     $("#bank-empty").hidden = !!(c.bank && c.account);
     $("#gift-address-content").hidden = !c.giftAddress;
-    $("#rsvp-note").textContent =
-      "Konfirmasi dan ucapan Anda langsung diterima oleh kedua mempelai.";
+    renderRsvpWindow(c);
     if (music.getAttribute("src") !== (c.music || null)) {
       music.pause();
       if (c.music) music.src = c.music;
@@ -721,10 +721,84 @@ export function initializeInvitation() {
     if (!$("#wish-message").value.trim())
       $("#wish-message").setCustomValidity("Silakan tuliskan doa & ucapan Anda.");
   });
+  // Ubah jawaban: setelah mengirim, browser menyimpan kunci rahasia dari server. Selama kunci
+  // itu ada, kiriman berikutnya dari browser ini mengubah jawaban lama (bukan menambah baru).
+  const rsvpKey = "rsvp-mine";
+  function savedRsvp() {
+    try {
+      const s = JSON.parse(localStorage.getItem(rsvpKey) || "null");
+      return s && s.id && s.token ? s : null;
+    } catch {
+      return null;
+    }
+  }
+  function rememberRsvp(r) {
+    try {
+      const { id, token, name, attendance, pax, message } = r;
+      localStorage.setItem(rsvpKey, JSON.stringify({ id, token, name, attendance, pax, message }));
+    } catch {}
+  }
+  function showEditRsvp() {
+    const saved = savedRsvp();
+    if (!saved?.name) return;
+    let box = $("#rsvp-edit");
+    if (!box) {
+      box = document.createElement("p");
+      box.id = "rsvp-edit";
+      box.className = "rsvp-edit small";
+      const text = document.createElement("span");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "rsvp-edit-button";
+      btn.className = "rsvp-edit-button";
+      btn.textContent = "Ubah jawaban";
+      listen(btn, "click", () => {
+        const s = savedRsvp();
+        if (!s) return;
+        $("#guest-name").value = s.name;
+        $("#attendance").value = s.attendance;
+        if (s.attendance === "yes") $("#pax").value = String(s.pax || 1);
+        attendanceChange();
+        $("#wish-message").value = s.message || "";
+        $("#message-count").textContent = $("#wish-message").value.length;
+        $("#submit-label").textContent = "Simpan perubahan";
+        $("#rsvp-status").textContent = "Ubah jawaban Anda, lalu tekan Simpan perubahan.";
+        $("#wish-message").focus();
+      });
+      box.append(text, " ", btn);
+      $("#rsvp-form").insertBefore(box, $("#rsvp-form .submit"));
+    }
+    box.firstChild.textContent = `Anda sudah mengisi konfirmasi atas nama ${saved.name}.`;
+    $("#submit-label").textContent = "Simpan perubahan";
+  }
+  showEditRsvp();
+  // Batas waktu RSVP: sebelum batas tampil keterangan tanggalnya; setelahnya form ditutup
+  // (daftar ucapan tetap tampil). Server juga menolak kiriman setelah batas.
+  function renderRsvpWindow(c) {
+    const open = isRsvpOpen(c.rsvpDeadline);
+    const label = rsvpDeadlineLabel(c.rsvpDeadline);
+    const form = $("#rsvp-form");
+    $("#rsvp-note").textContent = label
+      ? `Konfirmasi dan ucapan dapat diisi hingga ${label}.`
+      : "Konfirmasi dan ucapan Anda langsung diterima oleh kedua mempelai.";
+    let closed = $("#rsvp-closed");
+    if (!open && !closed) {
+      closed = document.createElement("p");
+      closed.id = "rsvp-closed";
+      closed.className = "rsvp-closed";
+      form.after(closed);
+    }
+    if (closed) {
+      closed.textContent = `Konfirmasi kehadiran sudah ditutup pada ${label}. Terima kasih atas doa dan ucapan yang telah diberikan.`;
+      closed.hidden = open;
+    }
+    form.style.display = open ? "" : "none";
+  }
   let rsvpSending = false;
   listen($("#rsvp-form"), "submit", async (e) => {
     e.preventDefault();
     if (rsvpSending) return;
+    if (!isRsvpOpen(WEDDING_CONFIG.rsvpDeadline)) return renderRsvpWindow(WEDDING_CONFIG);
     const name = $("#guest-name").value.trim();
     if (!name) {
       $("#guest-name").setCustomValidity("Silakan isi nama Anda.");
@@ -747,6 +821,8 @@ export function initializeInvitation() {
       invitedTo: (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100),
       website: $("#rsvp-website")?.value || "",
     };
+    const mine = savedRsvp();
+    if (mine) Object.assign(record, { editId: mine.id, editToken: mine.token });
     const submit = $("#rsvp-form .submit"),
       label = $("#submit-label");
     rsvpSending = true;
@@ -761,21 +837,32 @@ export function initializeInvitation() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Konfirmasi gagal dikirim. Silakan coba lagi.");
       if (validWish(data.wish)) {
-        wishesCache = [data.wish, ...(wishesCache || [])];
-        wishesTotal += 1;
+        if (data.updated) {
+          // Jawaban lama diganti di tempatnya (ucapan tidak muncul dobel).
+          const i = (wishesCache || []).findIndex((w) => w.created_at === data.wish.created_at);
+          if (i >= 0) wishesCache[i] = data.wish;
+          else wishesCache = [data.wish, ...(wishesCache || [])];
+        } else {
+          wishesCache = [data.wish, ...(wishesCache || [])];
+          wishesTotal += 1;
+        }
       }
       renderWishes();
+      if (data.editId && data.editToken) rememberRsvp({ ...record, id: data.editId, token: data.editToken });
       $("#wish-message").value = "";
       $("#message-count").textContent = "0";
-      $("#rsvp-status").textContent = "Terima kasih, konfirmasi Anda sudah kami terima.";
-      toast("Terima kasih. Konfirmasi Anda sudah terkirim.");
+      $("#rsvp-status").textContent = data.updated
+        ? "Jawaban Anda sudah diperbarui. Terima kasih."
+        : "Terima kasih, konfirmasi Anda sudah kami terima.";
+      toast(data.updated ? "Jawaban Anda sudah diperbarui." : "Terima kasih. Konfirmasi Anda sudah terkirim.");
+      showEditRsvp();
     } catch (err) {
       $("#rsvp-status").textContent = err.message;
       toast(err.message);
     } finally {
       rsvpSending = false;
       submit.disabled = false;
-      label.textContent = "Kirim";
+      label.textContent = savedRsvp() ? "Simpan perubahan" : "Kirim";
     }
   });
   listen($("#guest-name"), "input", () =>
