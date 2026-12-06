@@ -173,16 +173,8 @@ await sql`
 await sql`CREATE INDEX IF NOT EXISTS admin_login_fails_idx ON admin_login_fails (ip_hash, created_at DESC)`;
 await sql`DELETE FROM admin_login_fails WHERE created_at < now() - interval '1 day'`;
 
-// Undangan yang dicatat manual dari admin (mis. dikirim sebelum pelacakan terpasang).
-await sql`
-  CREATE TABLE IF NOT EXISTS sent_manual (
-    id          bigserial PRIMARY KEY,
-    invited_to  text        NOT NULL,
-    via         text        NOT NULL CHECK (via IN ('wa', 'ig', 'lain')),
-    sent_on     date        NOT NULL,
-    created_at  timestamptz NOT NULL DEFAULT now()
-  )`;
-await sql`CREATE UNIQUE INDEX IF NOT EXISTS sent_manual_name_idx ON sent_manual ((lower(trim(invited_to))))`;
+// Tabel catat manual tidak dipakai lagi.
+await sql`DROP TABLE IF EXISTS sent_manual`;
 
 const [{ count }] = await sql`SELECT count(*)::int AS count FROM rsvp`;
 console.log(`Tabel rsvp siap. Jumlah baris saat ini: ${count}`);

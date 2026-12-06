@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import wedding from "../../config/wedding.json";
-import { addSent, deleteRsvp, deleteSent, login, logout, updateRsvp } from "./actions";
+import { deleteRsvp, login, logout, updateRsvp } from "./actions";
 import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
 import { PAGE_SIZE, SENT_FILTERS, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
@@ -69,7 +69,6 @@ const calDate = (iso, opt) => {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("id-ID", { timeZone: "UTC", ...opt });
 };
 const tanggalPendek = (iso) => calDate(iso, { day: "numeric", month: "short" });
-const tanggalTahun = (iso) => calDate(iso, { day: "numeric", month: "short", year: "numeric" });
 const tanggalPanjang = (iso) => calDate(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 // 75 -> "1 mnt 15 dtk"
@@ -117,11 +116,8 @@ function perangkat(ua = "") {
 
 const KIND = { tamu: "Tamu", meta: "Pratinjau IG", wa: "Pratinjau WA", server: "Server" };
 // Lewat mana undangan terdeteksi terkirim.
-const VIA_MANUAL = { wa: "WhatsApp", ig: "Instagram", lain: "lainnya" };
 const lewat = (g) =>
-  g.manual
-    ? `${VIA_MANUAL[g.manual_via]} (dicatat manual)`
-    : g.wa_perkiraan
+  g.wa_perkiraan
     ? "WhatsApp (perkiraan)"
     : [g.lewat_meta && "Instagram", g.lewat_wa && "WhatsApp"].filter(Boolean).join(" & ") || "pemindai link";
 const SENT_STATUS = { belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp: "Sudah RSVP" };
@@ -189,7 +185,7 @@ export default async function AdminPage({ searchParams }) {
 
   let content;
   if (tab === "template-undangan") content = <TabUndangan />;
-  else if (tab === "undangan-terkirim") content = <TabTerkirim sql={sql} f={f} params={params} pesan={params.pesan} />;
+  else if (tab === "undangan-terkirim") content = <TabTerkirim sql={sql} f={f} params={params} />;
   else if (tab === "rsvp-ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} params={params} />;
   else if (tab === "pengunjung") content = <TabPengunjung sql={sql} f={f} params={params} />;
   else if (tab === "aktivitas-klik") content = <TabKlik sql={sql} f={f} params={params} />;
@@ -598,7 +594,7 @@ async function TabUndangan() {
 
 /* ===================== Undangan Terkirim ===================== */
 
-async function TabTerkirim({ sql, f, params, pesan = "" }) {
+async function TabTerkirim({ sql, f, params }) {
   const page = pageOf(params, "hal");
   const per = perOf(params);
   const [matched, all] = await Promise.all([
@@ -615,12 +611,8 @@ async function TabTerkirim({ sql, f, params, pesan = "" }) {
     if (st) q.set("status", st);
     return `/admin?${q}`;
   };
-  const dicatat = /^dicatat-(\d+)$/.exec(pesan)?.[1];
   return (
     <section className={s.section}>
-      {dicatat && <p className={s.flash}>{dicatat} undangan dicatat sebagai sudah dikirim.</p>}
-      {pesan === "catatan-dihapus" && <p className={s.flash}>Catatan manual dihapus.</p>}
-      <CatatTerkirim kosong={pesan === "kosong"} />
       <section className={s.stats}>
         <Stat label="Penerima link" value={base.length} href={sentHref("")} active={!f.status} />
         {[
@@ -679,21 +671,7 @@ async function TabTerkirim({ sql, f, params, pesan = "" }) {
                   <div className={s.muted}>?{g.param || "to"}=</div>
                 </td>
                 <td className={s.nowrap}>
-                  {g.manual ? (
-                    <>
-                      {tanggalTahun(g.manual_tgl)}
-                      <div className={s.muted}>via {lewat(g)}</div>
-                      <form action={deleteSent} className={s.inlineForm}>
-                        <input type="hidden" name="id" value={g.manual_id} />
-                        <ConfirmButton
-                          className={s.linkDanger}
-                          message={`Hapus catatan manual untuk ${g.invited_to}?`}
-                        >
-                          hapus catatan
-                        </ConfirmButton>
-                      </form>
-                    </>
-                  ) : g.dikirim ? (
+                  {g.dikirim ? (
                     <>
                       {waktu(g.dikirim)}
                       <div className={s.muted}>via {lewat(g)}</div>
@@ -726,44 +704,6 @@ async function TabTerkirim({ sql, f, params, pesan = "" }) {
       </div>
       <Pager params={params} name="hal" page={page} total={matched.length} anchor="tabel" />
     </section>
-  );
-}
-
-// Form catat manual: undangan yang dikirim sebelum pelacakan terpasang (tidak punya jejak otomatis).
-function CatatTerkirim({ kosong }) {
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  return (
-    <details className={s.catat} id="catat" open={kosong}>
-      <summary>+ Catat undangan yang sudah dikirim sebelum pelacakan aktif</summary>
-      <form action={addSent} className={s.catatForm}>
-        {kosong && <p className={s.error}>Isi minimal satu nama.</p>}
-        <label className={s.label}>
-          Nama penerima (satu per baris, sama persis dengan nama di link ?to=)
-          <textarea className={s.input} name="names" rows={5} placeholder={"Budi Santoso\nKeluarga Besar Fulan"} />
-        </label>
-        <div className={s.row}>
-          <label className={s.label}>
-            Dikirim lewat
-            <select className={s.input} name="via" defaultValue="wa">
-              <option value="wa">WhatsApp</option>
-              <option value="ig">Instagram</option>
-              <option value="lain">Lainnya</option>
-            </select>
-          </label>
-          <label className={s.label}>
-            Tanggal kirim
-            <input className={s.input} type="date" name="tanggal" defaultValue={today} max={today} />
-          </label>
-        </div>
-        <p className={s.muted}>
-          Nama yang sudah tercatat otomatis tetap memakai data otomatisnya. Status dibuka/RSVP tetap terdeteksi
-          dari kunjungan dan RSVP tamu.
-        </p>
-        <div className={s.actions}>
-          <button className={s.buttonSmall}>Simpan</button>
-        </div>
-      </form>
-    </details>
   );
 }
 
