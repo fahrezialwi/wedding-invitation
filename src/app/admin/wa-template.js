@@ -28,6 +28,34 @@ Pipit & Alwi`;
 export const inviteLink = (base, name, param = "to") =>
   `${base}/?${new URLSearchParams({ [param === "kepada" ? "kepada" : "to"]: name.trim() })}`;
 
+// Pesan pengingat untuk penerima yang belum RSVP. {nama} = nama di link, {link} = link undangannya.
+export const REMINDER_TEMPLATE = `Assalamualaikum {nama} 🙏
+
+Sekadar mengingatkan, kami sangat menantikan konfirmasi kehadiran serta doa dan ucapan untuk pernikahan kami pada Minggu, 20 Desember 2026.
+
+Cukup buka undangan berikut, nama dan ucapan sudah terisi, tinggal tekan Kirim:
+{link}
+
+Terima kasih banyak 🤍
+Pipit & Alwi`;
+
+export const reminderMessage = (nama, link) =>
+  REMINDER_TEMPLATE.replaceAll("{nama}", nama.trim()).replace("{link}", link);
+
+// Salin teks ke clipboard (dengan cadangan untuk browser lama / non-HTTPS).
+export async function copyText(value) {
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = value;
+    document.body.append(t);
+    t.select();
+    document.execCommand("copy");
+    t.remove();
+  }
+}
+
 export const waMessage = (sapaan, link) =>
   WA_TEMPLATE.replace("{sapaan}", sapaan.trim()).replace("{link}", link);
 

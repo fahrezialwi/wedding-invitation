@@ -13,6 +13,8 @@ import { PAGE_SIZE, SENT_FILTERS, fetchClicks, fetchEvents, fetchRsvp, fetchSent
 import WaGenerator from "./wa-generator";
 import AutoFilter from "./auto-filter";
 import RefreshButton from "./refresh-button";
+import ReminderButton from "./reminder-button";
+import { inviteLink, reminderMessage } from "./wa-template";
 import { ContentSkeleton } from "./skeleton";
 import s from "./admin.module.css";
 
@@ -230,7 +232,7 @@ async function TabRangkuman({ sql, params }) {
   const pageG = pageOf(params, "hal_penerima");
   // Tanggal hari ini (WIB) untuk kotak "Dibuka hari ini".
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  const [[stat], daily, guests, places, agents, topClicks, sections, [dur], durBuckets, media, sent] =
+  const [[stat], daily, guests, places, agents, topClicks, sections, [dur], durBuckets, media, sent, [funnel]] =
     await Promise.all([
       sql`
         SELECT
@@ -328,6 +330,20 @@ async function TabRangkuman({ sql, params }) {
         FROM events_asli WHERE type IN ('music', 'video', 'galeri') GROUP BY type, name`,
       // Undangan via IG/WA: dihitung sama persis dengan menu Undangan Terkirim.
       fetchSent(sql, readFilters({})),
+      // Corong RSVP per kunjungan: buka link -> buka undangan -> sampai RSVP -> tekan Kirim.
+      sql`
+        SELECT
+          (SELECT count(DISTINCT session_id)::int FROM clicks_asli
+            WHERE session_id <> '' AND element_id = 'open-invitation') AS buka,
+          (SELECT count(DISTINCT session_id)::int FROM events_asli
+            WHERE session_id <> '' AND type = 'section' AND name = 'rsvp') AS sampai,
+          (SELECT count(DISTINCT session_id)::int FROM clicks_asli
+            WHERE session_id <> '' AND element_id = 'rsvp-fab') AS fab,
+          (SELECT count(DISTINCT session_id)::int FROM clicks_asli
+            WHERE session_id <> '' AND section = 'rsvp'
+              AND (element_id = 'rsvp-submit' OR label IN ('Kirim', 'Simpan perubahan'))) AS kirim,
+          (SELECT count(*)::int FROM rsvp
+            WHERE created_at >= (SELECT min(created_at) FROM visits_asli)) AS masuk`,
     ]);
   stat.terkirim_ig = sent.filter((g) => g.lewat_meta).length;
   stat.terkirim_wa = sent.filter((g) => g.lewat_wa).length;
@@ -385,6 +401,27 @@ async function TabRangkuman({ sql, params }) {
       </section>
 
       <div className={s.grid2}>
+        <section className={s.rankCard}>
+          <h3 className={s.h3}>Dari buka link sampai RSVP</h3>
+          <p className={s.note}>
+            Per kunjungan (tamu asli). Lihat di tahap mana paling banyak tamu berhenti.
+          </p>
+          <BarList
+            rows={[
+              ["Membuka link", stat.sesi],
+              ["Menekan Buka Undangan", funnel.buka],
+              ["Sampai bagian RSVP", funnel.sampai],
+              ["Menekan Kirim RSVP", funnel.kirim],
+            ]}
+            total={stat.sesi}
+            percent
+            empty="Belum ada data kunjungan."
+          />
+          <p className={s.note}>
+            RSVP masuk sejak pelacakan dipasang: {funnel.masuk}. Tombol amplop melayang diketuk di{" "}
+            {funnel.fab} kunjungan.
+          </p>
+        </section>
         <section className={s.rankCard}>
           <h3 className={s.h3}>Sampai mana tamu menggulir</h3>
           <p className={s.note}>
@@ -597,13 +634,14 @@ async function TabUndangan() {
 async function TabTerkirim({ sql, f, params }) {
   const page = pageOf(params, "hal");
   const per = perOf(params);
+  const base = await siteUrl();
   const [matched, all] = await Promise.all([
     fetchSent(sql, f),
     f.q || f.status ? fetchSent(sql, { ...f, q: "", status: "" }) : null,
   ]);
-  const base = all || matched;
+  const pool = all || matched;
   const rows = matched.slice((page - 1) * per, page * per);
-  const count = (st) => base.filter((g) => g.status === st).length;
+  const count = (st) => pool.filter((g) => g.status === st).length;
   // Klik kotak = filter status itu (pencarian tetap); klik lagi = lepas filter.
   const sentHref = (st) => {
     const q = new URLSearchParams({ tab: "undangan-terkirim" });
@@ -614,10 +652,10 @@ async function TabTerkirim({ sql, f, params }) {
   return (
     <section className={s.section}>
       <section className={s.stats}>
-        <Stat label="Penerima link" value={base.length} href={sentHref("")} active={!f.status} />
+        <Stat label="Penerima link" value={pool.length} href={sentHref("")} active={!f.status} />
         {[
-          ["ig", base.filter((g) => g.lewat_meta).length],
-          ["wa", base.filter((g) => g.lewat_wa).length],
+          ["ig", pool.filter((g) => g.lewat_meta).length],
+          ["wa", pool.filter((g) => g.lewat_wa).length],
           ["belum", count("belum")],
           ["dibuka", count("dibuka")],
           ["rsvp", count("rsvp")],
@@ -652,6 +690,10 @@ async function TabTerkirim({ sql, f, params }) {
       <h2 className={s.h2} id="tabel">
         Undangan ({matched.length})
       </h2>
+      <p className={s.note}>
+        Penerima yang belum RSVP punya tombol Salin pengingat: pesan WA berisi link pribadinya, tinggal
+        ditempel di chat mereka.
+      </p>
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
@@ -661,6 +703,7 @@ async function TabTerkirim({ sql, f, params }) {
               <th>Status</th>
               <th>Dibuka tamu</th>
               <th>RSVP</th>
+              <th>Pengingat</th>
             </tr>
           </thead>
           <tbody>
@@ -696,9 +739,18 @@ async function TabTerkirim({ sql, f, params }) {
                 <td>
                   <RsvpCell attendance={g.attendance} pax={g.pax} nama={g.rsvp_name} />
                 </td>
+                <td>
+                  {g.status === "rsvp" ? (
+                    <span className={s.muted}>—</span>
+                  ) : (
+                    <ReminderButton
+                      text={reminderMessage(g.invited_to, inviteLink(base, g.invited_to, g.param))}
+                    />
+                  )}
+                </td>
               </tr>
             ))}
-            {!rows.length && <Empty cols={5}>Belum ada undangan yang terdeteksi.</Empty>}
+            {!rows.length && <Empty cols={6}>Belum ada undangan yang terdeteksi.</Empty>}
           </tbody>
         </table>
       </div>

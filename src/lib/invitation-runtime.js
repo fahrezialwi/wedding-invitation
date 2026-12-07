@@ -178,6 +178,18 @@ export function initializeInvitation() {
     clearTimeout(toastTimer);
     toastTimer = later(() => $("#toast").classList.remove("show"), 4000);
   }
+  // Setelah acara selesai (tanggal + jam akhir resepsi, WIB), sampul berganti ucapan terima kasih.
+  // Untuk melihat tampilannya sebelum waktunya: tambahkan ?sampul=terimakasih di link.
+  function applyThankYouCover() {
+    const ended = Date.now() >= dateObject(WEDDING_CONFIG.receptionEnd || "23:59").getTime();
+    if (!ended && urlParams.get("sampul") !== "terimakasih") return;
+    document.documentElement.classList.add("after-wedding");
+    $("#cover .cover-label").textContent = "Terima Kasih";
+    $("#cover .greeting").textContent = "Terima kasih, Bapak/Ibu/Saudara/i";
+    $("#cover .at-place").textContent = "atas doa dan restu di hari bahagia kami";
+    const open = $("#open-invitation");
+    open.lastChild.textContent = "Lihat Undangan";
+  }
   function dateObject(time = "12:00") {
     return new Date(`${WEDDING_CONFIG.date}T${time}:00+07:00`);
   }
@@ -527,7 +539,9 @@ export function initializeInvitation() {
     parts.push(current);
     return parts.join("\r\n");
   }
-  listen($("#calendar"), "click", () => {
+  listen($("#calendar"), "click", saveCalendar);
+  listen($("#rsvp-calendar"), "click", saveCalendar);
+  function saveCalendar() {
     const c = WEDDING_CONFIG,
       now = icsDate(new Date());
     // Satu acara gabungan; jam selesai memakai perkiraan dari receptionEnd.
@@ -565,7 +579,7 @@ export function initializeInvitation() {
       "pernikahan-" + c.groom + "-" + c.bride + ".ics",
     );
     toast("Kalender diunduh. Buka berkas untuk menyimpan acaranya.");
-  });
+  }
   // Ucapan tamu dimuat dari database (Neon) lewat /api/rsvp, bertahap (lazy load):
   // 20 ucapan pertama, lalu 20 berikutnya setiap kali daftar digulir mendekati bawah.
   const WISHES_PAGE = 20;
@@ -881,6 +895,7 @@ export function initializeInvitation() {
         : "Terima kasih, konfirmasi Anda sudah kami terima.";
       toast(data.updated ? "Jawaban Anda sudah diperbarui." : "Terima kasih. Konfirmasi Anda sudah terkirim.");
       showEditRsvp();
+      updateRsvpNext();
     } catch (err) {
       $("#rsvp-status").textContent = err.message;
       toast(err.message);
@@ -899,6 +914,12 @@ export function initializeInvitation() {
     $("#wish-message").value = wishSuggestions[0];
     $("#message-count").textContent = wishSuggestions[0].length;
   }
+  // Setelah tamu mengonfirmasi hadir (dari browser ini): tombol simpan kalender & lihat lokasi.
+  function updateRsvpNext() {
+    const s = savedRsvp();
+    $("#rsvp-next").hidden = !(s && s.attendance === "yes");
+  }
+  updateRsvpNext();
   // Tombol melayang "Konfirmasi Kehadiran": selalu tampil setelah sampul dibuka, seperti tombol musik.
   function updateRsvpFab() {
     const fab = $("#rsvp-fab");
@@ -1592,6 +1613,7 @@ export function initializeInvitation() {
     );
   }
   render();
+  applyThankYouCover();
   attendanceChange();
   loadWishes();
   // ===== Pelacakan: kunjungan (kapan, IP, lokasi) dan setiap klik tombol/tautan =====

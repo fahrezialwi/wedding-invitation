@@ -508,7 +508,7 @@ export function SectionRsvp() {
             ))}
           </div>
         </div>
-        <button className="btn submit" type="submit">
+        <button className="btn submit" id="rsvp-submit" type="submit">
           <svg className="icon">
             <use href="#i-mail"></use>
           </svg>
@@ -530,6 +530,36 @@ export function SectionRsvp() {
           role="status"
           style={{ textAlign: "center", marginTop: "14px" }}
         ></p>
+      {/* Muncul setelah tamu mengonfirmasi hadir: simpan tanggal & buka lokasi. */}
+      <div className="rsvp-next" id="rsvp-next" hidden={true}>
+        <p className="rsvp-next-title">{"Sampai jumpa di hari bahagia kami!"}</p>
+        <div className="rsvp-next-actions">
+          <button
+            type="button"
+            className="btn outline"
+            id="rsvp-calendar"
+            data-track="Simpan ke Kalender (setelah RSVP)"
+          >
+            <svg className="icon" aria-hidden="true">
+              <use href="#i-calendar"></use>
+            </svg>
+            {"Simpan ke Kalender"}
+          </button>
+          <a
+            className="btn outline map-link"
+            id="rsvp-map"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-track="Lihat Lokasi (setelah RSVP)"
+            hidden={true}
+          >
+            <svg className="icon" aria-hidden="true">
+              <use href="#i-pin"></use>
+            </svg>
+            {"Lihat Lokasi"}
+          </a>
+        </div>
+      </div>
       </form>
       <div className="wishes reveal">
         <div className="wishes-head">

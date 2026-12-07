@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { inviteLink, waMessage, waUrl } from "./wa-template";
+import { copyText, inviteLink, waMessage, waUrl } from "./wa-template";
 import s from "./admin.module.css";
 
 // Pembuat pesan undangan WA: ketik nama -> pesan siap disalin/dikirim. Tidak menyimpan apa pun.
@@ -20,16 +20,7 @@ export default function WaGenerator({ base }) {
   const text = link ? waMessage(greeting || name, link) : "";
 
   const copy = async (value, what) => {
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      const t = document.createElement("textarea");
-      t.value = value;
-      document.body.append(t);
-      t.select();
-      document.execCommand("copy");
-      t.remove();
-    }
+    await copyText(value);
     setDone(what);
     setTimeout(() => setDone(""), 1800);
   };

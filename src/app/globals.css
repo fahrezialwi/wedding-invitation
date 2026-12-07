@@ -5986,3 +5986,25 @@ body {
     transform: translateY(-4px);
   }
 }
+
+
+/* Setelah RSVP hadir: tombol simpan kalender & lihat lokasi. */
+.rsvp .rsvp-next {
+  margin-top: 18px;
+  text-align: center;
+}
+.rsvp .rsvp-next-title {
+  margin: 0 0 12px;
+  font-family: var(--modern-body);
+  font-size: 13px;
+  color: #304c35;
+}
+.rsvp .rsvp-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.rsvp .rsvp-next-actions .btn {
+  margin: 0;
+}
