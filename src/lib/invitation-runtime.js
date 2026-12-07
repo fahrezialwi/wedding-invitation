@@ -178,10 +178,10 @@ export function initializeInvitation() {
     clearTimeout(toastTimer);
     toastTimer = later(() => $("#toast").classList.remove("show"), 4000);
   }
-  // Setelah acara selesai (tanggal + jam akhir resepsi, WIB), sampul berganti ucapan terima kasih.
+  // Setelah batas RSVP lewat (rsvpDeadline, 23.59 WIB), sampul berganti ucapan terima kasih.
   // Untuk melihat tampilannya sebelum waktunya: tambahkan ?sampul=terimakasih di link.
   function applyThankYouCover() {
-    const ended = Date.now() >= dateObject(WEDDING_CONFIG.receptionEnd || "23:59").getTime();
+    const ended = !isRsvpOpen(WEDDING_CONFIG.rsvpDeadline);
     if (!ended && urlParams.get("sampul") !== "terimakasih") return;
     document.documentElement.classList.add("after-wedding");
     $("#cover .cover-label").textContent = "Terima Kasih";
