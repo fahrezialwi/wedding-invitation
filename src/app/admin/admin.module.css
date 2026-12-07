@@ -1212,9 +1212,3 @@
   padding: 9px 12px;
   font-size: 13px;
 }
-
-/* Ruang scrollbar selalu disediakan, agar halaman admin tidak bergeser ke kiri
-   saat scrollbar muncul (mis. ketika data selesai dimuat dan halaman memanjang). */
-:global(html):has(.wrap) {
-  scrollbar-gutter: stable;
-}
