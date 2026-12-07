@@ -63,6 +63,13 @@ export default function Invitation() {
             <rect x="2.5" y="5" width="19" height="14" rx="4"></rect>
             <path d="M10 9.2v5.6l4.8-2.8z"></path>
           </symbol>
+          <symbol id="i-play-solo" viewBox="0 0 24 24">
+            <path d="M8 5.5v13l10.5-6.5z"></path>
+          </symbol>
+          <symbol id="i-pause" viewBox="0 0 24 24">
+            <rect x="6.5" y="5" width="3.5" height="14" rx="1"></rect>
+            <rect x="14" y="5" width="3.5" height="14" rx="1"></rect>
+          </symbol>
           <symbol id="i-instagram" viewBox="0 0 24 24">
             <rect x="3" y="3" width="18" height="18" rx="5"></rect>
             <circle cx="12" cy="12" r="4.2"></circle>
@@ -210,16 +217,23 @@ export default function Invitation() {
         aria-label="Putar musik"
         aria-pressed="false"
       >
-        <svg className="icon">
-          <use href="#i-music"></use>
+        <svg className="icon" aria-hidden="true">
+          <use id="sound-icon" href="#i-play-solo"></use>
         </svg>
-        <span id="sound-label">{"Musik"}</span>
       </button>
-      <a className="rsvp-fab" id="rsvp-fab" href="#rsvp" aria-hidden="true" tabIndex={-1}>
+      <a
+        className="rsvp-fab"
+        id="rsvp-fab"
+        href="#rsvp"
+        aria-label="Konfirmasi Kehadiran"
+        title="Konfirmasi Kehadiran"
+        data-track="Konfirmasi Kehadiran (tombol melayang)"
+        aria-hidden="true"
+        tabIndex={-1}
+      >
         <svg className="icon" aria-hidden="true">
           <use href="#i-mail"></use>
         </svg>
-        {"Konfirmasi Kehadiran"}
       </a>
       <audio id="music" loop={true} preload="none"></audio>
       <div id="music-help" className="music-help" hidden={true} role="status">

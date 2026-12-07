@@ -1443,7 +1443,7 @@ export function initializeInvitation() {
    const local=!!WEDDING_CONFIG.music;const playing=local?!music.paused&&!music.muted:ytPlaying;
    $('#sound-button').hidden=!opened;$('#sound-button').classList.toggle('playing',playing);
    $('#sound-button').setAttribute('aria-pressed',String(playing));$('#sound-button').setAttribute('aria-label',playing?'Jeda musik':'Putar musik');
-   $('#sound-label').textContent=playing?'Jeda':'Putar musik';
+   $('#sound-icon').setAttribute('href',playing?'#i-pause':'#i-play-solo');$('#sound-button').title=playing?'Jeda musik':'Putar musik';
    if(playing){$('#music-help').hidden=true;document.body.dataset.musicState='playing';}
   }
   function refreshModern(){

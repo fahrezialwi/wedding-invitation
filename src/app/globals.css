@@ -5866,3 +5866,24 @@ body {
 .rsvp .wish-chip:hover {
   border-color: #304c35;
 }
+
+
+/* Tombol musik dan Konfirmasi Kehadiran cukup ikon: kotak 39px bersudut 12px. */
+.sound-button,
+.rsvp-fab {
+  width: 39px;
+  min-width: 0;
+  height: 39px;
+  padding: 0;
+  justify-content: center;
+}
+.sound-button .icon,
+.rsvp-fab .icon {
+  width: 16px;
+  height: 16px;
+}
+#sound-icon[href="#i-play-solo"],
+#sound-icon[href="#i-pause"] {
+  fill: currentColor;
+  stroke: none;
+}
