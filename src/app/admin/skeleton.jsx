@@ -147,12 +147,12 @@ function Beranda({ rows }) {
     <>
       <Stats
         labels={[
+          "Kunjungan tamu",
           "Undangan via IG",
           "Undangan via WA",
           "Penerima yang membuka",
           "Belum dibuka",
           "Penerima yang kembali lagi",
-          "Kunjungan tamu",
           "Dibuka hari ini",
           "IP unik",
           "Rata-rata lama membaca",
