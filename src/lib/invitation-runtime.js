@@ -710,9 +710,31 @@ export function initializeInvitation() {
     "input",
     () => {
       $("#message-count").textContent = $("#wish-message").value.length;
-      $("#wish-message").setCustomValidity("");
+      hideFieldWarn($("#wish-message"));
     },
   );
+  // Peringatan sendiri (bahasa Indonesia) di bawah kolom, hanya saat Kirim ditekan dengan kolom kosong.
+  // Tooltip bawaan browser dimatikan lewat noValidate pada form.
+  function showFieldWarn(field, message) {
+    const wrap = field.closest(".clear-wrap") || field.parentElement;
+    let tip = wrap.querySelector(".field-warn");
+    if (!tip) {
+      tip = document.createElement("p");
+      tip.className = "field-warn";
+      tip.id = field.id + "-warn";
+      tip.setAttribute("role", "alert");
+      wrap.append(tip);
+    }
+    tip.textContent = message;
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", tip.id);
+    field.focus();
+  }
+  function hideFieldWarn(field) {
+    (field.closest(".clear-wrap") || field.parentElement).querySelector(".field-warn")?.remove();
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+  }
   // Tombol × mengosongkan kolom nama/ucapan (tampil hanya bila kolom berisi, lewat CSS).
   $$(".clear-field").forEach((b) =>
     listen(b, "click", () => {
@@ -730,6 +752,7 @@ export function initializeInvitation() {
       const now = box.value.trim();
       const text = !now || wishSuggestions.includes(now) ? b.dataset.wish : `${now} ${b.dataset.wish}`;
       box.value = text.slice(0, 500);
+      hideFieldWarn(box);
       $("#message-count").textContent = box.value.length;
       box.focus();
     }),
@@ -791,7 +814,6 @@ export function initializeInvitation() {
     const open = isRsvpOpen(c.rsvpDeadline);
     const label = rsvpDeadlineLabel(c.rsvpDeadline);
     const form = $("#rsvp-form");
-    $("#rsvp-note").textContent = "* Wajib diisi";
     let closed = $("#rsvp-closed");
     if (!open && !closed) {
       closed = document.createElement("p");
@@ -811,11 +833,9 @@ export function initializeInvitation() {
     if (rsvpSending) return;
     if (!isRsvpOpen(WEDDING_CONFIG.rsvpDeadline)) return renderRsvpWindow(WEDDING_CONFIG);
     const name = $("#guest-name").value.trim();
-    if (!name) {
-      $("#guest-name").setCustomValidity("Silakan isi nama Anda.");
-      $("#guest-name").reportValidity();
-      return;
-    }
+    if (!name) return showFieldWarn($("#guest-name"), "Silakan isi nama Anda.");
+    if (!$("#wish-message").value.trim())
+      return showFieldWarn($("#wish-message"), "Silakan tuliskan doa & ucapan Anda.");
     const attendance = $("#attendance").value;
     const record = {
       name,
@@ -871,9 +891,7 @@ export function initializeInvitation() {
       label.textContent = savedRsvp() ? "Simpan perubahan" : "Kirim";
     }
   });
-  listen($("#guest-name"), "input", () =>
-    $("#guest-name").setCustomValidity(""),
-  );
+  listen($("#guest-name"), "input", () => hideFieldWarn($("#guest-name")));
   // Nama dari link undangan langsung terisi di form (tetap bisa diubah tamu).
   const linkName = (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100);
   if (linkName && !savedRsvp() && !$("#guest-name").value) $("#guest-name").value = linkName;

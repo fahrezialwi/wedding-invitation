@@ -5928,3 +5928,61 @@ body {
 .rsvp .clear-wrap :placeholder-shown + .clear-field {
   display: none;
 }
+
+/* Tombol musik di kiri bawah, tombol Konfirmasi Kehadiran di kanan bawah. */
+.sound-button {
+  left: max(15px, calc((100vw - 450px) / 2 + 15px));
+  right: auto;
+}
+.rsvp-fab {
+  left: auto;
+  right: max(15px, calc((100vw - 450px) / 2 + 15px));
+}
+@media (min-width: 900px) {
+  .sound-button {
+    left: calc(100vw - var(--col-w) + 15px);
+    right: auto;
+  }
+  .rsvp-fab {
+    left: auto;
+    right: 18px;
+  }
+}
+
+
+/* Peringatan kolom kosong pada form RSVP (pengganti tooltip bawaan browser). */
+.rsvp .field-warn {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #304c35;
+  color: #fff;
+  font-family: var(--modern-body);
+  font-size: 11px;
+  line-height: 1.4;
+  box-shadow: 0 6px 18px #283a2533;
+  animation: fieldWarnIn 0.2s ease-out;
+}
+.rsvp .field-warn::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.rsvp [aria-invalid="true"] {
+  border-color: #b5654a;
+}
+@keyframes fieldWarnIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

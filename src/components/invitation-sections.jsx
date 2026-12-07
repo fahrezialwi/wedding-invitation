@@ -439,14 +439,14 @@ export function SectionRsvp() {
           }
         </p>
       </div>
-      <form id="rsvp-form" className="reveal" data-reveal-group="rsvp-card">
+      <form id="rsvp-form" className="reveal" data-reveal-group="rsvp-card" noValidate={true}>
         {/* Isian jebakan untuk bot; tersembunyi dari tamu. */}
         <div className="rsvp-hp" aria-hidden="true">
           <label htmlFor="rsvp-website">{"Website"}</label>
           <input id="rsvp-website" name="website" tabIndex={-1} autoComplete="off" />
         </div>
         <div className="field">
-          <label htmlFor="guest-name">{"Nama lengkap *"}</label>
+          <label htmlFor="guest-name">{"Nama lengkap"}</label>
           <div className="clear-wrap">
             <input
               id="guest-name"
@@ -463,8 +463,8 @@ export function SectionRsvp() {
         </div>
         <div className="form-row">
           <div className="field">
-            <label htmlFor="attendance">{"Konfirmasi kehadiran *"}</label>
-            <select id="attendance" name="attendance" required={true} defaultValue="yes">
+            <label htmlFor="attendance">{"Konfirmasi kehadiran"}</label>
+            <select id="attendance" name="attendance" defaultValue="yes">
               <option value="yes">{"Dengan senang hati hadir"}</option>
               <option value="no">{"Maaf, belum dapat hadir"}</option>
             </select>
@@ -481,12 +481,13 @@ export function SectionRsvp() {
           </div>
         </div>
         <div className="field">
-          <label htmlFor="wish-message">{"Doa & ucapan (opsional)"}</label>
+          <label htmlFor="wish-message">{"Doa & ucapan"}</label>
           <div className="clear-wrap">
             <textarea
               id="wish-message"
               name="message"
               maxLength="500"
+              required={true}
               placeholder="Tuliskan doa dan harapan Anda…"
             ></textarea>
             <button type="button" className="clear-field" data-clear="wish-message" aria-label="Kosongkan ucapan">
@@ -513,9 +514,6 @@ export function SectionRsvp() {
           </svg>
           <span id="submit-label">{"Kirim"}</span>
         </button>
-        <p className="local-note small" id="rsvp-note">
-          {"* Wajib diisi"}
-        </p>
         <a
           className="btn outline"
           id="whatsapp-confirm"
