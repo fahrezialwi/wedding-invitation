@@ -13,6 +13,8 @@ function Dialog({ dialogRef, title, onClose, children }) {
       onClose={onClose}
       // Klik di latar gelap (di luar kotak) menutup modal.
       onMouseDown={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      // Tombol mana pun di dalam modal yang diberi data-close (mis. Batal) menutup modal.
+      onClick={(e) => e.target.closest("[data-close]") && e.currentTarget.close()}
     >
       <div className={s.modalHead}>
         <h3 className={s.h3}>{title}</h3>
@@ -54,7 +56,10 @@ export function RouteModal({ title, closeHref, children }) {
   const ref = useRef(null);
   const router = useRouter();
   useEffect(() => {
-    if (!ref.current.open) ref.current.showModal();
+    if (!ref.current.open) {
+      ref.current.showModal();
+      ref.current.querySelector("input:not([type=hidden]), textarea")?.focus();
+    }
   }, []);
   return (
     <Dialog dialogRef={ref} title={title} onClose={() => router.replace(closeHref, { scroll: false })}>
