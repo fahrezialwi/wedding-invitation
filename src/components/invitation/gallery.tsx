@@ -7,9 +7,14 @@ import { useReveal } from "@/components/invitation/reveal";
 import type { WeddingConfig } from "@/lib/invitation/config";
 import { safeUrl, youtubeEmbed, youtubeVideoId } from "@/lib/invitation/links";
 import type { Soundtrack } from "@/components/invitation/soundtrack";
+import { Icon } from "@/components/invitation/icons";
+import { button } from "@/components/invitation/ui";
+import { cn } from "@/lib/cn";
 
 // Galeri tampil maksimal 9 kotak; kotak ke-9 jadi tombol "Lihat lainnya".
 const LIMIT = 9;
+// Foto mengisi bingkai dan sedikit membesar saat bingkainya disorot.
+const zoomImage = "absolute inset-0 size-full object-cover transition-transform duration-600 group-hover:scale-[1.03]";
 
 export function Gallery() {
   const { config, openPhoto, openVideo } = useInvitation();
@@ -23,16 +28,19 @@ export function Gallery() {
   const shown = collapsed ? photos.slice(0, LIMIT) : photos;
   const alt = (i: number) => `Momen ${config.bride} & ${config.groom}, foto ${i + 1}`;
   return (
-    <section className="section gallery" id="galeri">
+    <section className="section bg-[#fbfcf7] px-(--card-gutter) pt-[45px] pb-[35px]" id="galeri">
       <div className={headReveal} ref={headRef}>
-        <h2>
-          <span>{"Galeri"}</span>
+        <h2 className="m-0 mb-[25px] text-center font-heading text-[43px] leading-[1.2] tracking-[-1px]">
+          <span className="m-0 inline not-italic">{"Galeri"}</span>
         </h2>
       </div>
       {videoId && (
         <button
           type="button"
-          className={`gallery-video ${videoReveal}`}
+          className={cn(
+            videoReveal,
+            "group relative mx-0 mt-6 mb-3.5 block aspect-video w-full cursor-pointer overflow-hidden rounded-[6px_35px] border-0 bg-[#1f2a1f] p-0 shadow-[0_10px_28px_#304c3526]",
+          )}
           id="gallery-video"
           aria-label="Putar video prewedding"
           ref={videoRef}
@@ -44,31 +52,34 @@ export function Gallery() {
             src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
             alt="Video prewedding Pipit dan Alwi"
             loading="lazy"
+            className={zoomImage}
           />
-          <span className="video-play" aria-hidden="true">
+          <span
+            className="absolute right-3.5 bottom-3.5 flex h-[34px] items-center rounded-[999px] bg-[#ffffffe0] py-0 pr-3.5 pl-8 font-body text-[12px] font-semibold text-[#304c35] shadow-[0_6px_18px_#0003] backdrop-blur-[6px] after:absolute after:top-1/2 after:left-3.5 after:-translate-y-1/2 after:border-y-[6px] after:border-r-0 after:border-l-[10px] after:border-solid after:border-[#0000_#0000_#0000_#304c35] after:content-['']"
+            aria-hidden="true"
+          >
             {"Putar Video"}
           </span>
         </button>
       )}
-      <div className={`gallery-grid ${gridReveal}`} id="gallery-grid" ref={gridRef}>
+      <div className={cn(gridReveal, "m-0 grid grid-cols-3 gap-2")} id="gallery-grid" ref={gridRef}>
         {shown.map((src, i) => {
           const more = collapsed && i === LIMIT - 1;
           return (
             <button
               key={src}
               type="button"
-              className={more ? "gallery-tile gallery-more" : "gallery-tile"}
+              className="group photo-spinner relative h-[135px] min-h-[135px] overflow-hidden rounded-[5px_15px] border-0 bg-[#d8dfcc] p-0 text-(--green) max-[450px]:h-[120px] max-[450px]:min-h-[120px]"
               aria-label={more ? `Lihat ${photos.length - i} foto lainnya` : `Buka foto ${i + 1}`}
               onClick={() => (more ? setExpanded(true) : openPhoto(i))}
             >
-              <Photo src={src} alt={alt(i)} loading="lazy" />
+              <Photo src={src} alt={alt(i)} loading="lazy" className={cn(zoomImage, "group-hover:scale-[1.04]")} />
               {more && (
-                <span className="gallery-more-label">
-                  <strong>{`+${photos.length - i}`}</strong>
-                  <span>{"Lihat lainnya"}</span>
+                <span className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-0.5 bg-[#1f2a1fa6] text-center font-body text-(--cream,#fffdf4)">
+                  <strong className="text-[24px] leading-[1.1] font-semibold">{`+${photos.length - i}`}</strong>
+                  <span className="text-[11px] tracking-[.04em]">{"Lihat lainnya"}</span>
                 </span>
               )}
-              <span className="tile-number">{String(i + 1).padStart(2, "0")}</span>
             </button>
           );
         })}
@@ -89,7 +100,7 @@ function Modal({
   ...rest
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
-  className: string;
+  className?: string;
   id: string;
   label: string;
   closeLabel: string;
@@ -102,7 +113,11 @@ function Modal({
   return (
     <dialog
       ref={dialogRef}
-      className={className}
+      className={cn(
+        "photo-spinner max-h-[88vh] w-[650px] max-w-[calc(100vw-24px)] rounded-[22px] border-0 bg-[#263a27] p-0 text-(--ink) shadow-[0_25px_100px_#0004]",
+        "backdrop:bg-[#1c2c20b8] backdrop:backdrop-blur-[5px]",
+        className,
+      )}
       aria-label={label}
       onClose={onClose}
       onKeyDown={onKeyDown}
@@ -114,13 +129,19 @@ function Modal({
       }}
       {...rest}
     >
-      <button className="close-dialog" aria-label={closeLabel} onClick={() => dialogRef.current?.close()}>
+      <button
+        className="absolute top-3 right-3 z-[3] size-[35px] rounded-[50%] border border-solid border-(--line) bg-(--paper) text-[24px] leading-none text-inherit"
+        aria-label={closeLabel} onClick={() => dialogRef.current?.close()}>
         {"×"}
       </button>
       {children}
     </dialog>
   );
 }
+
+const navButton =
+  "absolute top-[calc(50%-22px)] z-[2] grid size-[38px] -translate-y-1/2 cursor-pointer place-items-center rounded-[50%] border-0 bg-[#ffffffc7] px-0 pt-0 pb-[3px] text-[24px] leading-none text-[#263a27] backdrop-blur-[8px] [&[hidden]]:hidden";
+const caption = "p-3 text-center font-body text-[11px] text-(--cream)";
 
 // Untuk pelacakan: foto/video galeri mana saja yang dilihat.
 const galleryViewed = (name: string) => window.dispatchEvent(new CustomEvent("wedding:gallery", { detail: { name } }));
@@ -178,7 +199,6 @@ export function useGalleryViewer(config: WeddingConfig, soundtrack: Soundtrack) 
     <>
       <Modal
         dialogRef={photoDialog}
-        className="lightbox"
         id="lightbox"
         label="Foto galeri"
         closeLabel="Tutup foto"
@@ -193,20 +213,20 @@ export function useGalleryViewer(config: WeddingConfig, soundtrack: Soundtrack) 
           if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) stepPhoto(dx < 0 ? 1 : -1);
         }}
       >
-        <Photo id="lightbox-image" src={n ? photos[index] : undefined} alt={n ? `Momen ${config.bride} & ${config.groom}, foto ${index + 1}` : ""} loading="lazy" />
-        <button className="lightbox-nav prev" id="lightbox-prev" aria-label="Foto sebelumnya" hidden={n < 2 && !videoId} onClick={() => stepPhoto(-1)}>
+        <Photo id="lightbox-image" className="m-auto max-h-[76vh] max-w-full object-contain" src={n ? photos[index] : undefined} alt={n ? `Momen ${config.bride} & ${config.groom}, foto ${index + 1}` : ""} loading="lazy" />
+        <button className={cn(navButton, "left-3")} id="lightbox-prev" aria-label="Foto sebelumnya" hidden={n < 2 && !videoId} onClick={() => stepPhoto(-1)}>
           {"‹"}
         </button>
-        <button className="lightbox-nav next" id="lightbox-next" aria-label="Foto berikutnya" hidden={n < 2 && !videoId} onClick={() => stepPhoto(1)}>
+        <button className={cn(navButton, "right-3")} id="lightbox-next" aria-label="Foto berikutnya" hidden={n < 2 && !videoId} onClick={() => stepPhoto(1)}>
           {"›"}
         </button>
-        <div className="photo-view-caption" id="lightbox-count" aria-live="polite">
+        <div className={caption} id="lightbox-count" aria-live="polite">
           {`${index + 1 + offset} / ${n + offset}`}
         </div>
       </Modal>
       <Modal
         dialogRef={videoDialog}
-        className="lightbox video-lightbox"
+        className="w-[min(960px,calc(100vw-24px))] overflow-hidden"
         id="video-lightbox"
         label="Video prewedding"
         closeLabel="Tutup video"
@@ -217,20 +237,20 @@ export function useGalleryViewer(config: WeddingConfig, soundtrack: Soundtrack) 
           resumeMusic.current = false;
         }}
       >
-        <div className="video-lightbox-frame">
+        <div className="relative aspect-video w-full bg-black [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full [&_iframe]:border-0">
           <EmbedFrame
             id="gallery-video-frame"
             title="Video Prewedding Pipit dan Alwi"
             src={videoSrc}
           />
         </div>
-        <button className="lightbox-nav prev" id="video-prev" aria-label="Foto sebelumnya" hidden={!n} onClick={() => videoToPhoto(-1)}>
+        <button className={cn(navButton, "left-3")} id="video-prev" aria-label="Foto sebelumnya" hidden={!n} onClick={() => videoToPhoto(-1)}>
           {"‹"}
         </button>
-        <button className="lightbox-nav next" id="video-next" aria-label="Foto berikutnya" hidden={!n} onClick={() => videoToPhoto(1)}>
+        <button className={cn(navButton, "right-3")} id="video-next" aria-label="Foto berikutnya" hidden={!n} onClick={() => videoToPhoto(1)}>
           {"›"}
         </button>
-        <div className="photo-view-caption" id="video-count">
+        <div className={caption} id="video-count">
           {`1 / ${n + 1}`}
         </div>
       </Modal>
@@ -259,6 +279,8 @@ export function EmbedFrame({ src, ...rest }: { id: string; title: string; src: s
   );
 }
 
+const liveButton = "text-[9px] tracking-[1px]";
+
 // YouTube Live tampil sebagai pratinjau video; tautan lain tetap berupa tombol.
 export function Live() {
   const { config } = useInvitation();
@@ -269,27 +291,40 @@ export function Live() {
   // Alamat sematan memakai origin halaman, jadi baru disusun di browser.
   useEffect(() => setSrc(id ? youtubeEmbed(id) : ""), [id]);
   return (
-    <section className="section live" id="live">
-      <div className={reveal} ref={ref}>
-        <h2>{"Live Streaming"}</h2>
+    <section className="section flex min-h-[600px] flex-col justify-center bg-none px-(--card-gutter) py-[45px]" id="live">
+      <div
+        className={cn(
+          reveal,
+          "rounded-[6px_30px] border border-solid border-(--modern-border) border-l-[3px] border-l-[#ac9b63] bg-(--modern-card) px-(--card-padding) py-[26px] [&_p]:font-body [&_p]:text-[12px] [&_p]:leading-[1.8]",
+        )}
+        ref={ref}
+      >
+        <h2 className="m-0 mb-5 font-heading text-[33px] tracking-[-.7px] normal-case">{"Live Streaming"}</h2>
         <p>{"Dan ikuti prosesi pernikahan kami melalui tautan berikut."}</p>
         {id && (
-          <div className="live-video" id="live-video">
+          <div
+            className="relative mx-0 mt-[18px] mb-0 aspect-video w-full overflow-hidden rounded-[14px] bg-[#1f2a1f] shadow-[0_10px_28px_#304c3526] [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full [&_iframe]:border-0"
+            id="live-video"
+          >
             <EmbedFrame id="live-frame" title="Live Streaming Pernikahan" loading="lazy" src={src} />
           </div>
         )}
         {url && !id && (
-          <a className="btn" id="live-link" href={url} target="_blank" rel="noopener noreferrer">
+          <a className={button("solid", liveButton)} id="live-link" href={url} target="_blank" rel="noopener noreferrer">
             {"◎ LIVE INSTAGRAM"}
           </a>
         )}
         {!url && <p className="small">{"Tautan siaran langsung akan ditambahkan."}</p>}
       </div>
       {id && (
-        <a className="btn live-youtube-link" id="live-youtube" href={url} target="_blank" rel="noopener noreferrer">
-          <svg className="icon" aria-hidden="true">
-            <use href="#i-play"></use>
-          </svg>
+        <a
+          className={button("solid", cn(liveButton, "mx-auto mt-[18px] mb-0 flex w-fit [&_svg]:size-4"))}
+          id="live-youtube"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon name="play" hidden />
           {"Tonton di YouTube"}
         </a>
       )}
