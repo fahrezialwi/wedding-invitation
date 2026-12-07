@@ -67,9 +67,12 @@ export function Hero({ coverGone }: { coverGone: boolean }) {
   }, [opened, coverGone]);
 
   return (
-    <section className={complete ? "section hero motion-complete" : "section hero"} id="home" aria-label="Pembuka">
+    <section
+      id="home"
+      aria-label="Pembuka"
+      className="section block h-svh min-h-[720px] bg-(image:--frame) bg-cover bg-center p-0"
+    >
       <video
-        className="opening-video"
         id="opening-video"
         ref={video}
         muted
@@ -79,20 +82,37 @@ export function Hero({ coverGone }: { coverGone: boolean }) {
         hidden={videoHidden}
         onEnded={finish}
         onError={finish}
+        className="absolute inset-0 z-0 size-full object-cover motion-reduce:hidden"
       >
         <source src="/assets/opening-olive-clean.mp4" type="video/mp4" />
       </video>
-      <div className="hero-copy">
-        <div className="eyebrow hero-eyebrow">{"THE WEDDING OF"}</div>
-        <div className="hero-photo">
-          <Photo data-photo="heroPhoto" sample src={config.heroPhoto} alt="Foto Pipit dan Alwi" fetchPriority="low" />
+      {/* Judul & foto muncul perlahan setelah video pembuka selesai. */}
+      <div
+        className={cn(
+          "relative z-[1] flex size-full flex-col items-center justify-start p-0 pt-[12svh] [transition:opacity_1.4s]",
+          "[@media(max-height:650px)]:pt-[55px]",
+          complete ? "opacity-100" : "opacity-0 motion-reduce:opacity-100",
+        )}
+      >
+        <div className="relative top-1.5 mb-5 font-body text-[12px] leading-[1.4] font-semibold tracking-[3px] uppercase">
+          {"THE WEDDING OF"}
         </div>
-        <h2 ref={heading} tabIndex={-1}>
+        <div className="photo-spinner relative h-[44svh] max-h-[410px] min-h-[280px] w-[64%] overflow-hidden rounded-[130px_130px_8px_8px] border border-solid border-[#a9925d] bg-[#eee] shadow-[9px_12px_0_#c8b88d33]">
+          <Photo data-photo="heroPhoto" sample src={config.heroPhoto} alt="Foto Pipit dan Alwi" fetchPriority="low" className="size-full object-cover" />
+        </div>
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          className="mx-0 mt-7 mb-[9px] font-heading text-[clamp(40px,10vw,44px)] leading-[1.2] font-normal tracking-[-1px] normal-case [font-synthesis:none]"
+        >
           {couple(config)}
         </h2>
-        <a className="scroll-hint" href="#mempelai">
+        <a
+          href="#mempelai"
+          className="mx-auto mt-2 flex w-fit flex-col items-center gap-1.5 text-center font-body text-[8px] tracking-[1px] uppercase no-underline"
+        >
           {"Gulir ke bawah"}
-          <Icon name="arrow" />
+          <Icon name="arrow" className="h-[17px] w-4 animate-[hint_2.5s_ease_infinite]" />
         </a>
       </div>
     </section>

@@ -79,7 +79,7 @@ img {
 [hidden] {
   display: none !important;
 }
-.small, .eyebrow, .btn, label, .micro {
+.small, .btn, label, .micro {
   font-family: Arial, sans-serif;
 }
 .micro {
@@ -185,29 +185,6 @@ p {
 .page {
   margin-left: auto;
   min-height: 100vh;
-}
-.hero {
-  align-items: flex-start;
-  justify-content: center;
-}
-.hero .hero-copy {
-  width: 100%;
-}
-.scroll-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 22px;
-  font-family: Arial, sans-serif;
-  font-size: 9px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-.scroll-hint svg {
-  width: 16px;
-  height: 25px;
-  animation: hint 2.5s ease infinite;
 }
 @keyframes hint {
   50% {
@@ -569,13 +546,6 @@ dialog::backdrop {
   .section:after {
     inset: 12px;
   }
-  .hero {
-    padding: 130px 30px 270px;
-    min-height: 790px;
-  }
-  .hero h2 {
-    font-size: 60px;
-  }
   .save-date .arch {
     padding: 65px 12px 35px;
   }
@@ -685,10 +655,6 @@ p {
   font-family: var(--script);
   font-weight: 400;
 }
-.eyebrow {
-  font-family: "Cormorant Infant", Georgia, serif;
-  line-height: 1.4;
-}
 .small, .micro, .status-note {
   font-family: var(--serif);
 }
@@ -739,51 +705,6 @@ p {
 }
 .section .lead {
   max-width: none;
-}
-.hero {
-  height: 100svh;
-  background: var(--frame) center/cover;
-  display: block;
-}
-.opening-video {
-  position: absolute !important;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 0 !important;
-}
-.hero .hero-copy {
-  position: relative;
-  height: 100%;
-  padding: 0;
-  z-index: 1;
-  opacity: 0;
-  transition: opacity 1.4s ease;
-  display: flex;
-}
-.hero.motion-complete .hero-copy {
-  opacity: 1;
-}
-.hero-photo {
-  width: 64%;
-  max-height: 410px;
-  overflow: hidden;
-  background: #eee;
-}
-.hero-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.hero .tag {
-  font-family: "Cormorant Infant", serif;
-  line-height: 1.4;
-  font-style: normal;
-  margin: 0 0 3px;
-}
-.hero .scroll-hint svg {
-  height: 17px;
 }
 .couple {
   background: transparent;
@@ -1066,16 +987,6 @@ p {
   z-index: 3;
 }
 @media (max-width: 450px) {
-  .hero {
-    min-height: 700px;
-  }
-  .hero h2 {
-    font-size: 23px;
-  }
-  .hero-photo {
-    width: 64%;
-    min-height: 280px;
-  }
   .intro-card {
     width: 85%;
   }
@@ -1086,29 +997,6 @@ p {
   .gallery-tile, .gallery-tile:nth-child(3), .gallery-tile:nth-child(4) {
     height: 125px;
     min-height: 125px;
-  }
-}
-@media (max-height: 650px) {
-  .hero {
-    min-height: 650px;
-  }
-  .hero-photo {
-    height: 330px;
-    min-height: 0;
-  }
-  .hero h2 {
-    font-size: 22px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero .hero-copy {
-    opacity: 1;
-  }
-  .opening-video {
-    display: none;
-  }
-  .hero {
-    background: var(--frame) center/cover;
   }
 }
 .sample-photo {
@@ -1172,14 +1060,8 @@ body {
   font-size: 12px;
   line-height: 1.85;
 }
-.small, .micro, .eyebrow, .status-note, .hero .tag {
+.small, .micro, .status-note {
   font-family: var(--modern-body);
-}
-.eyebrow {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  text-transform: uppercase;
 }
 .btn, .btn.btn-outline {
   font-family: var(--modern-body);
@@ -1204,39 +1086,6 @@ body {
 .btn svg {
   width: 13px;
   height: 13px;
-}
-.hero {
-  padding: 0;
-  min-height: 720px;
-}
-.hero .hero-copy {
-  justify-content: flex-start;
-  align-items: center;
-  flex-direction: column;
-  padding-top: 12svh;
-}
-.hero .hero-eyebrow {
-  margin-bottom: 20px;
-}
-.hero-photo {
-  height: 44svh;
-  min-height: 280px;
-}
-.hero h2 {
-  font-family: var(--modern-heading);
-  text-transform: none;
-  line-height: 1.2;
-  margin: 19px 0 9px;
-}
-.hero .tag {
-  font-size: 11px;
-  letter-spacing: 0.2px;
-  color: #5f7656;
-}
-.hero .scroll-hint {
-  font-family: var(--modern-body);
-  font-size: 8px;
-  letter-spacing: 1px;
 }
 .couple {
   padding: 45px 0 5px;
@@ -1768,11 +1617,6 @@ body {
     padding-right: 28px;
   }
 }
-@media (max-height: 650px) {
-  .hero .hero-copy {
-    padding-top: 55px;
-  }
-}
 :root {
   --modern-body: "DM Sans", Arial, sans-serif;
   --modern-heading: "DM Serif Display", Georgia, serif;
@@ -1785,20 +1629,6 @@ body {
 body {
   background: #f3f1e6;
   color: #4a533c;
-}
-.hero-photo {
-  border-radius: 130px 130px 8px 8px;
-  border: 1px solid #a9925d;
-  box-shadow: 9px 12px 0 #c8b88d33;
-}
-.hero h2 {
-  font-size: 42px;
-  font-weight: 400;
-  letter-spacing: -1px;
-}
-.hero .hero-eyebrow {
-  font-size: 9px;
-  letter-spacing: 3px;
 }
 .intro-card {
   text-align: left;
@@ -2157,33 +1987,24 @@ body {
   text-align: center;
   margin-bottom: 24px;
 }
-.hero .hero-eyebrow {
-  font-size: 12px;
-  position: relative;
-  top: 6px;
-}
 .footer .tag {
   font-family: var(--modern-heading);
   font-size: 26px;
   font-weight: 400;
   letter-spacing: -0.5px;
 }
-.hero h2, .closing .closing-names, .profile-name, .profile-full {
+.closing .closing-names, .profile-name, .profile-full {
   font-family: var(--modern-heading) !important;
   font-weight: 400;
   font-synthesis: none;
 }
-.hero h2 {
-  font-size: clamp(40px, 10vw, 44px);
-  margin-top: 28px;
-}
 :is([data-photo], .portrait img, #gallery-grid img, #gallery-stage-image, #lightbox-image):not([data-photo-state="ready"]) {
   opacity: 0;
 }
-:is(.hero-photo, .portrait, .gallery-stage, .gallery-tile) {
+:is(.portrait, .gallery-stage, .gallery-tile) {
   position: relative;
 }
-:is(.hero-photo, .portrait, .gallery-stage, .gallery-tile, .lightbox):has(> img:not([hidden]):not([data-photo-state="ready"]):not([data-photo-state="error"]):not([data-photo-state="empty"]))::after {
+:is(.portrait, .gallery-stage, .gallery-tile, .lightbox):has(> img:not([hidden]):not([data-photo-state="ready"]):not([data-photo-state="error"]):not([data-photo-state="empty"]))::after {
   content: "";
   position: absolute;
   z-index: 2;
@@ -2226,20 +2047,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.hero-photo, .portrait, .gallery-stage, .gallery-tile, .lightbox)::after {
+  :is(.portrait, .gallery-stage, .gallery-tile, .lightbox)::after {
     animation: none;
   }
-}
-
-.hero .scroll-hint {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  margin-inline: auto;
-  margin-top: 8px;
-  text-align: center;
 }
 
 .profile .profile-name, .profile .profile-full {
