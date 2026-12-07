@@ -767,11 +767,6 @@
   white-space: pre-wrap;
   color: #4f5643;
 }
-.editCard {
-  max-width: 560px;
-  margin-bottom: 18px;
-  border-color: #c9bb94;
-}
 
 /* Label, input, pilihan, dan tombol tidak boleh memakai font Arial / bawaan peramban: ikut font halaman. */
 .wrap label,
@@ -1002,9 +997,6 @@
   align-items: flex-start;
   gap: 6px;
 }
-.tidy {
-  position: relative;
-}
 .buttonSecondary {
   display: inline-block;
   padding: 7px 12px;
@@ -1025,19 +1017,8 @@
   content: "";
 }
 .buttonSecondary:hover,
-.tidy[open] > .buttonSecondary {
+.buttonSecondary[data-open] {
   border-color: #304c35;
-}
-.tidyBox {
-  display: grid;
-  margin-top: 8px;
-  gap: 10px;
-  width: 300px;
-  padding: 12px;
-  border: 1px solid #e6dcc0;
-  border-radius: 10px;
-  background: #fffdf4;
-  box-shadow: 0 10px 30px #283a2522;
 }
 .tidyRow {
   display: flex;
@@ -1127,4 +1108,107 @@
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 12px 8px;
+}
+
+/* Combobox nama: pengganti datalist dengan daftar pendek yang bisa digulir. */
+.combo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.combo .input {
+  width: 100%;
+}
+.comboList {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 210px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid #e6dcc0;
+  border-radius: 8px;
+  background: #fffdf4;
+  box-shadow: 0 10px 24px #283a2526;
+  font-size: 12.5px;
+  scrollbar-width: thin;
+  scrollbar-color: #c9bb94 transparent;
+}
+.comboList li {
+  padding: 7px 9px;
+  border-radius: 6px;
+  color: #304c35;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.comboActive {
+  background: #e6eddd;
+}
+
+/* Modal melayang (<dialog>): Atur di Undangan Terkirim dan Edit RSVP. */
+.modal {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow: visible;
+  padding: 18px 20px 20px;
+  border: 1px solid #e6dcc0;
+  border-radius: 14px;
+  background: #fffdf4;
+  color: #304c35;
+  box-shadow: 0 24px 60px #1f2d1d40;
+}
+.modal::backdrop {
+  background: #1f2d1d66;
+  backdrop-filter: blur(2px);
+}
+.modalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.modalHead .h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.modalClose {
+  flex: none;
+  margin: -6px -8px 0 0;
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+  color: #304c35;
+  font-size: 24px;
+  line-height: 1;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.modalClose:hover {
+  opacity: 1;
+}
+.modalText {
+  margin: 0 0 10px;
+  color: #5f7459;
+  font-size: 13px;
+}
+.modalFoot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #ece3c9;
+}
+.modalForm {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.modal .tidyRow .input {
+  padding: 9px 12px;
+  font-size: 13px;
 }

@@ -15,6 +15,8 @@ import AutoFilter from "./auto-filter";
 import RefreshButton from "./refresh-button";
 import ReminderButton from "./reminder-button";
 import SubmitButton from "./submit-button";
+import { ModalButton, RouteModal } from "./modal";
+import NameCombobox, { NamesProvider } from "./name-combobox";
 import { perangkatDetail } from "./device";
 import { inviteLink, reminderMessage } from "./wa-template";
 import { ContentSkeleton } from "./skeleton";
@@ -721,6 +723,7 @@ async function TabTerkirim({ sql, f, params }) {
         Salin pengingat = pesan WA berisi link pribadi penerima (hanya yang belum RSVP). Atur = gabungkan
         nama salah ketik ke nama yang benar, atau sembunyikan dari daftar.
       </p>
+      <NamesProvider names={pool.map((g) => g.invited_to)}>
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
@@ -775,28 +778,26 @@ async function TabTerkirim({ sql, f, params }) {
                         text={reminderMessage(g.invited_to, inviteLink(base, g.invited_to, g.param))}
                       />
                     )}
-                  <details className={s.tidy}>
-                    <summary className={s.buttonSecondary}>Atur</summary>
-                    <div className={s.tidyBox}>
-                      <form action={mergeSent} className={s.tidyRow}>
-                        <input type="hidden" name="nama" value={g.invited_to} />
-                        <input type="hidden" name="kembali" value={here} />
-                        <input
-                          name="into"
-                          list="daftar-penerima"
-                          required
-                          placeholder="Gabungkan ke nama…"
-                          className={s.input}
-                        />
-                        <SubmitButton className={s.buttonSmall}>Gabungkan</SubmitButton>
-                      </form>
-                      <form action={hideSent}>
-                        <input type="hidden" name="nama" value={g.invited_to} />
-                        <input type="hidden" name="kembali" value={here} />
-                        <SubmitButton className={s.linkDanger}>Sembunyikan dari daftar</SubmitButton>
-                      </form>
-                    </div>
-                  </details>
+                  <ModalButton label="Atur" title={`Atur “${g.invited_to}”`} className={s.buttonSecondary}>
+                    <p className={s.modalText}>Gabungkan ke nama yang benar bila ini salah ketik atau orang yang sama.</p>
+                    <form action={mergeSent} className={s.tidyRow}>
+                      <input type="hidden" name="nama" value={g.invited_to} />
+                      <input type="hidden" name="kembali" value={here} />
+                      <NameCombobox
+                        name="into"
+                        required
+                        exclude={g.invited_to}
+                        placeholder="Gabungkan ke nama…"
+                        className={s.input}
+                      />
+                      <SubmitButton className={s.buttonSmall}>Gabungkan</SubmitButton>
+                    </form>
+                    <form action={hideSent} className={s.modalFoot}>
+                      <input type="hidden" name="nama" value={g.invited_to} />
+                      <input type="hidden" name="kembali" value={here} />
+                      <SubmitButton className={s.linkDanger}>Sembunyikan dari daftar</SubmitButton>
+                    </form>
+                  </ModalButton>
                   </div>
                 </td>
               </tr>
@@ -805,11 +806,7 @@ async function TabTerkirim({ sql, f, params }) {
           </tbody>
         </table>
       </div>
-      <datalist id="daftar-penerima">
-        {pool.map((g) => (
-          <option key={g.invited_to} value={g.invited_to} />
-        ))}
-      </datalist>
+      </NamesProvider>
       <Pager params={params} name="hal" page={page} total={matched.length} anchor="tabel" />
       {aliases.length > 0 && (
         <details className={s.tidyList}>
@@ -1063,7 +1060,16 @@ async function TabUcapan({ sql, f, pesan, params }) {
     <section className={s.section}>
       {pesan === "dihapus" && <p className={s.flash}>RSVP dihapus.</p>}
       {pesan === "diubah" && <p className={s.flash}>RSVP disimpan.</p>}
-      {editing?.id && <EditRsvp r={editing} kurang={pesan === "kurang"} penerima={penerima.map((p) => p.invited_to)} />}
+      {editing?.id && (
+        <EditRsvp
+          r={editing}
+          kurang={pesan === "kurang"}
+          penerima={penerima.map((p) => p.invited_to)}
+          closeHref={`/admin?${new URLSearchParams(
+            Object.entries(params).filter(([k, v]) => typeof v === "string" && k !== "edit" && k !== "pesan"),
+          )}`}
+        />
+      )}
       <Filters tab="rsvp-ucapan" f={f} placeholder="Cari nama / penerima / isi ucapan" jenis="rsvp" rsvpStatus />
       <h2 className={s.h2}>
         <span id="tabel" />
@@ -1158,63 +1164,60 @@ function EditTrail({ r, items }) {
   );
 }
 
-function EditRsvp({ r, kurang, penerima = [] }) {
+function EditRsvp({ r, kurang, penerima = [], closeHref }) {
   return (
-    <form action={updateRsvp} className={`${s.formCard} ${s.editCard}`} id="edit">
-      <h3 className={s.h3}>Edit RSVP dari {r.name}</h3>
-      {kurang && <p className={s.muted}>Nama wajib diisi.</p>}
-      <input type="hidden" name="id" value={r.id} />
-      <label className={s.label}>
-        Nama
-        <input className={s.input} name="name" defaultValue={r.name} maxLength={100} required />
-      </label>
-      <label className={s.label}>
-        Penerima link (nama di ?to= / ?kepada=)
-        <input
-          className={s.input}
-          name="invited_to"
-          defaultValue={r.invited_to}
-          maxLength={100}
-          list="daftar-penerima"
-          placeholder="Kosong bila dari link umum"
-        />
-        <datalist id="daftar-penerima">
-          {penerima.map((p) => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
-        <span className={s.muted}>Isi agar RSVP ini terhitung “Sudah RSVP” di Undangan Terkirim.</span>
-      </label>
-      <div className={s.row}>
+    <RouteModal title={`Edit RSVP dari ${r.name}`} closeHref={closeHref}>
+      <form action={updateRsvp} className={`${s.formCard} ${s.modalForm}`} id="edit">
+        {kurang && <p className={s.muted}>Nama wajib diisi.</p>}
+        <input type="hidden" name="id" value={r.id} />
         <label className={s.label}>
-          Kehadiran
-          <select className={s.input} name="attendance" defaultValue={r.attendance}>
-            <option value="yes">Hadir</option>
-            <option value="no">Tidak hadir</option>
-          </select>
+          Nama
+          <input className={s.input} name="name" defaultValue={r.name} maxLength={100} required />
         </label>
         <label className={s.label}>
-          Jumlah orang (jika hadir)
-          <select className={s.input} name="pax" defaultValue={String(r.pax || 1)}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n} orang
-              </option>
-            ))}
-          </select>
+          Penerima link (nama di ?to= / ?kepada=)
+          <NameCombobox
+            className={s.input}
+            name="invited_to"
+            defaultValue={r.invited_to ?? ""}
+            options={penerima}
+            placeholder="Kosong bila dari link umum"
+          />
+          <span className={s.muted}>Isi agar RSVP ini terhitung “Sudah RSVP” di Undangan Terkirim.</span>
         </label>
-      </div>
-      <label className={s.label}>
-        Ucapan
-        <textarea className={s.input} name="message" defaultValue={r.message} maxLength={500} rows={4} />
-      </label>
-      <div className={s.actions}>
-        <button className={s.buttonSmall}>Simpan perubahan</button>
-        <a href="/admin?tab=rsvp-ucapan" className={s.reset}>
-          Batal
-        </a>
-      </div>
-    </form>
+        <div className={s.row}>
+          <label className={s.label}>
+            Kehadiran
+            <select className={s.input} name="attendance" defaultValue={r.attendance}>
+              <option value="yes">Hadir</option>
+              <option value="no">Tidak hadir</option>
+            </select>
+          </label>
+          <label className={s.label}>
+            Jumlah orang (jika hadir)
+            <select className={s.input} name="pax" defaultValue={String(r.pax || 1)}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n} orang
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className={s.label}>
+          Ucapan
+          <textarea className={s.input} name="message" defaultValue={r.message} maxLength={500} rows={4} />
+        </label>
+        <div className={s.actions}>
+          <SubmitButton className={s.buttonSmall} pendingText="Menyimpan…">
+            Simpan perubahan
+          </SubmitButton>
+          <Link href={closeHref} scroll={false} replace className={s.reset}>
+            Batal
+          </Link>
+        </div>
+      </form>
+    </RouteModal>
   );
 }
 
