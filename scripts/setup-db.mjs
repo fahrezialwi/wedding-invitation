@@ -65,6 +65,10 @@ await sql`
 await sql`ALTER TABLE visits ADD COLUMN IF NOT EXISTS param text NOT NULL DEFAULT ''`;
 // Penghubung kunjungan dengan klik-klik di pemuatan halaman yang sama.
 await sql`ALTER TABLE visits ADD COLUMN IF NOT EXISTS session_id text NOT NULL DEFAULT ''`;
+// Rincian perangkat dari halaman: ukuran layar ("393x873@3"), model & versi OS (Client Hints).
+await sql`ALTER TABLE visits ADD COLUMN IF NOT EXISTS screen text NOT NULL DEFAULT ''`;
+await sql`ALTER TABLE visits ADD COLUMN IF NOT EXISTS device_model text NOT NULL DEFAULT ''`;
+await sql`ALTER TABLE visits ADD COLUMN IF NOT EXISTS os_version text NOT NULL DEFAULT ''`;
 await sql`CREATE INDEX IF NOT EXISTS visits_created_at_idx ON visits (created_at DESC)`;
 await sql`CREATE INDEX IF NOT EXISTS visits_ip_idx ON visits (ip, created_at DESC)`;
 
@@ -131,6 +135,8 @@ const META_NETS = [
   "157.240.0.0/16", "163.70.128.0/17", "173.252.64.0/18", "179.60.192.0/22", "185.60.216.0/22",
   "185.89.216.0/22", "204.15.20.0/22", "2a03:2880::/32",
 ];
+// Dibuat ulang (bukan hanya diganti) agar kolom baru di visits ikut masuk ke view.
+await sql`DROP VIEW IF EXISTS visit_kinds CASCADE`;
 await sql.query(`
   CREATE OR REPLACE VIEW visit_kinds AS
   SELECT v.*,

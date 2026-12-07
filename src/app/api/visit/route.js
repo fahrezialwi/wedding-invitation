@@ -53,7 +53,8 @@ export async function POST(request) {
 
     await sql`
       INSERT INTO visits
-        (invited_to, param, session_id, ip, city, region, country, latitude, longitude, user_agent, referrer, url)
+        (invited_to, param, session_id, ip, city, region, country, latitude, longitude, user_agent, referrer, url,
+         screen, device_model, os_version)
       VALUES (
         ${clean(body.invitedTo, 100)},
         ${body.param === "kepada" || body.param === "to" ? body.param : ""},
@@ -66,7 +67,10 @@ export async function POST(request) {
         ${coord(request.headers.get("x-vercel-ip-longitude"))},
         ${clean(request.headers.get("user-agent"), 400)},
         ${clean(body.referrer, 400)},
-        ${clean(body.url, 500)}
+        ${clean(body.url, 500)},
+        ${/^\d{2,5}x\d{2,5}@[\d.]{1,5}$/.test(body.screen || "") ? body.screen : ""},
+        ${clean(body.model, 60)},
+        ${clean(body.osVersion, 30)}
       )`;
     return new Response(null, { status: 204 });
   } catch (err) {

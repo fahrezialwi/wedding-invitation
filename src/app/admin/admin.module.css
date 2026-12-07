@@ -320,8 +320,9 @@
   left: 50%;
   transform: translateX(-50%);
   padding-bottom: 3px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
   color: #4a533c;
 }
 .tooltip {
@@ -912,5 +913,82 @@
 }
 .resetButton:hover {
   border-color: #ac9b63;
+  color: #304c35;
+}
+
+
+/* Nama penerima yang bisa diklik -> halaman perjalanan tamu. */
+.tamuLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #ac9b63;
+  text-underline-offset: 3px;
+}
+.tamuLink:hover {
+  color: #304c35;
+}
+
+/* Linimasa perjalanan tamu. */
+.timeline {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0 0 0 18px;
+  border-left: 2px solid #e6dcc0;
+  display: grid;
+  gap: 14px;
+}
+.timeline > li {
+  position: relative;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fffdf4;
+  border: 1px solid #e6dcc0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.timeline > li::before {
+  content: "";
+  position: absolute;
+  left: -25px;
+  top: 16px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ac9b63;
+  border: 2px solid #f4f1e6;
+}
+.tlVisit::before {
+  background: #304c35 !important;
+}
+.tlRsvp {
+  border-color: #304c35 !important;
+}
+.tlRsvp::before {
+  background: #304c35 !important;
+  width: 12px !important;
+  height: 12px !important;
+}
+.tlMinor {
+  background: transparent !important;
+  border-style: dashed !important;
+  color: #7a7d6c;
+}
+.tlTime {
+  display: inline-block;
+  min-width: 46px;
+  margin-right: 8px;
+  color: #7a7d6c;
+  font-variant-numeric: tabular-nums;
+}
+.tlSteps {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px dashed #e6dcc0;
+  display: grid;
+  gap: 4px;
+}
+.tlStrong {
+  font-weight: 600;
   color: #304c35;
 }

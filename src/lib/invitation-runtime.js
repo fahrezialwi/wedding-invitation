@@ -1644,10 +1644,22 @@ export function initializeInvitation() {
           body,
         }).catch(() => {});
     };
-    post("/api/visit", {
-      url: location.pathname + location.search,
-      referrer: document.referrer,
-    });
+    // Ukuran layar + model & versi OS (Client Hints, hanya browser berbasis Chromium) untuk
+    // rincian perangkat di admin. Ditunggu sebentar saja agar kunjungan tetap cepat tercatat.
+    const hints = Promise.race([
+      navigator.userAgentData?.getHighEntropyValues?.(["model", "platformVersion"]).catch(() => null) ||
+        Promise.resolve(null),
+      new Promise((r) => setTimeout(() => r(null), 600)),
+    ]);
+    hints.then((h) =>
+      post("/api/visit", {
+        url: location.pathname + location.search,
+        referrer: document.referrer,
+        screen: `${screen.width}x${screen.height}@${Math.round((window.devicePixelRatio || 1) * 100) / 100}`,
+        model: h?.model || "",
+        osVersion: h?.platformVersion || "",
+      }),
+    );
     const clickable = 'a, button, summary, [role="button"], input[type="checkbox"], input[type="radio"]';
     document.addEventListener(
       "click",
