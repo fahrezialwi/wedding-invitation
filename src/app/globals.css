@@ -6008,3 +6008,10 @@ body {
 .rsvp .rsvp-next-actions .btn {
   margin: 0;
 }
+
+/* Selama sampul belum dibuka, hiasan bunga di bagian Mempelai belum diunduh agar sinyal
+   dipakai untuk foto sampul dulu (gambarnya besar, letaknya jauh di bawah). */
+body.locked .profile-flower,
+body.locked .and-flower::after {
+  background-image: none !important;
+}

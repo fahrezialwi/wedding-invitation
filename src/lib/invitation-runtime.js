@@ -259,6 +259,7 @@ export function initializeInvitation() {
         const im = document.createElement("img");
         // lazy harus dipasang sebelum src; foto mempelai baru diunduh saat mendekati layar.
         im.loading = "lazy";
+        im.fetchPriority = "low";
         im.src = c[role + "Photo"];
         im.alt = `Foto ${c[role]}`;
         portrait.append(im);
