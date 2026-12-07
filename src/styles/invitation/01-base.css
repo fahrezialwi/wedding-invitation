@@ -112,7 +112,6 @@ img {
 .small,
 .eyebrow,
 .btn,
-.nav-label,
 label,
 .micro {
   font-family: Arial, sans-serif;
@@ -163,9 +162,6 @@ p {
 .muted {
   color: var(--muted);
 }
-.gold {
-  color: var(--gold);
-}
 .btn {
   display: inline-flex;
   justify-content: center;
@@ -204,11 +200,6 @@ p {
 .btn.btn-outline:hover {
   background: #e6e7d5;
 }
-.btn.light {
-  background: var(--cream);
-  border-color: var(--cream);
-  color: inherit;
-}
 .icon {
   width: 22px;
   height: 22px;
@@ -217,27 +208,6 @@ p {
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.ornament {
-  display: flex;
-  gap: 13px;
-  align-items: center;
-  justify-content: center;
-  margin: 24px auto;
-  color: var(--gold);
-}
-.ornament:before,
-.ornament:after {
-  content: "";
-  display: block;
-  width: 48px;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.6;
-}
-.ornament span {
-  font-size: 18px;
-  line-height: 1;
 }
 .section {
   position: relative;
@@ -262,9 +232,6 @@ p {
   max-width: 360px;
   margin-left: auto;
   margin-right: auto;
-}
-.section-no-border:after {
-  display: none;
 }
 .section-number {
   display: block;
@@ -291,26 +258,6 @@ p {
 .no-motion .reveal {
   opacity: 1 !important;
   transform: none !important;
-}
-.petal {
-  position: absolute;
-  pointer-events: none;
-  width: 8px;
-  height: 14px;
-  border-radius: 0 80% 0 80%;
-  background: #a3ae8560;
-  animation: drift 14s linear infinite;
-  z-index: 2;
-}
-.petal:nth-child(2) {
-  left: 78%;
-  animation-delay: -4s;
-  animation-duration: 19s;
-}
-.petal:nth-child(3) {
-  left: 35%;
-  animation-delay: -10s;
-  animation-duration: 22s;
 }
 @keyframes drift {
   0% {

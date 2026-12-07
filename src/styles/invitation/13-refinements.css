@@ -4,10 +4,8 @@
   margin-left: 0.17em;
 }
 .intro-card p,
-.photobooth-section p,
 .live p,
 .verse-text,
-.story-item p,
 .gift .lead,
 .closing p {
   font-size: 12px;
@@ -39,29 +37,19 @@
   font-size: 12px;
   line-height: 1.8;
 }
-.gift .gift-note,
-.gift-address p,
-.gift-confirm p {
+.gift-address p {
   font-size: 11px;
   line-height: 1.8;
 }
-.gift-confirm label,
 .rsvp label {
   font-size: 11px;
 }
-.gift-confirm input,
-.gift-confirm textarea,
 .rsvp input,
 .rsvp select,
 .rsvp textarea {
   font-size: 12px;
 }
-.rsvp .event-options label {
-  font-size: 10px;
-}
-.rsvp .local-note,
-.rsvp .char-count,
-.gift-confirm .status-note {
+.rsvp .char-count {
   font-size: 9px;
 }
 .cover .greeting,
@@ -70,16 +58,6 @@
 }
 .cover .greeting {
   line-height: 1.65;
-}
-.soundtrack-status {
-  font-size: 10px;
-  line-height: 1.8;
-}
-.soundtrack .track-artist {
-  font-size: 11px;
-}
-.soundtrack-actions a {
-  font-size: 10px;
 }
 .rsvp .wish p {
   font-size: 12px;
@@ -152,21 +130,8 @@
 .sound-button {
   min-width: 102px;
 }
-.soundtrack-actions {
-  row-gap: 10px;
-}
-.soundtrack-status {
-  min-height: 36px;
-}
 
 /* Satu acuan jarak horizontal untuk kartu isi, mengikuti kartu RSVP. */
-.footer-monogram {
-  display: block;
-  width: 160px;
-  height: auto;
-  margin: 0 auto 18px;
-  object-fit: contain;
-}
 
 .page {
   --card-gutter: 23px;
@@ -175,7 +140,6 @@
 
 .save-date,
 .event,
-.photobooth-section,
 .live,
 .gallery,
 .gift,
@@ -208,7 +172,6 @@
 .event .event-card,
 .live > div,
 .gift-shell,
-.gift-confirm .gift-shell,
 .rsvp > div:first-child,
 .rsvp form,
 .rsvp .wishes,
@@ -439,14 +402,8 @@
 }
 
 /* Judul dan pengantar kartu rata tengah, tetapi isian formulir tetap rata kiri. */
-.gift-confirm form {
-  text-align: left;
-}
 
 /* Tanggal pembuka lebih besar; ajakan gulir rata tengah dengan panah di bawah teks. */
-.hero .hero-date {
-  font-size: 12px;
-}
 .hero .scroll-hint {
   display: flex;
   flex-direction: column;
@@ -494,10 +451,6 @@
 .behind-story .verse-text {
   margin: 0 auto 14px;
 }
-.behind-story .behind-story-closing {
-  margin: 22px auto 0;
-  font-style: italic;
-}
 
 /* Profil mempelai rata tengah. */
 .profile .profile-card {
@@ -508,9 +461,6 @@
 }
 
 /* Section Photobooth disembunyikan sementara; hapus atribut hidden untuk menampilkannya lagi. */
-.photobooth-section[hidden] {
-  display: none !important;
-}
 
 /* Kartu salam pembuka rata tengah. */
 .intro-card,
@@ -793,9 +743,6 @@
 }
 
 /* Foto besar galeri disembunyikan; foto dibuka lewat popup dari grid. */
-.gallery .gallery-stage[hidden] {
-  display: none;
-}
 
 /* Kotak foto ke-9: tanda "Lihat lainnya" untuk menampilkan semua foto. */
 .gallery-tile.gallery-more .tile-number {

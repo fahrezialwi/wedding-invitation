@@ -19,10 +19,11 @@ export type IconName =
   | "rings"
   | "branch";
 
-export function Icon({ name, hidden }: { name: IconName; hidden?: boolean }) {
+// solid: ikon isi penuh (play/pause), bukan garis.
+export function Icon({ name, hidden, solid }: { name: IconName; hidden?: boolean; solid?: boolean }) {
   return (
     <svg className="icon" aria-hidden={hidden || undefined}>
-      <use href={`#i-${name}`}></use>
+      <use href={`#i-${name}`} className={solid ? "fill-current stroke-none" : undefined}></use>
     </svg>
   );
 }

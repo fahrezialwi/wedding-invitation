@@ -332,7 +332,7 @@ export function SoundtrackControls({
         title={label}
         onClick={soundtrack.toggle}
       >
-        <Icon name={playing ? "pause" : "play-solo"} hidden />
+        <Icon name={playing ? "pause" : "play-solo"} hidden solid />
       </button>
       {children}
       {/* Satu-satunya <audio>: dipakai bila tamu memilih MP3 sendiri. */}

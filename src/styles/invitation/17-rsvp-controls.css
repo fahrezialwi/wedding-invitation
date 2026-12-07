@@ -145,11 +145,6 @@
   width: 16px;
   height: 16px;
 }
-#sound-icon[href="#i-play-solo"],
-#sound-icon[href="#i-pause"] {
-  fill: currentColor;
-  stroke: none;
-}
 
 
 /* Tombol × di dalam kolom nama dan ucapan; hilang saat kolom kosong. */

@@ -22,9 +22,6 @@
   line-height: 1.5;
   margin-bottom: 25px;
 }
-.gift-toggle {
-  display: none !important;
-}
 #gift-details {
   display: block !important;
 }
@@ -55,10 +52,6 @@
   line-height: 1.5;
   margin: 2px 0 13px;
 }
-.gift .gift-note {
-  font-size: 13px;
-  margin: 15px 0 0;
-}
 .gift .btn {
   font-size: 11px;
 }
@@ -70,49 +63,6 @@
   font-size: 13px;
   line-height: 1.5;
   margin: 0 0 14px;
-}
-.gift-confirm {
-  padding: 20px 5px 0;
-}
-.gift-confirm .gift-shell {
-  padding-top: 50px;
-}
-.gift-confirm p {
-  font-size: 13px;
-}
-.gift-confirm form {
-  text-align: left;
-}
-.gift-confirm input,
-.gift-confirm textarea {
-  background: #ffffffb0;
-  border: 1px solid #687b5d;
-  border-radius: 0;
-  font-family: var(--serif);
-  font-size: 12px;
-  min-height: 37px;
-}
-.gift-confirm .field {
-  margin-bottom: 12px;
-}
-.gift-confirm label {
-  font-family: var(--serif);
-  font-size: 12px;
-  margin-bottom: 5px;
-}
-.gift-confirm input[type="file"] {
-  font-size: 10px;
-  padding: 6px;
-  max-width: 100%;
-}
-.gift-confirm .btn {
-  width: 100%;
-  border-radius: 3px;
-}
-.gift-confirm .status-note {
-  font-size: 10px;
-  text-align: center;
-  margin: 15px 0 0;
 }
 .rsvp {
   background: transparent;
@@ -159,35 +109,9 @@
 .rsvp .form-row {
   grid-template-columns: 1fr 95px;
 }
-.rsvp .event-options {
-  margin-bottom: 18px;
-}
-.rsvp .event-options label {
-  background: #ffffffcc;
-  color: inherit;
-  font-size: 10px;
-  padding: 9px;
-}
-.rsvp .event-options input {
-  width: 13px;
-  height: 13px;
-  min-height: 0;
-  padding: 0;
-}
-.rsvp .event-options legend {
-  font-family: var(--serif);
-  font-size: 12px;
-}
-.rsvp .char-count,
-.rsvp .local-note {
+.rsvp .char-count {
   color: #fff;
   font-family: var(--serif);
-}
-.rsvp .local-note {
-  font-size: 10px;
-  line-height: 1.5;
-  margin-left: 0;
-  margin-right: 0;
 }
 .rsvp .submit {
   border-radius: 3px;

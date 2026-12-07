@@ -23,39 +23,6 @@
 .gallery .note {
   display: none;
 }
-.gallery-stage {
-  position: relative;
-  width: 100%;
-  height: 420px;
-  background: #eee;
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-.gallery-stage img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: opacity 0.3s;
-}
-.gallery-stage button {
-  position: absolute;
-  top: 47%;
-  width: 29px;
-  height: 29px;
-  border: 0;
-  border-radius: 50%;
-  background: #fffc;
-  color: inherit;
-  font-size: 18px;
-  display: grid;
-  place-items: center;
-}
-.gallery-stage .prev {
-  left: 9px;
-}
-.gallery-stage .next {
-  right: 9px;
-}
 .gallery .gallery-grid {
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
@@ -73,14 +40,4 @@
 }
 .gallery-tile .tile-number {
   display: none;
-}
-.gallery-empty .script {
-  font-size: 35px;
-}
-.gallery-empty .micro {
-  font-size: 7px;
-}
-.gallery-video-link {
-  display: block;
-  margin-top: 20px;
 }

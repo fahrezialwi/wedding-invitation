@@ -27,9 +27,6 @@ body {
   line-height: 1.5;
   color: var(--ink);
 }
-.desktop-art {
-  display: none !important;
-}
 .page {
   width: min(450px, 100%);
   margin: 0 auto;
@@ -135,11 +132,6 @@ p {
   transform: none;
   background: #4f7351;
 }
-.btn.light {
-  background: var(--forest);
-  border: 0;
-  color: white;
-}
 .btn.btn-outline {
   background: white;
   border: 1px solid var(--forest);
@@ -149,26 +141,11 @@ p {
   width: 12px;
   height: 12px;
 }
-.ornament {
-  margin: 20px auto;
-  gap: 10px;
-}
-.ornament:before,
-.ornament:after {
-  width: 40px;
-}
 .section-number {
   display: none;
 }
-.botanical,
-.petal {
-  display: none !important;
-}
 .reveal {
   transition-duration: 1.1s !important;
-}
-.bottom-nav {
-  display: none !important;
 }
 .sound-button {
   bottom: 18px;

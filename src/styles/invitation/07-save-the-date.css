@@ -108,12 +108,6 @@
 .event .event-card + .event-card {
   margin-top: 25px;
 }
-.event-card .event-icon {
-  width: 68px;
-  height: 65px;
-  color: inherit;
-  margin: 0 auto 17px;
-}
 .event-card h3 {
   font-family: var(--script);
   font-size: 43px;
@@ -144,10 +138,6 @@
   line-height: 1.5;
   margin-bottom: 18px;
 }
-.event-card .ornament,
-.dresscode {
-  display: none;
-}
 .event-card .btn {
   font-size: 11px;
 }
@@ -169,20 +159,4 @@
 .live .btn {
   font-size: 10px;
   letter-spacing: 1px;
-}
-.photobooth-section {
-  padding: 35px 35px 40px;
-  background: #fbfcf7;
-}
-.photobooth-section h2 {
-  font-size: 25px;
-}
-.photobooth-section p {
-  font-size: 13px;
-}
-.photo-frame-icon {
-  width: 60px;
-  height: 60px;
-  margin: 0 auto 16px;
-  color: var(--green);
 }

@@ -171,8 +171,7 @@
 }
 
 /* Semua tombol hijau memakai warna judul section (#304c35). */
-.btn:not(.btn-outline),
-.btn.light {
+.btn:not(.btn-outline) {
   background: #304c35;
   border-color: #304c35;
   color: #fff;
