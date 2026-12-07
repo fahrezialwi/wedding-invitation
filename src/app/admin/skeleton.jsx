@@ -147,20 +147,20 @@ function Beranda({ rows }) {
     <>
       <Stats
         labels={[
-          "Kunjungan tamu",
           "Undangan via IG",
           "Undangan via WA",
-          "Dibuka hari ini",
-          "IP unik",
           "Penerima yang membuka",
           "Belum dibuka",
           "Penerima yang kembali lagi",
+          "Kunjungan tamu",
+          "Dibuka hari ini",
+          "IP unik",
           "Rata-rata lama membaca",
+          "Klik tombol",
           "RSVP masuk",
           "Ucapan",
           "Hadir",
           "Tidak hadir",
-          "Klik tombol",
         ]}
       />
       <section className={s.section}>

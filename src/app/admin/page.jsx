@@ -418,20 +418,21 @@ async function TabRangkuman({ sql, params }) {
   return (
     <>
       <section className={s.stats}>
-        <Stat label="Kunjungan tamu" value={stat.kunjungan} href="/admin?tab=pengunjung" />
+        {/* Baris 1: undangan & kunjungan. Baris 2: keterlibatan, lalu RSVP. */}
         <Stat label="Undangan via IG" value={stat.terkirim_ig} href="/admin?tab=undangan-terkirim&status=ig" />
         <Stat label="Undangan via WA" value={stat.terkirim_wa} href="/admin?tab=undangan-terkirim&status=wa" />
-        <Stat label="Dibuka hari ini" value={stat.hari_ini} href={`/admin?tab=pengunjung&dari=${today}&sampai=${today}`} />
-        <Stat label="IP unik" value={stat.ip_unik} href="/admin?tab=pengunjung" />
         <Stat label="Penerima yang membuka" value={stat.penerima} href="/admin?tab=undangan-terkirim&status=pernah" />
         <Stat label="Belum dibuka" value={stat.belum} href="/admin?tab=undangan-terkirim&status=belum" />
         <Stat label="Penerima yang kembali lagi" value={stat.kembali} href="/admin?tab=undangan-terkirim&status=kembali" />
+        <Stat label="Kunjungan tamu" value={stat.kunjungan} href="/admin?tab=pengunjung" />
+        <Stat label="Dibuka hari ini" value={stat.hari_ini} href={`/admin?tab=pengunjung&dari=${today}&sampai=${today}`} />
+        <Stat label="IP unik" value={stat.ip_unik} href="/admin?tab=pengunjung" />
         <Stat label="Rata-rata lama membaca" value={durasi(dur.rata)} />
+        <Stat label="Klik tombol" value={stat.klik} href="/admin?tab=aktivitas-klik" />
         <Stat label="RSVP masuk" value={stat.rsvp} href="/admin?tab=rsvp-ucapan" />
         <Stat label="Ucapan" value={stat.ucapan} href="/admin?tab=rsvp-ucapan&status=ucapan" />
         <Stat label="Hadir" value={stat.hadir} href="/admin?tab=rsvp-ucapan&status=hadir" />
         <Stat label="Tidak hadir" value={stat.tidak_hadir} href="/admin?tab=rsvp-ucapan&status=tidak" />
-        <Stat label="Klik tombol" value={stat.klik} href="/admin?tab=aktivitas-klik" />
       </section>
 
       <section className={s.section}>
