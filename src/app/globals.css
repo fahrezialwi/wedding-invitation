@@ -5911,10 +5911,10 @@ body {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 50%;
-  background: #304c3514;
+  background: none;
   color: #304c35;
-  font-size: 17px;
+  opacity: 0.6;
+  font-size: 20px;
   line-height: 1;
   cursor: pointer;
 }
@@ -5923,7 +5923,7 @@ body {
   transform: none;
 }
 .rsvp .clear-field:hover {
-  background: #304c3526;
+  opacity: 1;
 }
 .rsvp .clear-wrap :placeholder-shown + .clear-field {
   display: none;
