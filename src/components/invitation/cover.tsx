@@ -11,11 +11,21 @@ import { couple } from "@/lib/invitation/config";
 export function DesktopHero() {
   const { config } = useInvitation();
   return (
-    <aside className="desktop-hero" aria-hidden="true">
-      <Photo data-photo="desktopPhoto" src={config.desktopPhoto} alt="" loading="lazy" />
-      <div className="desktop-hero-copy">
-        <p className="desktop-hero-label">{"The Wedding Of"}</p>
-        <p className="desktop-hero-names">{couple(config)}</p>
+    <aside
+      aria-hidden="true"
+      className={cn(
+        "hidden min-[900px]:fixed min-[900px]:inset-y-0 min-[900px]:right-(--col-w) min-[900px]:left-0 min-[900px]:z-[1] min-[900px]:block",
+        "overflow-hidden bg-[#0d100d]",
+        "after:pointer-events-none after:absolute after:inset-0 after:content-['']",
+        "after:bg-[linear-gradient(20deg,#080a08b3_0%,#080a0840_40%,#080a0800_65%)]",
+      )}
+    >
+      <Photo data-photo="desktopPhoto" src={config.desktopPhoto} alt="" loading="lazy" className="size-full object-cover object-[center_45%]" />
+      <div className="absolute bottom-[clamp(32px,6vh,72px)] left-[clamp(32px,4vw,64px)] z-[1] text-white">
+        <p className="m-0 mb-2.5 font-body text-[14px] tracking-[.32em] text-[#ffffffd9] uppercase">{"The Wedding Of"}</p>
+        <p className="m-0 font-heading text-[clamp(48px,5vw,80px)] leading-[1.05] font-normal text-shadow-[0_2px_24px_#00000059]">
+          {couple(config)}
+        </p>
       </div>
     </aside>
   );

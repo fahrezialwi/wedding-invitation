@@ -4,13 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import { useInvitation } from "@/components/invitation/context";
 import { Icon } from "@/components/invitation/icons";
 import { Photo } from "@/components/invitation/photo";
+import { cn } from "@/lib/cn";
 import { couple } from "@/lib/invitation/config";
 
 export function PhotoWall() {
   return (
-    <div className="photo-wall" aria-hidden="true">
+    <div
+      aria-hidden="true"
+      className={cn(
+        "fixed top-0 left-1/2 z-[-1] h-screen w-[min(450px,100%)] -translate-x-1/2 overflow-hidden bg-[#e5ebda]",
+        "min-[900px]:right-0 min-[900px]:left-auto min-[900px]:w-(--col-w) min-[900px]:translate-x-0",
+        "after:absolute after:inset-0 after:bg-[linear-gradient(#f5f1de33,#f5f1de77,#f5f1de44)] after:content-['']",
+      )}
+    >
       {/* Tertutup sampul saat halaman dibuka: prioritas rendah agar tidak berebut sinyal dengan foto sampul. */}
-      <img className="heritage-landscape" src="/assets/4a327d2abb6e2d86.webp" alt="" loading="lazy" fetchPriority="low" />
+      <img
+        src="/assets/4a327d2abb6e2d86.webp"
+        alt=""
+        loading="lazy"
+        fetchPriority="low"
+        className="size-full object-cover object-bottom opacity-[.68]"
+      />
     </div>
   );
 }
