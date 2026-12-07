@@ -6027,3 +6027,12 @@ select,
   background-position: right 12px center;
   background-size: 12px 8px;
 }
+
+/* Kolom Jumlah tamu sempit: chevron dirapatkan dan kolom sedikit dilebarkan agar "1 orang" utuh. */
+.rsvp .form-row {
+  grid-template-columns: 1fr 98px;
+}
+.rsvp select {
+  padding-right: 28px;
+  background-position: right 10px center;
+}
