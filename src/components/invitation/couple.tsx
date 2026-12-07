@@ -17,7 +17,7 @@ function Profile({ person }: { person: Person }) {
         <div className="portrait">
           <div className="portrait-inner" id={`portrait-${person.id}`}>
             {/* lazy + prioritas rendah: foto mempelai baru diunduh saat mendekati layar. */}
-            <Photo className="sample-photo" loading="lazy" fetchPriority="low" src={person.photo} alt={`Foto ${person.nick}`} />
+            <Photo sample loading="lazy" fetchPriority="low" src={person.photo} alt={`Foto ${person.nick}`} />
           </div>
         </div>
         <h3 className="profile-name script">{person.full}</h3>

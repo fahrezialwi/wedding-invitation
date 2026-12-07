@@ -39,6 +39,7 @@ export function Gallery() {
           onClick={openVideo}
         >
           <Photo
+            fade={false}
             id="gallery-video-thumb"
             src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
             alt="Video prewedding Pipit dan Alwi"

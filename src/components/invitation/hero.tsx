@@ -71,7 +71,7 @@ export function Hero({ coverGone }: { coverGone: boolean }) {
       <div className="hero-copy">
         <div className="eyebrow hero-eyebrow">{"THE WEDDING OF"}</div>
         <div className="hero-photo">
-          <Photo data-photo="heroPhoto" className="sample-photo" src={config.heroPhoto} alt="Foto Pipit dan Alwi" fetchPriority="low" />
+          <Photo data-photo="heroPhoto" sample src={config.heroPhoto} alt="Foto Pipit dan Alwi" fetchPriority="low" />
         </div>
         <h2 ref={heading} tabIndex={-1}>
           {couple(config)}
