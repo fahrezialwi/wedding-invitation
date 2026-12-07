@@ -1,25 +1,6 @@
-/* Gaya halaman undangan, dipecah per bagian di src/styles/invitation/.
-   Urutan @import = urutan cascade: bagian yang lebih bawah menimpa yang di atas,
-   jadi file baru untuk penyesuaian ditambahkan di akhir daftar. */
 /* Tailwind tanpa preflight (reset bawaan) selama CSS lama masih dipakai, agar tampilan tidak bergeser.
    CSS lama ada di layer "legacy" di bawah utilitas: class Tailwind di komponen selalu menang. */
 @layer theme, legacy, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
-@import "../styles/invitation/01-base.css" layer(legacy); /* Font lokal, variabel warna, reset, dan gaya dasar */
-@import "../styles/invitation/02-layout.css" layer(legacy); /* Tata letak template: panel desktop, sampul, section, kartu */
-@import "../styles/invitation/03-javanese-theme.css" layer(legacy); /* Revisi komposisi bernuansa Jawa (palet hijau) */
-@import "../styles/invitation/04-cover.css" layer(legacy); /* Sampul: kartu foto, penerima, tombol */
-@import "../styles/invitation/05-opening.css" layer(legacy); /* Pembuka bergerak (video sumber) */
-@import "../styles/invitation/06-couple.css" layer(legacy); /* Bagian mempelai */
-@import "../styles/invitation/07-save-the-date.css" layer(legacy); /* Save the Date dengan ilustrasi joglo */
-@import "../styles/invitation/08-gallery.css" layer(legacy); /* Galeri */
-@import "../styles/invitation/09-timeline.css" layer(legacy); /* Timeline / cerita */
-@import "../styles/invitation/10-gift-rsvp.css" layer(legacy); /* Hadiah, konfirmasi, dan RSVP */
-@import "../styles/invitation/11-editor.css" layer(legacy); /* Panel personalisasi (?edit=1) */
-@import "../styles/invitation/12-modern.css" layer(legacy); /* Modernisasi kartu dan tipografi */
-@import "../styles/invitation/13-refinements.css" layer(legacy); /* Penyesuaian teks, jarak, dan kartu */
-@import "../styles/invitation/14-cover-photo.css" layer(legacy); /* Sampul foto penuh satu layar */
-@import "../styles/invitation/15-desktop.css" layer(legacy); /* Versi desktop: foto besar kiri, undangan kanan */
-@import "../styles/invitation/16-open-animation.css" layer(legacy); /* Animasi buka undangan dan urutan section */
-@import "../styles/invitation/17-rsvp-controls.css" layer(legacy); /* Daftar ucapan, form RSVP, tombol melayang & musik */
+@import "../styles/invitation.css" layer(legacy);
