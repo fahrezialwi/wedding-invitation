@@ -814,25 +814,42 @@ async function TabTerkirim({ sql, f, params }) {
       {aliases.length > 0 && (
         <details className={s.tidyList}>
           <summary>Nama yang dirapikan ({aliases.length})</summary>
-          <ul>
-            {aliases.map((a) => (
-              <li key={a.k}>
-                <b>{a.label}</b>{" "}
-                {a.into_k ? (
-                  <span className={s.muted}>digabung ke {a.into_label}</span>
-                ) : (
-                  <span className={s.muted}>disembunyikan</span>
-                )}
-                <form action={restoreSent} className={s.inline}>
-                  <input type="hidden" name="nama" value={a.label} />
-                  <input type="hidden" name="kembali" value={here} />
-                  <SubmitButton className={s.linkButton} pendingText="Membatalkan…">
-                    Batalkan
-                  </SubmitButton>
-                </form>
-              </li>
-            ))}
-          </ul>
+          <div className={s.tidyScroll}>
+            <table className={s.table}>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Dirapikan menjadi</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {aliases.map((a) => (
+                  <tr key={a.k}>
+                    <td className={s.strong}>{a.label}</td>
+                    <td>
+                      {a.into_k ? (
+                        <>
+                          <span className={s.muted}>digabung ke</span> {a.into_label}
+                        </>
+                      ) : (
+                        <span className={s.muted}>disembunyikan</span>
+                      )}
+                    </td>
+                    <td>
+                      <form action={restoreSent}>
+                        <input type="hidden" name="nama" value={a.label} />
+                        <input type="hidden" name="kembali" value={here} />
+                        <SubmitButton className={s.linkButton} pendingText="Membatalkan…">
+                          Batalkan
+                        </SubmitButton>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </details>
       )}
       {autoHidden.length > 0 && (
