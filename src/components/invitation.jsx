@@ -215,6 +215,12 @@ export default function Invitation() {
         </svg>
         <span id="sound-label">{"Musik"}</span>
       </button>
+      <a className="rsvp-fab" id="rsvp-fab" href="#rsvp" aria-hidden="true" tabIndex={-1}>
+        <svg className="icon" aria-hidden="true">
+          <use href="#i-mail"></use>
+        </svg>
+        {"Konfirmasi Kehadiran"}
+      </a>
       <audio id="music" loop={true} preload="none"></audio>
       <div id="music-help" className="music-help" hidden={true} role="status">
         <button

@@ -412,6 +412,21 @@ export function SectionHadiah() {
   );
 }
 
+const WISH_SUGGESTIONS = [
+  [
+    "Sakinah, mawaddah, warahmah",
+    "Selamat menempuh hidup baru! Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Aamiin 🤍",
+  ],
+  [
+    "Barakallahu lakuma",
+    "Barakallahu lakuma wa baraka 'alaikuma wa jama'a bainakuma fii khair. Selamat atas pernikahannya!",
+  ],
+  [
+    "Langgeng sampai jannah",
+    "Turut berbahagia atas pernikahan kalian. Semoga langgeng sampai jannah dan selalu dilimpahi keberkahan. Aamiin.",
+  ],
+];
+
 export function SectionRsvp() {
   return (
     <section className="section rsvp" id="rsvp">
@@ -462,17 +477,25 @@ export function SectionRsvp() {
           </div>
         </div>
         <div className="field">
-          <label htmlFor="wish-message">{"Doa & ucapan *"}</label>
+          <label htmlFor="wish-message">{"Doa & ucapan (opsional)"}</label>
           <textarea
             id="wish-message"
             name="message"
             maxLength="500"
-            required
             placeholder="Tuliskan doa dan harapan Anda…"
           ></textarea>
           <div className="char-count">
             <span id="message-count">{"0"}</span>
             {"/500"}
+          </div>
+          {/* Contoh ucapan: sekali ketuk langsung mengisi kolom di atas. */}
+          <div className="wish-suggestions">
+            <p className="wish-suggestions-label">{"Butuh ide? Ketuk salah satu:"}</p>
+            {WISH_SUGGESTIONS.map(([label, text]) => (
+              <button key={label} type="button" className="wish-chip" data-wish={text}>
+                {label}
+              </button>
+            ))}
           </div>
         </div>
         <button className="btn submit" type="submit">

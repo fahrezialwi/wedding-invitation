@@ -713,10 +713,18 @@ export function initializeInvitation() {
       $("#wish-message").setCustomValidity("");
     },
   );
-  listen($("#wish-message"), "invalid", () => {
-    if (!$("#wish-message").value.trim())
-      $("#wish-message").setCustomValidity("Silakan tuliskan doa & ucapan Anda.");
-  });
+  // Contoh ucapan: isi kolom kosong (atau ganti contoh lain); tulisan tamu sendiri ditambah di belakang.
+  const wishSuggestions = $$(".wish-chip").map((b) => b.dataset.wish);
+  $$(".wish-chip").forEach((b) =>
+    listen(b, "click", () => {
+      const box = $("#wish-message");
+      const now = box.value.trim();
+      const text = !now || wishSuggestions.includes(now) ? b.dataset.wish : `${now} ${b.dataset.wish}`;
+      box.value = text.slice(0, 500);
+      $("#message-count").textContent = box.value.length;
+      box.focus();
+    }),
+  );
   // Ubah jawaban: setelah mengirim, browser menyimpan kunci rahasia dari server. Selama kunci
   // itu ada, kiriman berikutnya dari browser ini mengubah jawaban lama (bukan menambah baru).
   const rsvpKey = "rsvp-mine";
@@ -799,11 +807,6 @@ export function initializeInvitation() {
       $("#guest-name").reportValidity();
       return;
     }
-    if (!$("#wish-message").value.trim()) {
-      $("#wish-message").setCustomValidity("Silakan tuliskan doa & ucapan Anda.");
-      $("#wish-message").reportValidity();
-      return;
-    }
     const attendance = $("#attendance").value;
     const record = {
       name,
@@ -849,6 +852,7 @@ export function initializeInvitation() {
         : "Terima kasih, konfirmasi Anda sudah kami terima.";
       toast(data.updated ? "Jawaban Anda sudah diperbarui." : "Terima kasih. Konfirmasi Anda sudah terkirim.");
       showEditRsvp();
+      updateRsvpFab();
     } catch (err) {
       $("#rsvp-status").textContent = err.message;
       toast(err.message);
@@ -861,6 +865,38 @@ export function initializeInvitation() {
   listen($("#guest-name"), "input", () =>
     $("#guest-name").setCustomValidity(""),
   );
+  // Nama dari link undangan langsung terisi di form (tetap bisa diubah tamu).
+  const linkName = (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100);
+  if (linkName && !savedRsvp() && !$("#guest-name").value) $("#guest-name").value = linkName;
+  // Tombol melayang "Konfirmasi Kehadiran": muncul setelah tamu menggulir melewati layar
+  // pertama; hilang saat bagian RSVP terlihat, setelah tamu mengisi, atau setelah batas RSVP.
+  let rsvpInView = false;
+  function updateRsvpFab() {
+    const fab = $("#rsvp-fab");
+    if (!fab) return;
+    const show =
+      opened &&
+      !rsvpInView &&
+      !savedRsvp() &&
+      isRsvpOpen(WEDDING_CONFIG.rsvpDeadline) &&
+      window.scrollY > window.innerHeight * 0.8 &&
+      !document.documentElement.classList.contains("preview-mode");
+    fab.classList.toggle("shown", show);
+    fab.setAttribute("aria-hidden", String(!show));
+    fab.tabIndex = show ? 0 : -1;
+  }
+  if ("IntersectionObserver" in window) {
+    const rsvpWatch = new IntersectionObserver((entries) => {
+      rsvpInView = entries.some((it) => it.isIntersecting);
+      updateRsvpFab();
+    });
+    rsvpWatch.observe($("#rsvp"));
+  }
+  listen(window, "scroll", updateRsvpFab, { passive: true });
+  listen($("#rsvp-fab"), "click", (e) => {
+    e.preventDefault();
+    $("#rsvp").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   $$("[data-close]").forEach((b) =>
     listen(b, "click", () => document.getElementById(b.dataset.close).close()),
   );

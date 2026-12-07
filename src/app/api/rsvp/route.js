@@ -125,7 +125,6 @@ export async function POST(request) {
   if (!name) return Response.json({ error: "Silakan isi nama Anda." }, { status: 400 });
   if (!attendance)
     return Response.json({ error: "Silakan pilih konfirmasi kehadiran." }, { status: 400 });
-  if (!message) return Response.json({ error: "Silakan tuliskan doa & ucapan Anda." }, { status: 400 });
 
   try {
     const sql = db();
