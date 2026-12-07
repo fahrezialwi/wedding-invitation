@@ -463,8 +463,8 @@ export function SectionRsvp() {
         </div>
         <div className="form-row">
           <div className="field">
-            <label htmlFor="attendance">{"Konfirmasi kehadiran"}</label>
-            <select id="attendance" name="attendance" defaultValue="yes">
+            <label htmlFor="attendance">{"Konfirmasi kehadiran *"}</label>
+            <select id="attendance" name="attendance" required={true} defaultValue="yes">
               <option value="yes">{"Dengan senang hati hadir"}</option>
               <option value="no">{"Maaf, belum dapat hadir"}</option>
             </select>
