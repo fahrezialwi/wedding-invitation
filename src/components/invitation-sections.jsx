@@ -26,7 +26,7 @@ export function SectionHome() {
       <div className="hero-copy">
         <div className="eyebrow hero-eyebrow">{"THE WEDDING OF"}</div>
         <div className="hero-photo">
-          <img data-photo="heroPhoto" alt="Foto Pipit dan Alwi" />
+          <img data-photo="heroPhoto" alt="Foto Pipit dan Alwi" fetchPriority="low" />
         </div>
         <h2 data-bind="couple">{"Pipit & Alwi"}</h2>
         {/* <p className="tag" data-bind="hashtag">
@@ -308,7 +308,7 @@ export function SectionGaleri() {
         <span className="video-play" aria-hidden="true">{"Putar Video"}</span>
       </button>
       <div className="gallery-stage reveal" hidden={true}>
-        <img id="gallery-stage-image" alt="Galeri foto Pipit dan Alwi" />
+        <img id="gallery-stage-image" alt="Galeri foto Pipit dan Alwi" loading="lazy" />
         <button className="prev" id="gallery-prev" aria-label="Foto sebelumnya">
           {"‹"}
         </button>

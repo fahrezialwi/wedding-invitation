@@ -234,7 +234,7 @@ async function TabRangkuman({ sql, params }) {
   const pageG = pageOf(params, "hal_penerima");
   // Tanggal hari ini (WIB) untuk kotak "Dibuka hari ini".
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  const [[stat], daily, guests, places, agents, topClicks, sections, [dur], durBuckets, media, sent, [funnel]] =
+  const [[stat], daily, guests, places, agents, topClicks, sections, [dur], durBuckets, media, sent, [funnel], speed] =
     await Promise.all([
       sql`
         SELECT
@@ -346,6 +346,18 @@ async function TabRangkuman({ sql, params }) {
               AND (element_id = 'rsvp-submit' OR label IN ('Kirim', 'Simpan perubahan'))) AS kirim,
           (SELECT count(*)::int FROM rsvp
             WHERE created_at >= (SELECT min(created_at) FROM visits_asli)) AS masuk`,
+      // Kecepatan buka (detik) per kunjungan, dicatat oleh halaman undangan.
+      sql`
+        SELECT name, count(*)::int AS n,
+               percentile_cont(0.5) WITHIN GROUP (ORDER BY value)::float AS median,
+               percentile_cont(0.75) WITHIN GROUP (ORDER BY value)::float AS p75,
+               count(*) FILTER (WHERE value < 2)::int AS b1,
+               count(*) FILTER (WHERE value >= 2 AND value < 4)::int AS b2,
+               count(*) FILTER (WHERE value >= 4 AND value < 8)::int AS b3,
+               count(*) FILTER (WHERE value >= 8)::int AS b4
+        FROM (SELECT DISTINCT ON (session_id, name) name, value FROM events_asli
+              WHERE type = 'perf' AND value IS NOT NULL ORDER BY session_id, name, created_at) x
+        GROUP BY name`,
     ]);
   stat.terkirim_ig = sent.filter((g) => g.lewat_meta).length;
   stat.terkirim_wa = sent.filter((g) => g.lewat_wa).length;
@@ -424,6 +436,7 @@ async function TabRangkuman({ sql, params }) {
             {funnel.fab} kunjungan.
           </p>
         </section>
+        <SpeedCard speed={speed} />
         <section className={s.rankCard}>
           <h3 className={s.h3}>Sampai mana tamu menggulir</h3>
           <p className={s.note}>
@@ -1377,6 +1390,46 @@ function Stat({ label, value, href, active }) {
     >
       {body}
     </Link>
+  );
+}
+
+// Waktu sampai foto sampul tampil di HP tamu, dan jenis jaringannya.
+function SpeedCard({ speed }) {
+  const cover = speed.find((r) => r.name === "sampul");
+  const page = speed.find((r) => r.name === "halaman");
+  const nets = speed
+    .filter((r) => r.name.startsWith("jaringan:"))
+    .sort((a, b) => b.n - a.n)
+    .map((r) => [r.name.replace("jaringan:", "").toUpperCase(), r.n]);
+  const dtk = (v) => `${(Number(v) || 0).toFixed(1).replace(".", ",")} dtk`;
+  return (
+    <section className={s.rankCard}>
+      <h3 className={s.h3}>Kecepatan buka undangan</h3>
+      {cover ? (
+        <>
+          <p className={s.note}>
+            Foto sampul tampil rata-rata (median) {dtk(cover.median)}; 3 dari 4 tamu ≤ {dtk(cover.p75)}.
+            {page && <> Halaman selesai dimuat: median {dtk(page.median)}.</>} ({cover.n} kunjungan)
+          </p>
+          <BarList
+            rows={[
+              ["< 2 detik", cover.b1],
+              ["2–4 detik", cover.b2],
+              ["4–8 detik", cover.b3],
+              ["≥ 8 detik", cover.b4],
+            ]}
+            total={cover.n}
+            percent
+            empty="Belum ada data."
+          />
+          {nets.length > 0 && (
+            <p className={s.note}>Jaringan (Android/Chrome saja): {nets.map(([k, n]) => `${k} ${n}`).join(" · ")}</p>
+          )}
+        </>
+      ) : (
+        <p className={s.muted}>Belum ada data. Mulai tercatat dari kunjungan berikutnya.</p>
+      )}
+    </section>
   );
 }
 

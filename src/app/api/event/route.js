@@ -2,7 +2,7 @@
 import { neon } from "@neondatabase/serverless";
 import { clean, clientIp, isBot, param } from "../../../lib/track-server";
 
-const TYPES = new Set(["section", "duration", "music", "video", "galeri"]);
+const TYPES = new Set(["section", "duration", "music", "video", "galeri", "perf"]);
 const RATE_LIMIT = 300;
 const RATE_WINDOW_MINUTES = 10;
 

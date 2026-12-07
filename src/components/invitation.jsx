@@ -1,3 +1,4 @@
+import wedding from "../config/wedding.json";
 import {
   InvitationBackground,
   SectionHome,
@@ -144,7 +145,8 @@ export default function Invitation() {
         </defs>
       </svg>
       <aside className="desktop-hero" aria-hidden="true">
-        <img data-photo="desktopPhoto" alt="" />
+        {/* Hanya tampil di desktop; lazy = tidak diunduh di HP (tersembunyi). */}
+        <img data-photo="desktopPhoto" alt="" loading="lazy" />
         <div className="desktop-hero-copy">
           <p className="desktop-hero-label">{"The Wedding Of"}</p>
           <p className="desktop-hero-names" data-bind="couple">
@@ -161,8 +163,12 @@ export default function Invitation() {
         <div className="cover-content">
           <div className="cover-top">
             <div className="cover-photo">
+              {/* src langsung di HTML + prioritas tinggi: foto sampul mulai diunduh sebelum
+                  skrip selesai dimuat (sebelumnya menunggu skrip, ±10 dtk di sinyal lemah). */}
               <img
                 data-photo="coverPhoto"
+                src={wedding.coverPhoto}
+                fetchPriority="high"
                 alt="Foto Pipit dan Alwi pada sampul"
               />
             </div>
@@ -344,7 +350,7 @@ export default function Invitation() {
         >
           {"×"}
         </button>
-        <img id="lightbox-image" alt="" />
+        <img id="lightbox-image" alt="" loading="lazy" />
         <button
           className="lightbox-nav prev"
           id="lightbox-prev"

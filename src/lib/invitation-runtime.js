@@ -257,6 +257,8 @@ export function initializeInvitation() {
       portrait.replaceChildren();
       if (c[role + "Photo"]) {
         const im = document.createElement("img");
+        // lazy harus dipasang sebelum src; foto mempelai baru diunduh saat mendekati layar.
+        im.loading = "lazy";
         im.src = c[role + "Photo"];
         im.alt = `Foto ${c[role]}`;
         portrait.append(im);
@@ -1687,6 +1689,23 @@ export function initializeInvitation() {
       sent.add(key);
       post("/api/event", { type, name, value });
     };
+
+    // Kecepatan buka di HP tamu: detik sampai foto sampul tampil & halaman selesai dimuat,
+    // plus jenis jaringan (hanya browser berbasis Chromium yang memberi tahu).
+    const perf = (name, sec) => event("perf", name, Math.round(sec * 100) / 100);
+    const coverImg = $("#cover img[data-photo]");
+    if (coverImg) {
+      if (coverImg.complete && coverImg.naturalWidth) {
+        const entry = performance.getEntriesByName(coverImg.currentSrc || coverImg.src)[0];
+        perf("sampul", (entry ? entry.responseEnd : performance.now()) / 1000);
+      } else listen(coverImg, "load", () => perf("sampul", performance.now() / 1000), { once: true });
+    }
+    const pageLoaded = () =>
+      perf("halaman", (performance.getEntriesByType("navigation")[0]?.loadEventStart || performance.now()) / 1000);
+    if (document.readyState === "complete") pageLoaded();
+    else listen(window, "load", pageLoaded, { once: true });
+    const net = navigator.connection?.effectiveType;
+    if (net) event("perf", `jaringan:${net}`, navigator.connection.downlink ?? null);
 
     // Section dianggap dilihat bila >= 35% bagiannya tampil (setelah sampul dibuka).
     const seen = new IntersectionObserver(
