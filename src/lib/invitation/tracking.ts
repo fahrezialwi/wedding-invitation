@@ -1,5 +1,10 @@
 // Pelacakan kunjungan, klik, dan aktivitas tamu (dikirim ke /api/visit, /api/click, /api/event).
-export function setupTracking({ urlParams, $, $$, listen }) {
+type TrackWindow = Window & { __tracking?: Record<string, string> };
+type Connection = { effectiveType?: string; downlink?: number };
+type UAData = { getHighEntropyValues?: (h: string[]) => Promise<{ model?: string; platformVersion?: string }> };
+
+export function setupTracking(urlParams: URLSearchParams) {
+  const w = window as TrackWindow;
   // ===== Pelacakan: kunjungan (kapan, IP, lokasi) dan setiap klik tombol/tautan =====
   // Dilewati saat mode pratinjau/edit dan saat dibuka lokal (kecuali ?track=1 untuk tes).
   // Skrip bisa terpanggil dua kali dalam satu pemuatan; semuanya dipasang sekali saja.
@@ -7,7 +12,7 @@ export function setupTracking({ urlParams, $, $$, listen }) {
     !urlParams.has("preview") &&
     !urlParams.has("edit") &&
     (!["localhost", "127.0.0.1"].includes(location.hostname) || urlParams.has("track"));
-  if (trackable && !window.__tracking) {
+  if (trackable && !w.__tracking) {
     // Penerima dari link (?kepada= / ?to=) = jembatan antar tabel visits, clicks, dan rsvp.
     // session_id menghubungkan klik dengan kunjungan (pemuatan halaman) yang sama.
     const base = {
@@ -16,8 +21,8 @@ export function setupTracking({ urlParams, $, $$, listen }) {
       sessionId:
         crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2),
     };
-    window.__tracking = base;
-    const post = (url, data) => {
+    w.__tracking = base;
+    const post = (url: string, data: Record<string, unknown>) => {
       const body = JSON.stringify({ ...base, ...data });
       // sendBeacon tetap terkirim walau halaman langsung pindah (mis. tautan Maps/Instagram).
       if (!navigator.sendBeacon?.(url, new Blob([body], { type: "application/json" })))
@@ -31,9 +36,9 @@ export function setupTracking({ urlParams, $, $$, listen }) {
     // Ukuran layar + model & versi OS (Client Hints, hanya browser berbasis Chromium) untuk
     // rincian perangkat di admin. Ditunggu sebentar saja agar kunjungan tetap cepat tercatat.
     const hints = Promise.race([
-      navigator.userAgentData?.getHighEntropyValues?.(["model", "platformVersion"]).catch(() => null) ||
+      (navigator as Navigator & { userAgentData?: UAData }).userAgentData?.getHighEntropyValues?.(["model", "platformVersion"]).catch(() => null) ||
         Promise.resolve(null),
-      new Promise((r) => setTimeout(() => r(null), 600)),
+      new Promise<null>((r) => setTimeout(() => r(null), 600)),
     ]);
     hints.then((h) =>
       post("/api/visit", {
@@ -48,15 +53,15 @@ export function setupTracking({ urlParams, $, $$, listen }) {
     document.addEventListener(
       "click",
       (e) => {
-        const el = e.target.closest?.(clickable);
+        const el = (e.target as Element | null)?.closest?.<HTMLElement>(clickable);
         if (!el) return;
-        const text = (el.getAttribute("aria-label") || el.textContent || el.querySelector("img")?.alt || el.value || "")
+        const text = (el.getAttribute("aria-label") || el.textContent || el.querySelector("img")?.alt || (el as HTMLInputElement).value || "")
           .replace(/\s+/g, " ")
           .trim();
         post("/api/click", {
           elementId: el.id || "",
           label: (el.dataset.track || text).slice(0, 120),
-          href: el.tagName === "A" ? el.href : "",
+          href: el instanceof HTMLAnchorElement ? el.href : "",
           section: el.closest("section[id], [role=dialog][id], dialog[id], aside, #cover")?.id || "",
         });
       },
@@ -64,8 +69,8 @@ export function setupTracking({ urlParams, $, $$, listen }) {
     );
 
     // Event umum: section yang dilihat, lama membaca, musik, dan progres video.
-    const sent = new Set();
-    const event = (type, name, value = null, once = true) => {
+    const sent = new Set<string>();
+    const event = (type: string, name: string, value: number | null = null, once = true) => {
       const key = `${type}:${name}`;
       if (once && sent.has(key)) return;
       sent.add(key);
@@ -74,39 +79,46 @@ export function setupTracking({ urlParams, $, $$, listen }) {
 
     // Kecepatan buka di HP tamu: detik sampai foto sampul tampil & halaman selesai dimuat,
     // plus jenis jaringan (hanya browser berbasis Chromium yang memberi tahu).
-    const perf = (name, sec) => event("perf", name, Math.round(sec * 100) / 100);
-    const coverImg = $("#cover img[data-photo]");
+    const perf = (name: string, sec: number) => event("perf", name, Math.round(sec * 100) / 100);
+    const coverImg = document.querySelector<HTMLImageElement>("#cover img[data-photo]");
     if (coverImg) {
       if (coverImg.complete && coverImg.naturalWidth) {
-        const entry = performance.getEntriesByName(coverImg.currentSrc || coverImg.src)[0];
+        const entry = performance.getEntriesByName(coverImg.currentSrc || coverImg.src)[0] as
+          | PerformanceResourceTiming
+          | undefined;
         perf("sampul", (entry ? entry.responseEnd : performance.now()) / 1000);
-      } else listen(coverImg, "load", () => perf("sampul", performance.now() / 1000), { once: true });
+      } else coverImg.addEventListener("load", () => perf("sampul", performance.now() / 1000), { once: true });
     }
     const pageLoaded = () =>
-      perf("halaman", (performance.getEntriesByType("navigation")[0]?.loadEventStart || performance.now()) / 1000);
+      perf(
+        "halaman",
+        ((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.loadEventStart ||
+          performance.now()) / 1000,
+      );
     if (document.readyState === "complete") pageLoaded();
-    else listen(window, "load", pageLoaded, { once: true });
-    const net = navigator.connection?.effectiveType;
-    if (net) event("perf", `jaringan:${net}`, navigator.connection.downlink ?? null);
+    else window.addEventListener("load", pageLoaded, { once: true });
+    const connection = (navigator as Navigator & { connection?: Connection }).connection;
+    const net = connection?.effectiveType;
+    if (net) event("perf", `jaringan:${net}`, connection?.downlink ?? null);
 
     // Section dianggap dilihat bila >= 35% bagiannya tampil (setelah sampul dibuka).
     const seen = new IntersectionObserver(
       (items) =>
         items.forEach((it) => {
           if (it.isIntersecting && !document.querySelector("#cover:not([hidden]):not(.opened)"))
-            event("section", it.target.id);
+            event("section", (it.target as HTMLElement).id);
         }),
       { threshold: [0.35] },
     );
     const observeSections = () =>
-      $$("section.section[id]").forEach((el) => {
+      document.querySelectorAll<HTMLElement>("section.section[id]").forEach((el) => {
         if (el.hidden) return;
         // Amati ulang: section yang sudah tampil di balik sampul (mis. Pembuka) ikut tercatat.
         seen.unobserve(el);
         seen.observe(el);
       });
     observeSections();
-    $("#open-invitation")?.addEventListener("click", () => setTimeout(observeSections, 1600));
+    document.querySelector("#open-invitation")?.addEventListener("click", () => setTimeout(observeSections, 1600));
 
     // Lama membaca: hanya menghitung waktu saat tab aktif; dikirim tiap kali tab disembunyikan/ditutup.
     let activeMs = 0,
@@ -132,7 +144,7 @@ export function setupTracking({ urlParams, $, $$, listen }) {
     // Musik: dicatat saat statusnya berubah menjadi diputar atau dijeda.
     let lastMusic = "";
     new MutationObserver(() => {
-      const st = document.body.dataset.musicState;
+      const st = document.body.dataset.musicState || "";
       if ((st === "playing" || st === "paused") && st !== lastMusic) {
         lastMusic = st;
         event("music", st === "playing" ? "diputar" : "dijeda", null, false);
@@ -141,14 +153,15 @@ export function setupTracking({ urlParams, $, $$, listen }) {
 
     // Galeri: foto/video mana saja yang dibuka di popup.
     window.addEventListener("wedding:gallery", (e) => {
-      const name = e.detail?.name;
+      const name = (e as CustomEvent<{ name?: string }>).detail?.name;
       if (name) event("galeri", name);
     });
 
     // Video: mulai diputar dan tonggak 25/50/75/100% per pemutar.
-    const durations = {};
+    const durations: Record<string, number> = {};
     window.addEventListener("wedding:video", (e) => {
-      const { frame, state, currentTime, duration } = e.detail || {};
+      const { frame, state, currentTime, duration } =
+        (e as CustomEvent<{ frame?: string; state?: number; currentTime?: number; duration?: number }>).detail || {};
       if (!frame) return;
       const name = frame === "live-frame" ? "live" : "prewedding";
       if (duration) durations[frame] = duration;

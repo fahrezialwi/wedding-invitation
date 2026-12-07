@@ -1,0 +1,182 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { InvitationProvider, PREVIEW_MODES, type PreviewMode } from "@/components/invitation/context";
+import { Cover, DesktopHero } from "@/components/invitation/cover";
+import { Couple } from "@/components/invitation/couple";
+import { BehindStory, SaveTheDate, WeddingEvent } from "@/components/invitation/event";
+import { Gallery, Live, useGalleryViewer } from "@/components/invitation/gallery";
+import { Closing, Gift } from "@/components/invitation/gift";
+import { Hero, PhotoWall } from "@/components/invitation/hero";
+import { Icon, IconSprite } from "@/components/invitation/icons";
+import { Rsvp } from "@/components/invitation/rsvp";
+import { SoundtrackControls, useSoundtrack } from "@/components/invitation/soundtrack";
+import { config, couple, DEFAULT_GUEST, fullDate, guestFromUrl } from "@/lib/invitation/config";
+import { setupTracking } from "@/lib/invitation/tracking";
+import { isRsvpOpen } from "@/lib/rsvp-deadline";
+
+// Lama animasi sampul terbuka sebelum sampul dilepas dari halaman.
+const COVER_EXIT_MS = 1600;
+
+function useToast() {
+  const [toast, setToast] = useState({ text: "", show: false });
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const show = useCallback((text: string) => {
+    setToast({ text, show: true });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast((t) => ({ ...t, show: false })), 4000);
+  }, []);
+  return [toast, show] as const;
+}
+
+// Saat video YouTube di Galeri/Live diputar, musik latar dijeda; progres video dilaporkan
+// ke pelacak (25/50/75/100%).
+function useEmbedWatcher(pauseMusic: () => void) {
+  const frames = useRef(new Set<HTMLIFrameElement>());
+  const pause = useRef(pauseMusic);
+  useEffect(() => {
+    pause.current = pauseMusic;
+  });
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+      const frame = [...frames.current].find((f) => f.contentWindow === e.source);
+      if (!frame) return;
+      let d;
+      try {
+        d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+      } catch {
+        return;
+      }
+      const state = d?.event === "onStateChange" ? d.info : d?.event === "infoDelivery" ? d.info?.playerState : undefined;
+      if (state === 1) pause.current();
+      if (d?.event === "infoDelivery" || d?.event === "onStateChange")
+        window.dispatchEvent(
+          new CustomEvent("wedding:video", {
+            detail: { frame: frame.id, state, currentTime: d.info?.currentTime, duration: d.info?.duration },
+          }),
+        );
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+  return useCallback((frame: HTMLIFrameElement | null) => {
+    if (!frame) return;
+    frames.current.add(frame);
+    return () => {
+      frames.current.delete(frame);
+    };
+  }, []);
+}
+
+export default function Invitation() {
+  const [guest, setGuest] = useState(DEFAULT_GUEST);
+  const [preview, setPreview] = useState<PreviewMode>(null);
+  const [thanks, setThanks] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const [coverGone, setCoverGone] = useState(false);
+  const [toast, showToast] = useToast();
+  const active = opened || (!!preview && preview !== "cover");
+  const soundtrack = useSoundtrack(config.youtubeUrl, config.music || "", opened, !preview);
+  const viewer = useGalleryViewer(config, soundtrack);
+  const embedRef = useEmbedWatcher(soundtrack.pause);
+
+  // Semua yang bergantung pada link & jam browser dibaca setelah halaman aktif.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const root = document.documentElement;
+    root.classList.add("js");
+    if (!("IntersectionObserver" in window)) root.classList.add("no-motion");
+    setGuest(guestFromUrl(params));
+    // Setelah batas RSVP lewat (23.59 WIB), sampul berganti ucapan terima kasih.
+    setThanks(!isRsvpOpen(config.rsvpDeadline) || params.get("sampul") === "terimakasih");
+    const mode = params.get("preview") as PreviewMode;
+    if (mode && PREVIEW_MODES.includes(mode)) {
+      setPreview(mode);
+      root.classList.add("preview-mode", "no-motion");
+      if (mode !== "cover") {
+        setCoverGone(true);
+        document.body.classList.remove("locked");
+        requestAnimationFrame(() => document.getElementById(mode)?.scrollIntoView({ behavior: "instant", block: "start" }));
+      }
+    }
+    document.title = `${couple(config)} · ${config.designVariant} — ${fullDate(config)}`;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", `Undangan pernikahan ${couple(config)}, ${fullDate(config)}.`);
+    setupTracking(params);
+    return () => root.classList.remove("js", "preview-mode", "no-motion");
+  }, []);
+
+  useEffect(() => {
+    if (!opened) return;
+    const timer = setTimeout(() => setCoverGone(true), COVER_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [opened]);
+
+  const open = () => {
+    setOpened(true);
+    document.body.classList.remove("locked");
+    window.scrollTo(0, 0);
+    if (!preview) soundtrack.start();
+  };
+
+  // Tombol melayang "Konfirmasi Kehadiran": tampil setelah sampul dibuka (bukan di pratinjau).
+  const fab = opened && !preview;
+
+  return (
+    <InvitationProvider
+      value={{
+        config,
+        guest,
+        preview,
+        opened,
+        active,
+        toast: showToast,
+        soundtrack,
+        openPhoto: viewer.openPhoto,
+        openVideo: viewer.openVideo,
+        embedRef,
+      }}
+    >
+      <noscript>{"Aktifkan JavaScript untuk membuka undangan."}</noscript>
+      <IconSprite />
+      <DesktopHero />
+      <Cover thanks={thanks} hidden={coverGone} onOpen={open} />
+      <main className="page" id="invitation" inert={!active}>
+        <PhotoWall />
+        <Hero coverGone={coverGone} />
+        <Couple />
+        <WeddingEvent />
+        <SaveTheDate />
+        <Gallery />
+        <Live />
+        <BehindStory />
+        <Gift />
+        <Rsvp />
+        <Closing />
+      </main>
+      <SoundtrackControls soundtrack={soundtrack} opened={opened} initialMp3={config.music || ""}>
+        <a
+          className={fab ? "rsvp-fab shown" : "rsvp-fab"}
+          id="rsvp-fab"
+          href="#rsvp"
+          aria-label="Konfirmasi Kehadiran"
+          title="Konfirmasi Kehadiran"
+          data-track="Konfirmasi Kehadiran (tombol melayang)"
+          aria-hidden={!fab}
+          tabIndex={fab ? 0 : -1}
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById("rsvp")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        >
+          <Icon name="mail" hidden />
+        </a>
+      </SoundtrackControls>
+      <div className={toast.show ? "toast show" : "toast"} id="toast" role="status" aria-live="polite">
+        {toast.text}
+      </div>
+      {viewer.dialogs}
+    </InvitationProvider>
+  );
+}

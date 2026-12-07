@@ -1,0 +1,86 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useInvitation } from "@/components/invitation/context";
+import { Icon } from "@/components/invitation/icons";
+import { Photo } from "@/components/invitation/photo";
+import { couple } from "@/lib/invitation/config";
+
+export function PhotoWall() {
+  return (
+    <div className="photo-wall" aria-hidden="true">
+      {/* Tertutup sampul saat halaman dibuka: prioritas rendah agar tidak berebut sinyal dengan foto sampul. */}
+      <img className="heritage-landscape" src="/assets/4a327d2abb6e2d86.webp" alt="" loading="lazy" fetchPriority="low" />
+    </div>
+  );
+}
+
+// Pembuka: video ±20 detik diputar saat undangan dibuka; judul & foto masuk setelahnya.
+export function Hero({ coverGone }: { coverGone: boolean }) {
+  const { config, opened, preview } = useInvitation();
+  const video = useRef<HTMLVideoElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [complete, setComplete] = useState(false);
+  const [videoHidden, setVideoHidden] = useState(false);
+  const finish = () => {
+    setComplete(true);
+    setVideoHidden(true);
+  };
+
+  useEffect(() => {
+    if (preview && preview !== "cover") {
+      video.current?.pause();
+      finish();
+    }
+  }, [preview]);
+
+  useEffect(() => {
+    const v = video.current;
+    if (!opened || !v) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+    v.currentTime = 0;
+    v.play().catch(finish);
+    const timer = setTimeout(() => setComplete(true), 10300);
+    return () => {
+      clearTimeout(timer);
+      v.pause();
+    };
+  }, [opened]);
+
+  // Setelah sampul hilang, fokus pindah ke judul pembuka (pembaca layar mulai dari sini).
+  useEffect(() => {
+    if (opened && coverGone) heading.current?.focus({ preventScroll: true });
+  }, [opened, coverGone]);
+
+  return (
+    <section className={complete ? "section hero motion-complete" : "section hero"} id="home" aria-label="Pembuka">
+      <video
+        className="opening-video"
+        id="opening-video"
+        ref={video}
+        muted
+        playsInline
+        preload="none"
+        poster="/assets/8465d0462a709e4f.webp"
+        hidden={videoHidden}
+        onEnded={finish}
+        onError={finish}
+      >
+        <source src="/assets/opening-olive-clean.mp4" type="video/mp4" />
+      </video>
+      <div className="hero-copy">
+        <div className="eyebrow hero-eyebrow">{"THE WEDDING OF"}</div>
+        <div className="hero-photo">
+          <Photo data-photo="heroPhoto" className="sample-photo" src={config.heroPhoto} alt="Foto Pipit dan Alwi" fetchPriority="low" />
+        </div>
+        <h2 ref={heading} tabIndex={-1}>
+          {couple(config)}
+        </h2>
+        <a className="scroll-hint" href="#mempelai">
+          {"Gulir ke bawah"}
+          <Icon name="arrow" />
+        </a>
+      </div>
+    </section>
+  );
+}
