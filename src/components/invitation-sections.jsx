@@ -446,7 +446,7 @@ export function SectionRsvp() {
           <input id="rsvp-website" name="website" tabIndex={-1} autoComplete="off" />
         </div>
         <div className="field">
-          <label htmlFor="guest-name">{"Nama lengkap"}</label>
+          <label htmlFor="guest-name">{"Nama lengkap *"}</label>
           <div className="clear-wrap">
             <input
               id="guest-name"
@@ -481,7 +481,7 @@ export function SectionRsvp() {
           </div>
         </div>
         <div className="field">
-          <label htmlFor="wish-message">{"Doa & ucapan"}</label>
+          <label htmlFor="wish-message">{"Doa & ucapan *"}</label>
           <div className="clear-wrap">
             <textarea
               id="wish-message"
