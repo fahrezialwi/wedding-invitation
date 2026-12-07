@@ -776,38 +776,29 @@ export function initializeInvitation() {
   );
   // Ubah jawaban: setelah mengirim, browser menyimpan kunci rahasia dari server. Selama kunci
   // itu ada, kiriman berikutnya dari browser ini mengubah jawaban lama (bukan menambah baru).
-  // Disimpan per nama link (?to= / ?kepada=), agar satu HP yang membuka dua undangan berbeda
-  // (mis. suami & istri) punya konfirmasinya masing-masing. Link umum memakai simpanan bersama.
-  const legacyRsvpKey = "rsvp-mine";
-  const rsvpLink = (urlParams.get("kepada") || urlParams.get("to") || "").trim().toLowerCase();
-  const rsvpKey = rsvpLink ? `${legacyRsvpKey}:${rsvpLink}` : legacyRsvpKey;
-  const readRsvp = (key) => {
+  const rsvpKey = "rsvp-mine";
+  // Sempat disimpan per nama link ("rsvp-mine:<nama>"); pindahkan kembali ke simpanan per device.
+  try {
+    if (!localStorage.getItem(rsvpKey)) {
+      const old = Object.keys(localStorage).find((k) => k.startsWith(`${rsvpKey}:`));
+      if (old) localStorage.setItem(rsvpKey, localStorage.getItem(old));
+    }
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(`${rsvpKey}:`))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {}
+  function savedRsvp() {
     try {
-      const s = JSON.parse(localStorage.getItem(key) || "null");
+      const s = JSON.parse(localStorage.getItem(rsvpKey) || "null");
       return s && s.id && s.token ? s : null;
     } catch {
       return null;
     }
-  };
-  // Simpanan lama (sebelum per link) tidak mencatat link-nya. Dipakai untuk link bernama hanya
-  // bila nama yang diisi cocok dengan nama link (kata pertama sama), lalu dipindah ke kunci link itu.
-  function legacyForLink() {
-    const s = readRsvp(legacyRsvpKey);
-    if (!s || s.link !== undefined) return null;
-    const first = (v) => String(v || "").trim().toLowerCase().split(/\s+/)[0];
-    return first(s.name) && first(s.name) === first(rsvpLink) ? s : null;
-  }
-  function savedRsvp() {
-    const own = readRsvp(rsvpKey);
-    if (own || !rsvpLink) return own;
-    const legacy = legacyForLink();
-    if (legacy) rememberRsvp(legacy);
-    return legacy;
   }
   function rememberRsvp(r) {
     try {
       const { id, token, name, attendance, pax, message } = r;
-      localStorage.setItem(rsvpKey, JSON.stringify({ id, token, name, attendance, pax, message, link: rsvpLink }));
+      localStorage.setItem(rsvpKey, JSON.stringify({ id, token, name, attendance, pax, message }));
     } catch {}
   }
   function showEditRsvp() {
