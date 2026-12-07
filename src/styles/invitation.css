@@ -191,27 +191,6 @@ p {
     transform: translateY(6px);
   }
 }
-.countdown {
-  display: flex;
-}
-.time-unit {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-.time-unit b {
-  display: block;
-  font-variant-numeric: tabular-nums;
-}
-.event:after {
-  border-color: #b7a66455;
-}
-.event h2 {
-  font-size: 54px;
-}
-.event .event-card {
-  position: relative;
-  outline-offset: 7px;
-}
 .gallery {
   padding-left: 26px;
   padding-right: 26px;
@@ -512,28 +491,12 @@ dialog::backdrop {
   .section:after {
     inset: 12px;
   }
-  .save-date .arch {
-    padding: 65px 12px 35px;
-  }
-  .countdown {
-    gap: 6px;
-  }
-  .time-unit {
-    width: 58px;
-  }
-  .time-unit b {
-    font-size: 32px;
-  }
   .gallery {
     padding-left: 24px;
     padding-right: 24px;
   }
   .gallery-tile {
     min-height: 195px;
-  }
-  .event .event-card {
-    padding-left: 17px;
-    padding-right: 17px;
   }
   .closing {
     padding-top: 170px;
@@ -672,34 +635,6 @@ p {
 .section .lead {
   max-width: none;
 }
-.save-date {
-  background: var(--cover) center bottom/cover;
-}
-.verse-text {
-  margin: 0 auto 10px;
-}
-.verse-source {
-  margin: 0 0 28px;
-}
-.time-unit {
-  position: relative;
-}
-.time-unit:not(:last-child):after {
-  right: -4px;
-  top: 3px;
-  font-size: 20px;
-}
-.time-unit span {
-  text-transform: none;
-}
-.save-date .btn {
-  font-size: 10px;
-  letter-spacing: 1px;
-  padding: 8px 16px;
-}
-.event {
-  background: transparent;
-}
 .split-heading {
   text-transform: none;
 }
@@ -714,17 +649,6 @@ p {
   text-align: right;
   margin-top: -20px;
   padding-left: 50px;
-}
-.event .event-card {
-  background: var(--cover) center/cover;
-  border: 3px solid var(--forest);
-  box-shadow: 5px 5px 5px #0002;
-}
-.event-card h3 {
-  margin-bottom: 20px;
-}
-.event-day {
-  margin-bottom: 0;
 }
 .live h2 {
   margin: 0 0 20px;
@@ -977,74 +901,12 @@ body {
   width: 13px;
   height: 13px;
 }
-.event .event-card, .gift-shell {
+.gift-shell {
   background: var(--modern-card);
   border: 1px solid var(--modern-border);
   border-radius: var(--modern-radius);
   box-shadow: var(--modern-shadow);
   backdrop-filter: blur(12px);
-}
-.save-date {
-  padding: 60px 35px 290px;
-  background-position: center bottom;
-  min-height: 710px;
-}
-.save-date .arch {
-  padding: 28px 20px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 14px 35px #304c350d;
-}
-.save-date .script {
-  font-family: var(--modern-heading);
-  text-transform: none;
-  letter-spacing: -1px;
-  line-height: 1.2;
-  margin: 0 0 22px;
-}
-.verse-text {
-  font-family: var(--modern-body);
-  font-size: 10px;
-  line-height: 1.9;
-  color: #67785f;
-}
-.verse-source {
-  font-family: var(--modern-body);
-  font-size: 9px;
-  letter-spacing: 0.5px;
-  margin-top: 13px;
-}
-.countdown {
-  margin: 23px 0;
-}
-.time-unit {
-  font-family: var(--modern-body);
-  width: 54px;
-  padding: 11px 3px 8px;
-}
-.time-unit:not(:last-child):after {
-  position: absolute;
-  content: ":";
-  display: none;
-}
-.time-unit b {
-  font-family: var(--modern-heading);
-  line-height: 1.15;
-  letter-spacing: -1px;
-}
-.time-unit span {
-  font-family: var(--modern-body);
-  font-size: 8px;
-  letter-spacing: 0;
-  line-height: 1.5;
-}
-.event {
-  padding: 42px 22px 30px;
-  color: #304c35;
-}
-.event .event-heading {
-  padding: 24px 19px;
-  margin: 0 0 18px;
-  backdrop-filter: blur(10px);
 }
 .split-heading {
   font-family: var(--modern-heading) !important;
@@ -1063,61 +925,6 @@ body {
 }
 .split-heading em:before {
   content: " ";
-}
-.event .lead {
-  font-size: 10px;
-  line-height: 1.85;
-  margin: 0;
-}
-.event .event-card {
-  margin: 18px auto 22px;
-  max-width: 365px;
-  color: #304c35;
-}
-.event .event-card+ .event-card {
-  margin-top: 20px;
-}
-.event-card h3 {
-  font-family: var(--modern-heading);
-  letter-spacing: -1px;
-  line-height: 1.2;
-  margin: 0 0 18px;
-}
-.event-day {
-  font-family: var(--modern-body);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.7;
-  letter-spacing: 0.3px;
-  text-transform: none;
-}
-.event-time {
-  font-family: var(--modern-body);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.1px;
-  display: inline-block;
-  margin: 10px 0 23px;
-  padding: 7px 13px;
-}
-.event-venue {
-  font-family: var(--modern-body);
-  font-weight: 600;
-  margin-bottom: 7px;
-}
-.event-address {
-  font-family: var(--modern-body);
-  color: #708168;
-  margin-bottom: 22px;
-}
-.event-card> .icon {
-  width: 18px !important;
-  height: 18px !important;
-  opacity: 0.65;
-  margin-bottom: 12px !important;
-}
-.event-card .btn {
-  font-size: 10px;
 }
 .live {
   padding: 45px 30px 260px;
@@ -1400,18 +1207,6 @@ body {
   display: none !important;
 }
 @media (max-width: 450px) {
-  .save-date {
-    padding-left: 27px;
-    padding-right: 27px;
-    padding-bottom: 270px;
-    min-height: 710px;
-  }
-  .save-date .arch {
-    padding: 27px 17px;
-  }
-  .event .event-card {
-    padding: 30px 23px;
-  }
   .gallery-tile, .gallery-tile:nth-child(even), .gallery-tile:nth-child(3), .gallery-tile:nth-child(4) {
     height: 120px;
     min-height: 120px;
@@ -1434,63 +1229,9 @@ body {
   background: #f3f1e6;
   color: #4a533c;
 }
-.save-date .arch {
-  border-radius: 6px 35px 6px 35px;
-  border: 1px solid #c7b88b77;
-  background: #fffdf3ce;
-}
-.save-date .script {
-  font-size: 37px;
-  text-align: center;
-}
-.verse-text {
-  text-align: center;
-}
-.verse-source {
-  text-align: center;
-}
-.countdown {
-  justify-content: center;
-  gap: 8px;
-}
-.time-unit {
-  border-radius: 7px;
-  background: #eeeede;
-  border: 1px solid #d9d6b866;
-}
-.time-unit b {
-  font-size: 31px;
-  font-weight: 400;
-}
-.event .event-heading {
-  border-radius: 5px 30px 5px 30px;
-  text-align: center;
-  background: #fffdf0d9;
-  border-color: #d4c9a64d;
-}
 .split-heading {
   font-size: 41px !important;
   font-weight: 400 !important;
-}
-.event .event-card {
-  outline: none;
-  border-radius: 6px 35px 6px 35px;
-  text-align: center;
-  border-left: 3px solid #ac9b63;
-  padding: 30px 27px;
-}
-.event-card h3 {
-  font-size: 36px !important;
-  font-weight: 400;
-}
-.event-card> .icon {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-.event-time {
-  border-radius: 7px;
-  background: #eeefdf;
-  color: #747e5f;
 }
 .btn, .btn.btn-outline {
   border-radius: 10px;
@@ -1567,9 +1308,6 @@ body {
   border-radius: 12px;
 }
 @media (max-width: 450px) {
-  .event .event-card h3 {
-    font-size: 35px;
-  }
   .closing .closing-names {
     font-size: 38px;
   }
@@ -1577,24 +1315,12 @@ body {
 .split-heading em, .gallery h2 em {
   margin-left: 0.17em;
 }
-.live p, .verse-text, .gift .lead, .closing p {
+.live p, .gift .lead, .closing p {
   font-size: 12px;
   line-height: 1.8;
 }
-.event .lead, .rsvp .lead {
+.rsvp .lead {
   font-size: 11px;
-  line-height: 1.8;
-}
-.event-day, .event-time {
-  font-size: 12px;
-  line-height: 1.6;
-}
-.event-venue {
-  font-size: 14px;
-  line-height: 1.5;
-}
-.event-address {
-  font-size: 12px;
   line-height: 1.8;
 }
 .gift-address p {
@@ -1616,12 +1342,6 @@ body {
 .rsvp .empty-wishes {
   font-size: 11px;
   line-height: 1.8;
-}
-@media (max-width: 450px) {
-  .event .event-card {
-    padding-left: 23px;
-    padding-right: 23px;
-  }
 }
 .music-help {
   position: fixed;
@@ -1675,15 +1395,15 @@ body {
   --card-gutter: 23px;
   --card-padding: 23px;
 }
-.save-date, .event, .live, .gallery, .gift, .rsvp, .closing {
+.live, .gallery, .gift, .rsvp, .closing {
   padding-inline: var(--card-gutter);
 }
-.event .event-card, .gift-shell {
+.gift-shell {
   width: 100%;
   max-width: none;
   margin-inline: 0;
 }
-.save-date .arch, .event .event-heading, .event .event-card, .live> div, .gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .wishes, .closing> div {
+.live> div, .gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .wishes, .closing> div {
   padding-inline: var(--card-padding);
 }
 .bank-list .bank-item+ .bank-item {
@@ -1754,45 +1474,10 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.event-location {
-  margin-bottom: 22px;
-  text-align: center;
-}
-
-.event-location .event-venue {
-  margin: 0 0 8px;
-}
-
-.event-location .event-address {
-  margin: 0;
-}
-
-.event-location-text .map-link {
-  margin-top: 22px;
-}
-
-.event-location-text .map-link svg {
-  width: 16px;
-  height: 16px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :is(.gallery-stage, .gallery-tile, .lightbox)::after {
     animation: none;
   }
-}
-
-.save-date .verse-source {
-  font-size: 12px;
-}
-
-.behind-story {
-  min-height: 0;
-  padding-bottom: 60px;
-}
-
-.behind-story .verse-text {
-  margin: 0 auto 14px;
 }
 
 .live .live-video {
@@ -1906,38 +1591,13 @@ body {
   --modern-card: rgb(255, 253, 244);
 }
 
-.save-date .arch, .event .event-heading, .event .event-card, .live> div, .gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .wishes, .closing> div {
+.live> div, .gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .wishes, .closing> div {
   background: var(--modern-card);
   backdrop-filter: none;
 }
 
 .live> div {
   border: 1px solid var(--modern-border);
-}
-
-.event .event-heading {
-  border: 1px solid var(--modern-border);
-}
-
-.event .event-time {
-  display: block;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  font-family: var(--modern-body);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.8;
-  letter-spacing: 0;
-  color: #708168;
-}
-
-.event .event-day {
-  font-family: var(--modern-body);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 0;
 }
 
 .gallery .gallery-video {
@@ -2195,24 +1855,6 @@ body {
   }
 }
 
-#acara {
-  background: var(--cover) center bottom/cover no-repeat;
-  padding-bottom: 290px;
-  min-height: 710px;
-}
-
-#tanggal {
-  background: transparent;
-  padding-bottom: 42px;
-  min-height: 0;
-}
-
-@media (max-width: 450px) {
-  #acara {
-    padding-bottom: 270px;
-  }
-}
-
 @media (min-width: 900px) {
   :root {
     --col-w: clamp(380px, calc(100vh * 9 / 19.5), 540px);
@@ -2255,7 +1897,7 @@ body {
   color: #4f6448;
 }
 
-#acara .event-heading, #tanggal .arch, #behind-story .arch, #live> div.reveal, .gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .rsvp-closed, .rsvp .wishes, #penutup> div.reveal {
+#live> div.reveal, .gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .rsvp-closed, .rsvp .wishes, #penutup> div.reveal {
   border-left: 3px solid #ac9b63;
 }
 

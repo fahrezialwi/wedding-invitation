@@ -16,3 +16,6 @@ export const button = (variant: "solid" | "outline" = "solid", className?: strin
 // Permukaan kartu krem dengan garis emas tebal di kiri (sapaan, mempelai, acara, dst.).
 export const cardSurface =
   "border border-solid border-(--modern-border) border-l-[3px] border-l-[#ac9b63] bg-(--modern-card) shadow-(--modern-shadow)";
+
+// Paragraf pengantar di bawah judul bagian.
+export const lead = "max-w-none font-body";
