@@ -504,9 +504,6 @@ export function SectionRsvp() {
       <div className="wishes reveal">
         <div className="wishes-head">
           <h3>{"Doa yang terangkai"}</h3>
-          <span className="micro muted" id="wishes-count">
-            {"0 ucapan"}
-          </span>
         </div>
         <div id="wishes-list"></div>
       </div>

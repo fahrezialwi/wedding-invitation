@@ -571,7 +571,6 @@ export function initializeInvitation() {
   const WISHES_PAGE = 20;
   let wishesCache = null,
     wishesError = false,
-    wishesTotal = 0,
     wishesHasMore = false,
     wishesLoading = false;
   // RSVP tanpa ucapan tetap ditampilkan (dengan keterangan hadir/berhalangan).
@@ -589,7 +588,6 @@ export function initializeInvitation() {
       const data = await fetchWishes();
       wishesCache = Array.isArray(data.wishes) ? data.wishes : [];
       wishesHasMore = !!data.hasMore;
-      wishesTotal = Number(data.total) || wishesCache.length;
       wishesError = false;
     } catch {
       wishesError = true;
@@ -606,7 +604,6 @@ export function initializeInvitation() {
       const more = Array.isArray(data.wishes) ? data.wishes : [];
       wishesCache = [...wishesCache, ...more];
       wishesHasMore = !!data.hasMore && more.length > 0;
-      if (data.total) wishesTotal = Number(data.total);
       appendWishes(more);
     } catch {
       // Gagal sementara: coba lagi saat daftar digulir berikutnya.
@@ -649,7 +646,6 @@ export function initializeInvitation() {
     list.replaceChildren();
     frame(updateWishesFade);
     const wishes = (wishesCache || []).filter(validWish);
-    $("#wishes-count").textContent = Math.max(wishesTotal, wishes.length) + " ucapan";
     if (!wishes.length) {
       const p = document.createElement("p");
       p.className = "empty-wishes";
@@ -842,7 +838,6 @@ export function initializeInvitation() {
           else wishesCache = [data.wish, ...(wishesCache || [])];
         } else {
           wishesCache = [data.wish, ...(wishesCache || [])];
-          wishesTotal += 1;
         }
       }
       renderWishes();
