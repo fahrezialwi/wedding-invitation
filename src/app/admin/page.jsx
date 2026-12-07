@@ -275,7 +275,7 @@ async function TabRangkuman({ sql, params }) {
           (SELECT count(*)::int FROM rsvp WHERE attendance = 'yes') AS hadir,
           (SELECT coalesce(sum(pax), 0)::int FROM rsvp WHERE attendance = 'yes') AS orang,
           (SELECT count(*)::int FROM rsvp WHERE attendance = 'no') AS tidak_hadir,
-          (SELECT count(*)::int FROM rsvp) AS ucapan,
+          (SELECT count(*)::int FROM rsvp WHERE trim(message) <> '') AS ucapan,
           (SELECT count(*)::int FROM clicks_asli) AS klik,
           (SELECT count(DISTINCT session_id)::int FROM visits_asli WHERE session_id <> '') AS sesi`,
       // Kunjungan per hari (WIB), termasuk hari tanpa kunjungan.
@@ -425,9 +425,9 @@ async function TabRangkuman({ sql, params }) {
         <Stat label="Penerima yang kembali lagi" value={stat.kembali} href="/admin?tab=undangan-terkirim&status=kembali" />
         <Stat label="Rata-rata lama membaca" value={durasi(dur.rata)} />
         <Stat label="RSVP masuk" value={stat.rsvp} href="/admin?tab=rsvp-ucapan" />
+        <Stat label="Ucapan" value={stat.ucapan} href="/admin?tab=rsvp-ucapan&status=ucapan" />
         <Stat label="Hadir" value={stat.hadir} href="/admin?tab=rsvp-ucapan&status=hadir" />
         <Stat label="Tidak hadir" value={stat.tidak_hadir} href="/admin?tab=rsvp-ucapan&status=tidak" />
-        <Stat label="Ucapan" value={stat.ucapan} href="/admin?tab=rsvp-ucapan" />
         <Stat label="Klik tombol" value={stat.klik} href="/admin?tab=aktivitas-klik" />
       </section>
 

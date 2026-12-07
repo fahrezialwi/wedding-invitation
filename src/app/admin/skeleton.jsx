@@ -156,9 +156,9 @@ function Beranda({ rows }) {
           "Penerima yang kembali lagi",
           "Rata-rata lama membaca",
           "RSVP masuk",
+          "Ucapan",
           "Hadir",
           "Tidak hadir",
-          "Ucapan",
           "Klik tombol",
         ]}
       />
