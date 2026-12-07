@@ -713,6 +713,15 @@ export function initializeInvitation() {
       $("#wish-message").setCustomValidity("");
     },
   );
+  // Tombol × mengosongkan kolom nama/ucapan (tampil hanya bila kolom berisi, lewat CSS).
+  $$(".clear-field").forEach((b) =>
+    listen(b, "click", () => {
+      const field = document.getElementById(b.dataset.clear);
+      field.value = "";
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.focus();
+    }),
+  );
   // Contoh ucapan: isi kolom kosong (atau ganti contoh lain); tulisan tamu sendiri ditambah di belakang.
   const wishSuggestions = $$(".wish-chip").map((b) => b.dataset.wish);
   $$(".wish-chip").forEach((b) =>
@@ -868,6 +877,11 @@ export function initializeInvitation() {
   // Nama dari link undangan langsung terisi di form (tetap bisa diubah tamu).
   const linkName = (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100);
   if (linkName && !savedRsvp() && !$("#guest-name").value) $("#guest-name").value = linkName;
+  // Kolom ucapan terisi ucapan bawaan (pilihan pertama); tamu bisa langsung kirim, mengubah, atau memilih yang lain.
+  if (!savedRsvp() && !$("#wish-message").value && wishSuggestions[0]) {
+    $("#wish-message").value = wishSuggestions[0];
+    $("#message-count").textContent = wishSuggestions[0].length;
+  }
   // Tombol melayang "Konfirmasi Kehadiran": muncul setelah tamu menggulir melewati layar
   // pertama; hilang saat bagian RSVP terlihat, setelah tamu mengisi, atau setelah batas RSVP.
   let rsvpInView = false;

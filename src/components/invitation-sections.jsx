@@ -447,14 +447,19 @@ export function SectionRsvp() {
         </div>
         <div className="field">
           <label htmlFor="guest-name">{"Nama lengkap *"}</label>
-          <input
-            id="guest-name"
-            name="name"
-            required={true}
-            maxLength="100"
-            autoComplete="name"
-            placeholder="Nama Anda"
-          />
+          <div className="clear-wrap">
+            <input
+              id="guest-name"
+              name="name"
+              required={true}
+              maxLength="100"
+              autoComplete="name"
+              placeholder="Nama Anda"
+            />
+            <button type="button" className="clear-field" data-clear="guest-name" aria-label="Kosongkan nama">
+              {"×"}
+            </button>
+          </div>
         </div>
         <div className="form-row">
           <div className="field">
@@ -478,19 +483,24 @@ export function SectionRsvp() {
         </div>
         <div className="field">
           <label htmlFor="wish-message">{"Doa & ucapan (opsional)"}</label>
-          <textarea
-            id="wish-message"
-            name="message"
-            maxLength="500"
-            placeholder="Tuliskan doa dan harapan Anda…"
-          ></textarea>
+          <div className="clear-wrap">
+            <textarea
+              id="wish-message"
+              name="message"
+              maxLength="500"
+              placeholder="Tuliskan doa dan harapan Anda…"
+            ></textarea>
+            <button type="button" className="clear-field" data-clear="wish-message" aria-label="Kosongkan ucapan">
+              {"×"}
+            </button>
+          </div>
           <div className="char-count">
             <span id="message-count">{"0"}</span>
             {"/500"}
           </div>
-          {/* Contoh ucapan: sekali ketuk langsung mengisi kolom di atas. */}
+          {/* Pilihan ucapan: sekali ketuk langsung mengisi kolom di atas. */}
           <div className="wish-suggestions">
-            <p className="wish-suggestions-label">{"Butuh ide? Ketuk salah satu:"}</p>
+            <p className="wish-suggestions-label">{"Atau pilih ucapan lain:"}</p>
             {WISH_SUGGESTIONS.map(([label, text]) => (
               <button key={label} type="button" className="wish-chip" data-wish={text}>
                 {label}

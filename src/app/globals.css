@@ -5887,3 +5887,44 @@ body {
   fill: currentColor;
   stroke: none;
 }
+
+
+/* Tombol × di dalam kolom nama dan ucapan; hilang saat kolom kosong. */
+.rsvp .clear-wrap {
+  position: relative;
+}
+.rsvp .clear-wrap input {
+  padding-right: 42px;
+}
+.rsvp .clear-wrap textarea {
+  padding-right: 42px;
+  min-height: 96px;
+}
+.rsvp .clear-field {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #304c3514;
+  color: #304c35;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.rsvp .clear-wrap textarea + .clear-field {
+  top: 8px;
+  transform: none;
+}
+.rsvp .clear-field:hover {
+  background: #304c3526;
+}
+.rsvp .clear-wrap :placeholder-shown + .clear-field {
+  display: none;
+}
