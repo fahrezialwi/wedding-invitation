@@ -17,7 +17,7 @@ import ReminderButton from "./reminder-button";
 import SubmitButton from "./submit-button";
 import { ModalButton, RouteModal } from "./modal";
 import NameCombobox, { NamesProvider } from "./name-combobox";
-import { perangkatDetail } from "./device";
+import { browserInfo, perangkatDetail } from "./device";
 import { inviteLink, reminderMessage } from "./wa-template";
 import { ContentSkeleton } from "./skeleton";
 import s from "./admin.module.css";
@@ -118,6 +118,28 @@ function perangkat(ua = "") {
                     ? "Safari"
                     : "";
   return app ? `${os} · ${app}` : os;
+}
+
+function PerangkatCell({ v }) {
+  const os = perangkat(v.user_agent).split(" · ")[0];
+  const detail = perangkatDetail(v);
+  return (
+    <>
+      {os}
+      {detail && detail !== os && <div className={s.muted}>{detail}</div>}
+    </>
+  );
+}
+
+function BrowserCell({ ua }) {
+  const b = browserInfo(ua || "");
+  return (
+    <td title={ua}>
+      {b.nama}
+      {b.versi && <span className={s.muted}> {b.versi}</span>}
+      {b.catatan && <div className={s.muted}>{b.catatan}</div>}
+    </td>
+  );
 }
 
 const KIND = { tamu: "Tamu", meta: "Pratinjau IG", wa: "Pratinjau WA", server: "Server" };
@@ -1241,6 +1263,7 @@ async function TabPengunjung({ sql, f, params }) {
               <th>Lokasi</th>
               <th>IP</th>
               <th>Perangkat</th>
+              <th>Browser</th>
               {/* Pada filter "Tamu asli" isinya selalu Tamu, jadi kolom hanya tampil untuk bot/semua. */}
               {f.sumber !== "asli" && <th>Sumber</th>}
             </tr>
@@ -1268,9 +1291,9 @@ async function TabPengunjung({ sql, f, params }) {
                 </td>
                 <td className={s.mono}>{v.ip || "—"}</td>
                 <td title={v.user_agent}>
-                  {perangkat(v.user_agent)}
-                  <div className={s.muted}>{perangkatDetail(v)}</div>
+                  <PerangkatCell v={v} />
                 </td>
+                <BrowserCell ua={v.user_agent} />
                 {f.sumber !== "asli" && (
                   <td>
                     <span className={s[`kind_${v.kind}`]}>{KIND[v.kind]}</span>
@@ -1278,7 +1301,7 @@ async function TabPengunjung({ sql, f, params }) {
                 )}
               </tr>
             ))}
-            {!visits.length && <Empty cols={f.sumber !== "asli" ? 7 : 6}>Tidak ada pengunjung.</Empty>}
+            {!visits.length && <Empty cols={f.sumber !== "asli" ? 8 : 7}>Tidak ada pengunjung.</Empty>}
           </tbody>
         </table>
       </div>

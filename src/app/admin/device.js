@@ -59,3 +59,43 @@ export function perangkatDetail(v) {
   const ua = v.user_agent || "";
   return [osVersion(ua, v.os_version), model(ua, v.device_model), layar(v.screen)].filter(Boolean).join(" · ");
 }
+
+// Browser yang dipakai + versinya. Browser di dalam aplikasi (Instagram, WhatsApp, dll.)
+// disebut nama aplikasinya, dengan catatan "dalam aplikasi".
+const BROWSERS = [
+  ["Instagram", /Instagram ([\d.]+)/],
+  ["WhatsApp", /WhatsApp\/([\d.]+)/],
+  ["Facebook", /FBAV\/([\d.]+)/],
+  ["Facebook", /FBAN\//],
+  ["LINE", /Line\/([\d.]+)/],
+  ["TikTok", /(?:musical_ly|BytedanceWebview|TikTok)[_/]?([\d.]+)?/],
+  ["Edge", /Edg(?:iOS|A)?\/([\d.]+)/],
+  ["Opera", /(?:OPR|OPiOS)\/([\d.]+)/],
+  ["Samsung Internet", /SamsungBrowser\/([\d.]+)/],
+  ["Mi Browser", /MiuiBrowser\/([\d.]+)/],
+  ["Firefox", /(?:Firefox|FxiOS)\/([\d.]+)/],
+  ["Chrome", /CriOS\/([\d.]+)/],
+  ["Chrome", /Chrome\/([\d.]+)/],
+  ["Safari", /Version\/([\d.]+).*Safari/],
+  ["Safari", /Safari\//],
+];
+const IN_APP = new Set(["Instagram", "WhatsApp", "Facebook", "LINE", "TikTok"]);
+
+// Versi cukup dua angka depan: "143.0.7499.40" -> "143", "18.2" -> "18.2".
+const shortVersion = (v = "") => {
+  const [a, b] = v.split(".");
+  return b && b !== "0" && Number(a) < 40 ? `${a}.${b}` : a || "";
+};
+
+export function browserInfo(ua = "") {
+  for (const [nama, re] of BROWSERS) {
+    const m = ua.match(re);
+    if (!m) continue;
+    let catatan = "";
+    if (IN_APP.has(nama)) catatan = "dalam aplikasi";
+    // WebView Android (aplikasi lain yang menampilkan halaman), bukan Chrome biasa.
+    else if (nama === "Chrome" && /; wv\)/.test(ua)) catatan = "WebView aplikasi";
+    return { nama, versi: shortVersion(m[1]), catatan };
+  }
+  return { nama: ua ? "Lainnya" : "—", versi: "", catatan: "" };
+}
