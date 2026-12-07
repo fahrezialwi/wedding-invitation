@@ -12,3 +12,7 @@ export const button = (variant: "solid" | "outline" = "solid", className?: strin
       : "border border-solid border-[#304c35] bg-[#ffffffb0] text-[#304c35] hover:bg-[#e6e7d5]",
     className,
   );
+
+// Permukaan kartu krem dengan garis emas tebal di kiri (sapaan, mempelai, acara, dst.).
+export const cardSurface =
+  "border border-solid border-(--modern-border) border-l-[3px] border-l-[#ac9b63] bg-(--modern-card) shadow-(--modern-shadow)";
