@@ -245,7 +245,7 @@ export default async function AdminPage({ searchParams }) {
           ))}
         </nav>
         {/* Menu tetap tampil; isi tab diganti kerangka + putaran selama data dimuat. */}
-        <Suspense key={JSON.stringify(params)} fallback={<ContentSkeleton />}>
+        <Suspense key={JSON.stringify(params)} fallback={<ContentSkeleton params={params} />}>
           {content}
         </Suspense>
       </div>
@@ -426,9 +426,9 @@ async function TabRangkuman({ sql, params }) {
         <Stat label="Belum dibuka" value={stat.belum} href="/admin?tab=undangan-terkirim&status=belum" />
         <Stat label="Penerima yang kembali lagi" value={stat.kembali} href="/admin?tab=undangan-terkirim&status=kembali" />
         <Stat label="Dibuka hari ini" value={stat.hari_ini} href={`/admin?tab=pengunjung&dari=${today}&sampai=${today}`} />
-        <Stat label="IP unik" value={stat.ip_unik} href="/admin?tab=pengunjung" />
         <Stat label="Rata-rata lama membaca" value={durasi(dur.rata)} />
         <Stat label="Klik tombol" value={stat.klik} href="/admin?tab=aktivitas-klik" />
+        <Stat label="IP unik" value={stat.ip_unik} href="/admin?tab=pengunjung" />
         <Stat label="RSVP masuk" value={stat.rsvp} href="/admin?tab=rsvp-ucapan" />
         <Stat label="Ucapan" value={stat.ucapan} href="/admin?tab=rsvp-ucapan&status=ucapan" />
         <Stat label="Hadir" value={stat.hadir} href="/admin?tab=rsvp-ucapan&status=hadir" />

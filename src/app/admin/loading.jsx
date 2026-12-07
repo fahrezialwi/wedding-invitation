@@ -1,5 +1,10 @@
-import { AdminSkeleton } from "./skeleton";
+import { Suspense } from "react";
+import { AdminSkeleton, AdminSkeletonFromUrl } from "./skeleton";
 
 export default function Loading() {
-  return <AdminSkeleton />;
+  return (
+    <Suspense fallback={<AdminSkeleton />}>
+      <AdminSkeletonFromUrl />
+    </Suspense>
+  );
 }

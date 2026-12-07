@@ -38,8 +38,11 @@ const SENT_STATUS = {
   wa: "Undangan via WA",
 };
 
-function useTab() {
-  const p = useSearchParams();
+// params: objek searchParams biasa (dari server) atau URLSearchParams (dari useSearchParams).
+function readTab(params) {
+  const p = params instanceof URLSearchParams ? params : new URLSearchParams(
+    Object.entries(params || {}).filter(([, v]) => typeof v === "string"),
+  );
   const asked = OLD_TABS[p.get("tab")] || p.get("tab");
   return [p, TABS.some(([k]) => k === asked) ? asked : "beranda"];
 }
@@ -154,9 +157,9 @@ function Beranda({ rows }) {
           "Belum dibuka",
           "Penerima yang kembali lagi",
           "Dibuka hari ini",
-          "IP unik",
           "Rata-rata lama membaca",
           "Klik tombol",
+          "IP unik",
           "RSVP masuk",
           "Ucapan",
           "Hadir",
@@ -345,8 +348,8 @@ function Umum() {
   );
 }
 
-export function ContentSkeleton() {
-  const [p, tab] = useTab();
+export function ContentSkeleton({ params }) {
+  const [p, tab] = readTab(params);
   const per = Number.parseInt(p.get("per"), 10);
   const rows = PER_OPTIONS.includes(per) ? per : PER_OPTIONS[0];
   let body;
@@ -368,8 +371,8 @@ export function ContentSkeleton() {
 }
 
 // Dipakai loading.jsx: muatan pertama (sebelum cek login & menu selesai).
-export function AdminSkeleton() {
-  const [, tab] = useTab();
+export function AdminSkeleton({ params }) {
+  const [, tab] = readTab(params);
   return (
     <div className={s.wrap}>
       <div className={s.page}>
@@ -390,8 +393,14 @@ export function AdminSkeleton() {
             </span>
           ))}
         </nav>
-        <ContentSkeleton />
+        <ContentSkeleton params={params} />
       </div>
     </div>
   );
+}
+
+// Untuk loading.jsx (tidak menerima searchParams): baca dari alamat di browser.
+// Harus di dalam <Suspense> agar build tidak gagal.
+export function AdminSkeletonFromUrl() {
+  return <AdminSkeleton params={useSearchParams()} />;
 }
