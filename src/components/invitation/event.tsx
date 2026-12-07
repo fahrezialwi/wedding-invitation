@@ -137,7 +137,7 @@ export function SaveTheDate() {
             </div>
           ))}
         </div>
-        {done && <p className="small">{"Hari bahagia telah tiba."}</p>}
+        {done && <p className="font-body text-[12px] leading-[1.6]">{"Hari bahagia telah tiba."}</p>}
         <button className={button("solid", "px-4 py-2 tracking-[1px]")} id="calendar" onClick={save}>
           <Icon name="calendar" />
           {"Save the Date"}

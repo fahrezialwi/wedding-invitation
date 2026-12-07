@@ -1,15 +1,286 @@
-/* Tailwind tanpa preflight (reset bawaan) selama CSS lama masih dipakai, agar tampilan tidak bergeser.
-   CSS lama ada di layer "legacy" di bawah utilitas: class Tailwind di komponen selalu menang. */
-@layer theme, legacy, utilities;
+/* Tailwind tanpa preflight: gaya dasar elemen ditulis sendiri di @layer base di bawah.
+   Urutan layer: base < components < utilities, jadi class Tailwind di komponen selalu menang. */
+@layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
-@import "../styles/invitation.css" layer(legacy);
 
 @theme inline {
   --font-body: var(--modern-body);
   --font-heading: var(--modern-heading);
-  --font-serif: var(--serif);
-  --font-script: var(--script);
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/b0ae3e89a7d3ef2b.ttf) format("truetype");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/assets/376427b5322148d8.ttf) format("truetype");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/assets/b79a2ea7a38f33fd.ttf) format("truetype");
+}
+@font-face {
+  font-family: "DM Serif Display";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/0ab2fcacedaafc0a.ttf) format("truetype");
+}
+@font-face {
+  font-family: "DM Serif Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/c03775f8cc3db88c.ttf) format("truetype");
+}
+
+:root {
+  /* Warna */
+  --green: #4f7351;
+  --gold: #b49847;
+  --cream: #f8f8f0;
+  --paper: #fff;
+  --ink: #354f37;
+  --line: #53764e55;
+  --forest: #536142;
+  /* Huruf */
+  --modern-body: "DM Sans", Arial, sans-serif;
+  --modern-heading: "DM Serif Display", Georgia, serif;
+  /* Kartu */
+  --modern-card: rgb(255, 253, 244);
+  --modern-border: rgba(166, 148, 92, 0.26);
+  --modern-shadow: 0 14px 38px rgba(78, 73, 36, 0.075);
+  /* Ilustrasi latar */
+  --cover: url("/assets/6c7330ce2dbc5c74.webp");
+  --frame: url("/assets/8465d0462a709e4f.webp");
+  --bouquet: url("/assets/bf76f59fca51af50.webp");
+}
+/* Lebar kolom undangan di layar lebar (panel foto mengisi sisanya). */
+@media (min-width: 900px) {
+  :root {
+    --col-w: clamp(380px, calc(100vh * 9 / 19.5), 540px);
+  }
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 0;
+  }
+  body {
+    margin: 0;
+    background: #f3f1e6;
+    color: #4a533c;
+    font-family: var(--modern-body);
+    font-size: 13px;
+    line-height: 1.75;
+  }
+  /* Halaman terkunci selama sampul belum dibuka. */
+  body.locked {
+    overflow: hidden;
+  }
+  [hidden] {
+    display: none !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin-top: 0;
+  }
+  h1 {
+    font-weight: 500;
+  }
+  h2 {
+    margin: 0 0 20px;
+    font-family: var(--modern-heading);
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1.15;
+  }
+  h3 {
+    margin-bottom: 15px;
+    font-size: 25px;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+  p {
+    margin: 0 0 18px;
+  }
+  a {
+    color: inherit;
+  }
+  svg {
+    display: block;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 5px;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.4px;
+  }
+  input,
+  select,
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 12px;
+    border: 1px solid #8c967566;
+    border-radius: 4px;
+    outline: none;
+    background: #fffdf5;
+    color: var(--ink);
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--forest);
+    box-shadow: 0 0 0 2px #53694d22;
+  }
+  textarea {
+    min-height: 108px;
+    resize: vertical;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* Bagian undangan: isi di atas hiasan latar, judul memakai huruf serif modern. */
+  .section {
+    position: relative;
+    overflow: hidden;
+    color: #304c35;
+    text-align: center;
+    scroll-margin-top: 0;
+  }
+  .section > * {
+    position: relative;
+    z-index: 1;
+  }
+  .section :is(h2, h3) {
+    font-family: var(--modern-heading);
+    font-weight: 500;
+    letter-spacing: -1px;
+  }
+
+  /* Muncul perlahan saat digulir (useReveal menambah "visible"). Tanpa JavaScript, saat
+     gerak dikurangi, atau di mode pratinjau, langsung tampil. */
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition-duration: 1.1s !important;
+  }
+  .js .reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition:
+      opacity 1s ease,
+      transform 1s ease;
+  }
+  .js .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .no-motion .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .preview-mode .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js .reveal {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Panah "gulir ke bawah" di pembuka. */
+@keyframes hint {
+  50% {
+    transform: translateY(6px);
+  }
+}
+/* Peringatan kolom RSVP muncul. */
+@keyframes fieldWarnIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes photo-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Bingkai foto: lingkaran berputar selama foto di dalamnya belum selesai dimuat. */

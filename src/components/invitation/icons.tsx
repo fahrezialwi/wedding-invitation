@@ -1,3 +1,5 @@
+import { cn } from "@/lib/cn";
+
 // Ikon garis yang dipakai di seluruh undangan (satu sprite SVG, dipanggil lewat <Icon name>).
 
 export type IconName =
@@ -22,16 +24,22 @@ export type IconName =
 // solid: ikon isi penuh (play/pause), bukan garis.
 export function Icon({ name, hidden, solid, className }: { name: IconName; hidden?: boolean; solid?: boolean; className?: string }) {
   return (
-    <svg className={className ? `icon ${className}` : "icon"} aria-hidden={hidden || undefined}>
+    <svg
+      className={cn("size-[22px] fill-none stroke-current stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round]", className)}
+      aria-hidden={hidden || undefined}
+    >
       <use href={`#i-${name}`} className={solid ? "fill-current stroke-none" : undefined}></use>
     </svg>
   );
 }
 
+// Wadah <symbol>/<filter>: ada di halaman tapi tidak memakan tempat.
+const sprite = "absolute size-0 overflow-hidden";
+
 export function IconSprite() {
   return (
     <>
-      <svg className="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <svg className={sprite} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
           <symbol id="i-home" viewBox="0 0 24 24">
             <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"></path>
@@ -105,7 +113,7 @@ export function IconSprite() {
         </defs>
       </svg>
       {/* Filter "sample-green": foto contoh diwarnai ulang ke nuansa zaitun. */}
-      <svg className="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <svg className={sprite} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
           <filter id="sample-green" colorInterpolationFilters="sRGB">
             <feColorMatrix

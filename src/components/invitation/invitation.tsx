@@ -143,7 +143,9 @@ export default function Invitation() {
       <IconSprite />
       <DesktopHero />
       <Cover thanks={thanks} hidden={coverGone} onOpen={open} />
-      <main className="page" id="invitation" inert={!active}>
+      <main
+        className="relative isolate mx-auto min-h-screen w-[min(450px,100%)] overflow-clip bg-transparent [--card-gutter:23px] [--card-padding:23px] min-[900px]:mr-0 min-[900px]:ml-auto min-[900px]:w-(--col-w)"
+        id="invitation" inert={!active}>
         <PhotoWall />
         <Hero coverGone={coverGone} />
         <Couple />

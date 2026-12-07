@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // Nama font tema (font-body, font-heading, ...) dikenali sebagai font-family, bukan ketebalan.
 // Ukuran huruf (text-[11px]) tidak menghapus line-height (leading-*) yang ditulis sebelumnya.
 const twMerge = extendTailwindMerge({
-  extend: { theme: { font: ["body", "heading", "serif", "script"] } },
+  extend: { theme: { font: ["body", "heading"] } },
   override: { conflictingClassGroups: { "font-size": [] } },
 });
 

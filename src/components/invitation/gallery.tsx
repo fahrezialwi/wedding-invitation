@@ -314,7 +314,7 @@ export function Live() {
             {"◎ LIVE INSTAGRAM"}
           </a>
         )}
-        {!url && <p className="small">{"Tautan siaran langsung akan ditambahkan."}</p>}
+        {!url && <p className="font-body text-[12px] leading-[1.6]">{"Tautan siaran langsung akan ditambahkan."}</p>}
       </div>
       {id && (
         <a
