@@ -197,15 +197,6 @@ p {
   padding-left: 28px;
   text-align: left;
 }
-.gift:after {
-  border-color: #b7a66455;
-}
-.gift .script {
-  font-size: 59px;
-}
-.gift-box .account {
-  overflow-wrap: anywhere;
-}
 .rsvp {
   padding-left: 35px;
   padding-right: 35px;
@@ -296,20 +287,6 @@ textarea {
   font-size: 17px;
   color: var(--muted);
 }
-.closing {
-  padding-top: 180px;
-  padding-bottom: 330px;
-}
-.footer {
-  text-align: center;
-}
-.footer button {
-  display: inline-block;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid #a7b09155;
-  padding: 4px;
-}
 .sound-button {
   position: fixed;
   place-items: center;
@@ -389,14 +366,6 @@ textarea {
   }
   .section:after {
     inset: 12px;
-  }
-  .closing {
-    padding-top: 170px;
-    padding-bottom: 300px;
-    min-height: 750px;
-  }
-  .closing h2 {
-    font-size: 56px;
   }
   .form-row {
     grid-template-columns: 1.4fr 1fr;
@@ -527,60 +496,6 @@ p {
 .section .lead {
   max-width: none;
 }
-.split-heading {
-  text-transform: none;
-}
-.split-heading span {
-  display: block;
-  text-align: left;
-  padding-right: 45px;
-}
-.split-heading em {
-  font-style: normal;
-  display: block;
-  text-align: right;
-  margin-top: -20px;
-  padding-left: 50px;
-}
-.gift {
-  background: transparent;
-}
-.gift-shell {
-  border: 3px solid var(--forest);
-  background: var(--cover) center/cover;
-  margin: 0 auto 40px;
-  box-shadow: 5px 5px 5px #0002;
-}
-#gift-details {
-  display: block !important;
-}
-.gift-box {
-  margin: 12px 0 25px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  border-radius: 0;
-}
-.gift-box> svg {
-  display: none;
-}
-.gift-box .bank {
-  letter-spacing: 0;
-  margin: 0 0 6px;
-}
-.gift-box .account {
-  line-height: 1.5;
-  margin: 0;
-}
-.gift-box .account-name {
-  line-height: 1.5;
-}
-.gift-address h3 {
-  margin: 0 0 6px;
-}
-.gift-address p {
-  margin: 0 0 14px;
-}
 .rsvp {
   background: transparent;
 }
@@ -627,38 +542,6 @@ p {
 .rsvp .wish p.wish-attendance {
   font-style: italic;
   opacity: 0.85;
-}
-.closing {
-  background: var(--cover) center/cover;
-  display: block;
-}
-.closing h2 {
-  margin: 0 0 5px;
-}
-.closing .closing-names {
-  line-height: 1.2;
-  margin: 0 0 22px;
-}
-.closing p {
-  margin: 0 auto 15px;
-  max-width: 340px;
-}
-.closing .tag {
-  margin-top: 15px;
-}
-.footer {
-  color: var(--green);
-}
-.footer .micro {
-  letter-spacing: 0;
-}
-.footer .script {
-  margin: 0 0 10px;
-}
-.footer button {
-  color: #6d775e;
-  border-color: #6d775e55;
-  margin-top: 18px;
 }
 .sample-photo {
   filter: url(#sample-green);
@@ -748,77 +631,6 @@ body {
   width: 13px;
   height: 13px;
 }
-.gift-shell {
-  background: var(--modern-card);
-  border: 1px solid var(--modern-border);
-  border-radius: var(--modern-radius);
-  box-shadow: var(--modern-shadow);
-  backdrop-filter: blur(12px);
-}
-.split-heading {
-  font-family: var(--modern-heading) !important;
-  line-height: 1.2 !important;
-  letter-spacing: -1.2px;
-  display: block;
-  min-width: 0;
-  margin-bottom: 17px;
-}
-.split-heading span, .split-heading em {
-  display: inline;
-  text-align: inherit;
-  padding: 0;
-  margin: 0;
-  font-family: inherit;
-}
-.split-heading em:before {
-  content: " ";
-}
-.gift {
-  padding: 30px 23px 0;
-  color: #304c35;
-}
-.gift-shell {
-  padding: 32px 24px 35px;
-  margin-bottom: 25px;
-}
-.gift .split-heading {
-  min-width: 0;
-}
-.gift .lead {
-  font-family: var(--modern-body);
-  font-size: 10px;
-  line-height: 1.9;
-  color: #6b7b62;
-  margin-bottom: 24px;
-}
-.gift-box .bank {
-  font-family: var(--modern-body);
-  font-size: 12px;
-  font-weight: 600;
-}
-.gift-box .account {
-  font-family: var(--modern-heading);
-  letter-spacing: 0.7px;
-  margin-top: 7px;
-}
-.gift-box .account-name {
-  font-family: var(--modern-body);
-  font-size: 10px;
-  color: #71816a;
-  margin: 5px 0 16px;
-}
-.gift-address h3 {
-  font-family: var(--modern-body);
-  font-size: 13px;
-  letter-spacing: 0;
-}
-.gift-address p {
-  font-family: var(--modern-body);
-  color: #71816a;
-}
-.gift .btn {
-  font-size: 10px;
-}
 .rsvp {
   padding: 35px 23px 45px;
   color: #304c35;
@@ -907,54 +719,6 @@ body {
 .rsvp .wishes-head {
   gap: 8px;
 }
-.closing {
-  padding: 24svh 38px 280px;
-  min-height: 100svh;
-}
-.closing> div {
-  padding: 27px 22px 24px;
-  backdrop-filter: blur(7px);
-  box-shadow: 0 15px 35px #304c3509;
-}
-.closing h2 {
-  font-family: var(--modern-body);
-  font-size: 10px;
-  font-weight: 500;
-  margin-bottom: 15px;
-}
-.closing .closing-names {
-  font-family: var(--modern-heading);
-  letter-spacing: -1px;
-  margin-bottom: 20px;
-}
-.closing p {
-  font-family: var(--modern-body);
-  font-size: 10px;
-  line-height: 1.9;
-  color: #6b7b62;
-}
-.closing .tag {
-  font-family: var(--modern-body);
-  font-size: 11px;
-}
-.footer {
-  background: #f7f9f1;
-  padding: 30px 20px 45px;
-}
-.footer .script {
-  font-family: var(--modern-heading);
-  letter-spacing: -1px;
-}
-.footer .micro {
-  font-family: var(--modern-body);
-  font-size: 10px;
-  line-height: 1.9;
-  color: #6b7b62;
-}
-.footer button {
-  font-family: var(--modern-body);
-  font-size: 9px;
-}
 .sound-button {
   width: auto;
   height: 39px;
@@ -999,12 +763,6 @@ body {
 .preview-mode .sound-button {
   display: none !important;
 }
-@media (max-width: 450px) {
-  .closing {
-    padding-left: 28px;
-    padding-right: 28px;
-  }
-}
 :root {
   --modern-body: "DM Sans", Arial, sans-serif;
   --modern-heading: "DM Serif Display", Georgia, serif;
@@ -1018,26 +776,8 @@ body {
   background: #f3f1e6;
   color: #4a533c;
 }
-.split-heading {
-  font-size: 41px !important;
-  font-weight: 400 !important;
-}
 .btn, .btn.btn-outline {
   border-radius: 10px;
-}
-.gift-shell {
-  max-width: 365px;
-  border-radius: 6px 35px 6px 35px;
-  text-align: center;
-}
-.gift .split-heading {
-  font-size: 38px !important;
-}
-.gift .lead {
-  text-align: center;
-}
-.gift-box .account {
-  font-size: 30px;
 }
 .rsvp> div:first-child {
   text-align: center;
@@ -1060,22 +800,6 @@ body {
 .rsvp .wishes {
   border-radius: 6px 25px 6px 25px;
 }
-.closing> div {
-  border-radius: 6px 35px 6px 35px;
-  text-align: left;
-  background: #fffdf2d6;
-}
-.closing .closing-names {
-  font-size: 41px;
-  font-weight: 400;
-}
-.closing h2 {
-  text-transform: uppercase;
-  letter-spacing: 2.8px;
-}
-.footer .script {
-  font-size: 38px;
-}
 .soundtrack h2 {
   font-size: 34px;
   font-weight: 400;
@@ -1083,23 +807,7 @@ body {
 .sound-button {
   border-radius: 12px;
 }
-@media (max-width: 450px) {
-  .closing .closing-names {
-    font-size: 38px;
-  }
-}
-.split-heading em {
-  margin-left: 0.17em;
-}
-.gift .lead, .closing p {
-  font-size: 12px;
-  line-height: 1.8;
-}
 .rsvp .lead {
-  font-size: 11px;
-  line-height: 1.8;
-}
-.gift-address p {
   font-size: 11px;
   line-height: 1.8;
 }
@@ -1171,58 +879,11 @@ body {
   --card-gutter: 23px;
   --card-padding: 23px;
 }
-.gift, .rsvp, .closing {
+.rsvp {
   padding-inline: var(--card-gutter);
 }
-.gift-shell {
-  width: 100%;
-  max-width: none;
-  margin-inline: 0;
-}
-.gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .wishes, .closing> div {
+.rsvp> div:first-child, .rsvp form, .rsvp .wishes {
   padding-inline: var(--card-padding);
-}
-.bank-list .bank-item+ .bank-item {
-  margin-top: 24px;
-}
-.bank-list .bank-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  column-gap: 10px;
-}
-.bank-list .bank, .bank-list .account, .gift .gift-address h3 {
-  margin: 0;
-  font-family: var(--modern-body) !important;
-  font-size: 14px !important;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 0;
-  color: inherit;
-}
-.gift .gift-address h3 {
-  margin-bottom: 6px;
-}
-.bank-list .account-name, .gift .gift-address p {
-  margin: 0 0 12px;
-  font-family: var(--modern-body) !important;
-  font-size: 12px !important;
-  font-weight: 400;
-  line-height: 1.8;
-  letter-spacing: 0;
-  color: #708168;
-}
-.footer .tag {
-  font-family: var(--modern-heading);
-  font-size: 26px;
-  font-weight: 400;
-  letter-spacing: -0.5px;
-}
-.closing .closing-names {
-  font-family: var(--modern-heading) !important;
-  font-weight: 400;
-  font-synthesis: none;
 }
 :is([data-photo]):not([data-photo-state="ready"]) {
   opacity: 0;
@@ -1230,44 +891,6 @@ body {
 
 @keyframes photo-loading-spin {
   to { transform: rotate(360deg); }
-}
-
-.closing> div, .closing h2, .closing .closing-names, .closing p {
-  text-align: center;
-}
-
-.closing p {
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.gift .gift-wa-confirm {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  width: fit-content;
-  margin: 20px auto 0;
-}
-
-.gift .gift-wa-confirm svg {
-  width: 16px;
-  height: 16px;
-}
-
-.gift .gift-address {
-  margin-top: 28px;
-}
-
-.gift .gift-address h3, .gift .gift-address p {
-  text-align: center;
-}
-
-.gift .gift-wa-note {
-  margin: 32px 0 0;
-}
-
-.gift .gift-wa-note+ .gift-wa-confirm {
-  margin-top: 14px;
 }
 
 .rsvp> div:first-child, .rsvp form {
@@ -1285,15 +908,11 @@ body {
   box-shadow: var(--modern-shadow);
 }
 
-.closing> div {
-  border: 1px solid var(--modern-border);
-}
-
 :root {
   --modern-card: rgb(255, 253, 244);
 }
 
-.gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .wishes, .closing> div {
+.rsvp> div:first-child, .rsvp form, .rsvp .wishes {
   background: var(--modern-card);
   backdrop-filter: none;
 }
@@ -1369,10 +988,6 @@ body {
   color: #304c35;
 }
 
-.footer .tag {
-  color: #304c35;
-}
-
 @media (min-width: 900px) {
   .page {
     margin: 0 0 0 auto;
@@ -1424,7 +1039,7 @@ body {
   color: #4f6448;
 }
 
-.gift-shell, .rsvp> div:first-child, .rsvp form, .rsvp .rsvp-closed, .rsvp .wishes, #penutup> div.reveal {
+.rsvp> div:first-child, .rsvp form, .rsvp .rsvp-closed, .rsvp .wishes {
   border-left: 3px solid #ac9b63;
 }
 
