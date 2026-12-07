@@ -160,7 +160,7 @@ function Beranda({ rows }) {
           "Rata-rata lama membaca",
           "Klik tombol",
           "IP unik",
-          "RSVP masuk",
+          "RSVP",
           "Ucapan",
           "Hadir",
           "Tidak hadir",
