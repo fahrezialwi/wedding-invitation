@@ -158,6 +158,7 @@ function Beranda({ rows }) {
           "RSVP masuk",
           "Ucapan",
           "Hadir",
+          "Orang akan datang",
           "Tidak hadir",
           "Klik tombol",
         ]}

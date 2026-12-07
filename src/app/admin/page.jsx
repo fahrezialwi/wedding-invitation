@@ -427,6 +427,8 @@ async function TabRangkuman({ sql, params }) {
         <Stat label="RSVP masuk" value={stat.rsvp} href="/admin?tab=rsvp-ucapan" />
         <Stat label="Ucapan" value={stat.ucapan} href="/admin?tab=rsvp-ucapan&status=ucapan" />
         <Stat label="Hadir" value={stat.hadir} href="/admin?tab=rsvp-ucapan&status=hadir" />
+        {/* Jumlah orang yang akan datang (RSVP hadir x jumlah orang), untuk perkiraan katering & kursi. */}
+        <Stat label="Orang akan datang" value={stat.orang} href="/admin?tab=rsvp-ucapan&status=hadir" />
         <Stat label="Tidak hadir" value={stat.tidak_hadir} href="/admin?tab=rsvp-ucapan&status=tidak" />
         <Stat label="Klik tombol" value={stat.klik} href="/admin?tab=aktivitas-klik" />
       </section>
