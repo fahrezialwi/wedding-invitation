@@ -140,12 +140,6 @@ p {
   margin-left: auto;
   margin-right: auto;
 }
-.section-number {
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: var(--gold);
-  margin-bottom: 10px;
-}
 .reveal {
   opacity: 1;
   transform: none;
@@ -197,13 +191,6 @@ p {
   padding-left: 28px;
   text-align: left;
 }
-.rsvp {
-  padding-left: 35px;
-  padding-right: 35px;
-}
-.rsvp form {
-  text-align: left;
-}
 label {
   display: block;
   margin-bottom: 8px;
@@ -232,108 +219,16 @@ textarea {
   resize: vertical;
   min-height: 108px;
 }
-.field {
-  margin-bottom: 19px;
-}
-.form-row {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 12px;
-}
-.rsvp .submit {
-  width: 100%;
-  margin-top: 3px;
-}
-.wishes {
-  text-align: left;
-  margin-top: 35px;
-  border-top: 1px solid var(--line);
-  padding-top: 25px;
-}
-.wishes-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-.wishes-head h3 {
-  font-size: 25px;
-  margin: 0;
-}
-.wish {
-  border-bottom: 1px solid var(--line);
-  padding: 15px 0;
-}
-.wish h4 {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 0 0 5px;
-  overflow-wrap: anywhere;
-}
-.wish p {
-  font-size: 17px;
-  line-height: 1.5;
-  margin: 0 0 8px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.wish .micro {
-  color: var(--muted);
-  font-size: 9px;
-}
-.empty-wishes {
-  text-align: center;
-  padding: 16px 5px;
-  font-size: 17px;
-  color: var(--muted);
-}
-.sound-button {
-  position: fixed;
-  place-items: center;
-}
 @keyframes rotate {
   to {
     transform: rotate(360deg);
   }
-}
-.toast {
-  position: fixed;
-  z-index: 150;
-  left: 50%;
-  transform: translate(-50%, 20px);
-  opacity: 0;
-  pointer-events: none;
-  background: var(--forest);
-  color: var(--paper);
-  border: 1px solid #c3b78088;
-  padding: 13px 22px;
-  box-shadow: 0 5px 30px #0002;
-  transition: opacity 0.25s,
-    transform 0.25s;
-  max-width: 90vw;
-  text-align: center;
-}
-.toast.show {
-  opacity: 1;
-  transform: translate(-50%, 0);
 }
 .icon-sprite {
   position: absolute;
   width: 0;
   height: 0;
   overflow: hidden;
-}
-.status-note {
-  font-family: Arial, sans-serif;
-  font-size: 10px;
-  line-height: 1.7;
-}
-.char-count {
-  text-align: right;
-  font-family: Arial, sans-serif;
-  font-size: 9px;
-  color: var(--muted);
-  margin: 4px 0 0;
 }
 @media (min-width: 1500px) {
   .page {
@@ -350,9 +245,6 @@ textarea {
     margin-left: auto;
     margin-right: auto;
   }
-  .sound-button {
-    right: max(18px, calc((100vw - 520px) / 2 + 18px));
-  }
   .page {
     box-shadow: 0 0 70px #283a2520;
   }
@@ -366,9 +258,6 @@ textarea {
   }
   .section:after {
     inset: 12px;
-  }
-  .form-row {
-    grid-template-columns: 1.4fr 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -445,7 +334,7 @@ p {
   font-family: var(--script);
   font-weight: 400;
 }
-.small, .micro, .status-note {
+.small, .micro {
   font-family: var(--serif);
 }
 .small {
@@ -478,70 +367,11 @@ p {
 .btn.btn-outline {
   border: 1px solid var(--forest);
 }
-.section-number {
-  display: none;
-}
 .reveal {
   transition-duration: 1.1s !important;
 }
-.sound-button {
-  bottom: 18px;
-}
-.sound-button.playing {
-  animation: none;
-}
-.toast {
-  bottom: 30px;
-}
 .section .lead {
   max-width: none;
-}
-.rsvp {
-  background: transparent;
-}
-.rsvp h2 {
-  line-height: 1.2;
-}
-.rsvp .lead {
-  margin: 0 auto 25px;
-}
-.rsvp label {
-  letter-spacing: 0;
-}
-.rsvp input, .rsvp select, .rsvp textarea {
-  padding: 10px;
-}
-.rsvp textarea {
-  min-height: 95px;
-}
-.rsvp .field {
-  margin-bottom: 16px;
-}
-.rsvp .submit {
-  padding: 11px;
-}
-.rsvp .wishes {
-  border-color: #ffffff70;
-  padding-top: 25px;
-}
-.rsvp .rsvp-edit {
-  margin: 4px 0 12px;
-  text-align: center;
-}
-.rsvp .rsvp-edit-button {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.rsvp .wish p.wish-attendance {
-  font-style: italic;
-  opacity: 0.85;
 }
 .sample-photo {
   filter: url(#sample-green);
@@ -604,7 +434,7 @@ body {
   font-size: 12px;
   line-height: 1.85;
 }
-.small, .micro, .status-note {
+.small, .micro {
   font-family: var(--modern-body);
 }
 .btn, .btn.btn-outline {
@@ -631,115 +461,6 @@ body {
   width: 13px;
   height: 13px;
 }
-.rsvp {
-  padding: 35px 23px 45px;
-  color: #304c35;
-}
-.rsvp> div:first-child {
-  padding: 28px 23px 22px;
-  backdrop-filter: blur(12px);
-  border: 1px solid #ffffffb0;
-}
-.rsvp h2 {
-  font-family: var(--modern-heading);
-  letter-spacing: -1px;
-  text-transform: none;
-  margin-bottom: 15px;
-}
-.rsvp .lead {
-  font-size: 10px;
-  line-height: 1.9;
-  margin-bottom: 0;
-  color: #6b7b62;
-}
-.rsvp form {
-  background: var(--modern-card);
-  padding: 26px 23px;
-  backdrop-filter: blur(12px);
-  border: 1px solid #ffffffb0;
-  margin: 0;
-}
-.rsvp label {
-  font-family: var(--modern-body);
-  font-weight: 500;
-  color: #5f7459;
-}
-.rsvp input, .rsvp select, .rsvp textarea {
-  font-family: var(--modern-body);
-  background: #f8faf3;
-  border: 1px solid #dce5d4;
-  min-height: 43px;
-  color: #304c35;
-}
-.rsvp .form-row {
-  gap: 8px;
-}
-.rsvp .char-count {
-  font-family: var(--modern-body);
-  color: #73816b;
-}
-.rsvp .submit {
-  font-size: 11px;
-  min-height: 43px;
-}
-.rsvp #rsvp-status {
-  font-family: var(--modern-body);
-  font-size: 9px;
-  line-height: 1.8;
-}
-.rsvp .wishes {
-  background: #f7fbefce;
-  border: 1px solid #ffffffb0;
-  padding: 23px;
-  margin-top: 18px;
-  backdrop-filter: blur(8px);
-}
-.rsvp .wishes-head h3 {
-  font-family: var(--modern-heading);
-  font-size: 19px;
-  letter-spacing: -0.5px;
-}
-.rsvp .wishes-head .muted, .rsvp .wish .micro, .rsvp .empty-wishes {
-  font-family: var(--modern-body);
-  color: #73816b;
-  font-size: 9px;
-}
-.rsvp .wish {
-  border-color: #dce5d4;
-}
-.rsvp .wish h4 {
-  font-family: var(--modern-body);
-  font-size: 12px;
-  font-weight: 600;
-}
-.rsvp .wish p {
-  font-family: var(--modern-body);
-  line-height: 1.8;
-}
-.rsvp .wishes-head {
-  gap: 8px;
-}
-.sound-button {
-  width: auto;
-  height: 39px;
-  padding: 0 15px;
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  align-items: center;
-  border: 1px solid #dae4d2;
-  background: #fcfef8ed;
-  box-shadow: 0 6px 25px #304c3520;
-  font-family: var(--modern-body);
-  font-size: 10px;
-  font-weight: 500;
-  backdrop-filter: blur(10px);
-  z-index: 35;
-}
-.sound-button .icon {
-  width: 14px;
-  height: 14px;
-}
 .soundtrack {
   padding: 35px 23px;
   background: #f5f8ee;
@@ -750,18 +471,10 @@ body {
   margin: 12px 0 4px;
   letter-spacing: -0.7px;
 }
-.toast {
-  font-family: var(--modern-body);
-  border-radius: 16px;
-  font-size: 11px;
-}
 .preview-mode .reveal {
   opacity: 1 !important;
   transform: none !important;
   transition: none !important;
-}
-.preview-mode .sound-button {
-  display: none !important;
 }
 :root {
   --modern-body: "DM Sans", Arial, sans-serif;
@@ -779,111 +492,13 @@ body {
 .btn, .btn.btn-outline {
   border-radius: 10px;
 }
-.rsvp> div:first-child {
-  text-align: center;
-  border-radius: 6px 35px 0 0;
-  background: #fffdf0e6;
-}
-.rsvp form {
-  border-radius: 0 0 6px 35px;
-}
-.rsvp h2 {
-  font-size: 37px;
-  font-weight: 400;
-}
-.rsvp input, .rsvp select, .rsvp textarea {
-  border-radius: 8px;
-}
-.rsvp .submit {
-  border-radius: 10px;
-}
-.rsvp .wishes {
-  border-radius: 6px 25px 6px 25px;
-}
 .soundtrack h2 {
   font-size: 34px;
   font-weight: 400;
 }
-.sound-button {
-  border-radius: 12px;
-}
-.rsvp .lead {
-  font-size: 11px;
-  line-height: 1.8;
-}
-.rsvp label {
-  font-size: 11px;
-}
-.rsvp input, .rsvp select, .rsvp textarea {
-  font-size: 12px;
-}
-.rsvp .char-count {
-  font-size: 9px;
-}
-.rsvp .wish p {
-  font-size: 12px;
-}
-.rsvp .empty-wishes {
-  font-size: 11px;
-  line-height: 1.8;
-}
-.music-help {
-  position: fixed;
-  z-index: 120;
-  bottom: 72px;
-  right: max(18px, calc((100vw - 450px) / 2 + 18px));
-  width: min(330px, calc(100vw - 36px));
-  padding: 22px;
-  background: #fffdf5f5;
-  border: 1px solid #d9d1b9;
-  border-radius: 6px 26px 6px 26px;
-  box-shadow: 0 15px 50px #3b43222b;
-  backdrop-filter: blur(12px);
-  font-family: "DM Sans", Arial, sans-serif;
-  color: #4a533c;
-}
-.music-help strong {
-  font-family: "DM Serif Display", Georgia, serif;
-  font-size: 23px;
-  font-weight: 400;
-}
-.music-help p {
-  font-size: 12px;
-  line-height: 1.7;
-  margin: 12px 0 17px;
-}
-.music-help> div {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.music-help #music-dismiss {
-  position: absolute;
-  top: 8px;
-  right: 11px;
-  background: transparent;
-  border: 0;
-  color: #738167;
-  font-size: 22px;
-  padding: 2px 6px;
-}
-.music-help .btn {
-  font-family: "DM Sans", Arial, sans-serif;
-  font-size: 10px;
-  padding: 11px 14px;
-}
-.sound-button {
-  min-width: 102px;
-}
 .page {
   --card-gutter: 23px;
   --card-padding: 23px;
-}
-.rsvp {
-  padding-inline: var(--card-gutter);
-}
-.rsvp> div:first-child, .rsvp form, .rsvp .wishes {
-  padding-inline: var(--card-padding);
 }
 :is([data-photo]):not([data-photo-state="ready"]) {
   opacity: 0;
@@ -893,75 +508,8 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.rsvp> div:first-child, .rsvp form {
-  background: rgb(255, 253, 244);
-  border: 1px solid var(--modern-border);
-  backdrop-filter: none;
-}
-
-.rsvp> div:first-child {
-  border-bottom: 0;
-}
-
-.rsvp form {
-  border-top: 0;
-  box-shadow: var(--modern-shadow);
-}
-
 :root {
   --modern-card: rgb(255, 253, 244);
-}
-
-.rsvp> div:first-child, .rsvp form, .rsvp .wishes {
-  background: var(--modern-card);
-  backdrop-filter: none;
-}
-
-.rsvp> div:first-child {
-  position: relative;
-  z-index: 2;
-  box-shadow: none;
-}
-
-.rsvp form {
-  position: relative;
-  margin-top: -1px;
-}
-
-.rsvp-hp {
-  position: absolute !important;
-  left: -9999px !important;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
-.sound-button.playing {
-  color: #fff;
-}
-
-#wishes-list {
-  max-height: 420px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(83, 97, 66, 0.35) transparent;
-}
-
-#wishes-list::-webkit-scrollbar {
-  width: 4px;
-}
-
-#wishes-list::-webkit-scrollbar-thumb {
-  background: rgba(83, 97, 66, 0.35);
-  border-radius: 4px;
-}
-
-#wishes-list.has-more {
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 48px), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 48px), transparent);
 }
 
 .btn:not(.btn-outline) {
@@ -979,21 +527,9 @@ body {
   border-color: #304c35;
 }
 
-.sound-button.playing {
-  background: #304c35;
-  border-color: #304c35;
-}
-
-.sound-button {
-  color: #304c35;
-}
-
 @media (min-width: 900px) {
   .page {
     margin: 0 0 0 auto;
-  }
-  .music-help {
-    right: 18px;
   }
 }
 
@@ -1004,227 +540,6 @@ body {
   .page {
     width: var(--col-w);
   }
-  .toast {
-    left: calc(100vw - var(--col-w) / 2);
-  }
-}
-
-.rsvp .wishes-loader {
-  margin: 0;
-  padding: 14px 0 6px;
-  text-align: center;
-  opacity: 0.65;
-}
-
-.rsvp .rsvp-closed {
-  margin: 0;
-  padding: 26px 23px;
-  background: var(--modern-card);
-  border: 1px solid #ffffffb0;
-  border-top: 0;
-  border-radius: 0 0 6px 35px;
-  backdrop-filter: blur(12px);
-  box-shadow: var(--modern-shadow);
-  font-family: var(--modern-body);
-  font-size: 13px;
-  line-height: 1.7;
-  text-align: center;
-  color: #344b36;
-}
-
-.rsvp .rsvp-edit {
-  font-family: var(--modern-body);
-  font-size: 11px;
-  line-height: 1.6;
-  color: #4f6448;
-}
-
-.rsvp> div:first-child, .rsvp form, .rsvp .rsvp-closed, .rsvp .wishes {
-  border-left: 3px solid #ac9b63;
-}
-
-.rsvp-fab {
-  position: fixed;
-  transform: translateY(12px);
-  display: inline-flex;
-  gap: 8px;
-  height: 39px;
-  padding: 0 15px;
-  border: 1px solid #304c35;
-  border-radius: 12px;
-  background: #304c35;
-  color: #fff;
-  font-family: var(--modern-body);
-  font-size: 10px;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.3s,
-    transform 0.3s,
-    visibility 0s linear 0.3s;
-}
-
-.rsvp-fab.shown {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: none;
-  transition: opacity 0.3s,
-    transform 0.3s;
-}
-
-.rsvp-fab .icon {
-  width: 14px;
-  height: 14px;
-}
-
-.rsvp .wish-suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.rsvp .wish-suggestions-label {
-  width: 100%;
-  margin: 0;
-  font-family: var(--modern-body);
-  font-size: 10px;
-  opacity: 0.75;
-}
-
-.rsvp .wish-chip {
-  font-family: var(--modern-body);
-  font-size: 11px;
-  line-height: 1.3;
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid #c9c1a2;
-  background: #fffdf4;
-  color: #304c35;
-  cursor: pointer;
-}
-
-.rsvp .wish-chip:hover {
-  border-color: #304c35;
-}
-
-.sound-button, .rsvp-fab {
-  width: 39px;
-  min-width: 0;
-  height: 39px;
-  padding: 0;
-  justify-content: center;
-}
-
-.sound-button .icon, .rsvp-fab .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.rsvp .clear-wrap {
-  position: relative;
-}
-
-.rsvp .clear-wrap input {
-  padding-right: 42px;
-}
-
-.rsvp .clear-wrap textarea {
-  padding-right: 42px;
-  min-height: 96px;
-}
-
-.rsvp .clear-field {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  transform: translateY(-50%);
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: #304c35;
-  opacity: 0.6;
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.rsvp .clear-wrap textarea+ .clear-field {
-  top: 8px;
-  transform: none;
-}
-
-.rsvp .clear-field:hover {
-  opacity: 1;
-}
-
-.rsvp .clear-wrap :placeholder-shown+ .clear-field {
-  display: none;
-}
-
-.sound-button {
-  left: max(15px, calc((100vw - 450px) / 2 + 15px));
-  right: auto;
-}
-
-.rsvp-fab {
-  box-shadow: 0 6px 25px #304c3520;
-  text-decoration: none;
-  white-space: nowrap;
-  font-weight: 500;
-  align-items: center;
-  bottom: 18px;
-  z-index: 16;
-  left: auto;
-  right: max(15px, calc((100vw - 450px) / 2 + 15px));
-}
-
-@media (min-width: 900px) {
-  .sound-button {
-    left: calc(100vw - var(--col-w) + 15px);
-    right: auto;
-  }
-  .rsvp-fab {
-    left: auto;
-    right: 18px;
-  }
-}
-
-.rsvp .field-warn {
-  position: absolute;
-  z-index: 5;
-  left: 0;
-  top: calc(100% + 6px);
-  margin: 0;
-  padding: 7px 12px;
-  border-radius: 8px;
-  background: #304c35;
-  color: #fff;
-  font-family: var(--modern-body);
-  font-size: 11px;
-  line-height: 1.4;
-  box-shadow: 0 6px 18px #283a2533;
-  animation: fieldWarnIn 0.2s ease-out;
-}
-
-.rsvp .field-warn::before {
-  content: "";
-  position: absolute;
-  left: 18px;
-  top: -5px;
-  width: 10px;
-  height: 10px;
-  background: inherit;
-  transform: rotate(45deg);
-}
-
-.rsvp [aria-invalid="true"] {
-  border-color: #b5654a;
 }
 @keyframes fieldWarnIn {
   from {
@@ -1232,26 +547,7 @@ body {
     transform: translateY(-4px);
   }
 }
-.rsvp .rsvp-next {
-  margin-top: 18px;
-  text-align: center;
-}
-.rsvp .rsvp-next-title {
-  margin: 0 0 12px;
-  font-family: var(--modern-body);
-  font-size: 13px;
-  color: #304c35;
-}
-.rsvp .rsvp-next-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-.rsvp .rsvp-next-actions .btn {
-  margin: 0;
-}
-select, .rsvp select {
+select {
   -webkit-appearance: none;
   appearance: none;
   padding-right: 36px;
@@ -1259,11 +555,4 @@ select, .rsvp select {
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 12px 8px;
-}
-.rsvp .form-row {
-  grid-template-columns: 1fr 98px;
-}
-.rsvp select {
-  padding-right: 28px;
-  background-position: right 10px center;
 }

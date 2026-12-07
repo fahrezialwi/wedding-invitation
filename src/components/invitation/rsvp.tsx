@@ -5,6 +5,8 @@ import { useInvitation } from "@/components/invitation/context";
 import { MapLink, useSaveCalendar } from "@/components/invitation/event";
 import { Icon } from "@/components/invitation/icons";
 import { useReveal } from "@/components/invitation/reveal";
+import { button } from "@/components/invitation/ui";
+import { cn } from "@/lib/cn";
 import { wishDate } from "@/lib/invitation/format";
 import { isRsvpOpen, rsvpDeadlineLabel } from "@/lib/rsvp-deadline";
 
@@ -23,6 +25,19 @@ const WISH_SUGGESTIONS = [
   ],
 ] as const;
 const SUGGESTION_TEXTS: readonly string[] = WISH_SUGGESTIONS.map(([, text]) => text);
+
+// Kartu RSVP: krem dengan garis emas di kiri (kepala, formulir, dan daftar ucapan).
+const card = (border: string) => cn("border border-solid", border, "border-l-[3px] border-l-[#ac9b63] bg-(--modern-card)");
+// Kolom isian (input, select, textarea).
+const control =
+  "rounded-[8px] border border-solid border-[#dce5d4] bg-[#f8faf3] p-2.5 min-h-[43px] font-body text-[12px] text-[#304c35] aria-invalid:border-[#b5654a]";
+const selectControl = cn(
+  control,
+  "select-arrow",
+  "bg-position-[right_10px_center] pr-7",
+);
+const labelText = "font-body text-[11px] font-medium tracking-normal text-[#5f7459]";
+const field = "mb-4";
 
 type Attendance = "yes" | "no";
 type Wish = { name: string; message: string; attendance?: string; created_at: string };
@@ -113,6 +128,8 @@ function useWishes() {
   return { wishes, error, hasMore, loading, loadMore, upsert };
 }
 
+const wishText = "m-0 mb-2 font-body text-[12px] leading-[1.8] whitespace-pre-wrap wrap-anywhere";
+
 function WishList({ data }: { data: ReturnType<typeof useWishes> }) {
   const { wishes, error, hasMore, loading, loadMore } = data;
   const list = useRef<HTMLDivElement>(null);
@@ -137,26 +154,40 @@ function WishList({ data }: { data: ReturnType<typeof useWishes> }) {
   }, [check, wishes]);
 
   return (
-    <div id="wishes-list" className={fade ? "has-more" : undefined} ref={list} onScroll={check}>
+    <div
+      id="wishes-list"
+      className={cn(
+        "max-h-[420px] overflow-y-auto overscroll-contain pr-1 [scrollbar-color:#53614259_transparent] [scrollbar-width:thin]",
+        "[&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-[4px] [&::-webkit-scrollbar-thumb]:bg-[#53614259]",
+        // Pudar di bawah selama masih ada ucapan di bawahnya.
+        fade && "[mask-image:linear-gradient(180deg,#000_calc(100%-48px),transparent)]",
+      )}
+      ref={list}
+      onScroll={check}
+    >
       {wishes?.length ? (
         <>
           {wishes.map((w) => (
-            <article className="wish" key={w.created_at + w.name}>
-              <h4>{w.name.slice(0, 100)}</h4>
+            <article className="border-0 border-b border-solid border-[#dce5d4] py-[15px]" key={w.created_at + w.name}>
+              <h4 className="m-0 mb-[5px] font-body text-[12px] font-semibold wrap-anywhere">{w.name.slice(0, 100)}</h4>
               {w.message.trim() ? (
-                <p>{w.message.slice(0, 500)}</p>
+                <p className={wishText}>{w.message.slice(0, 500)}</p>
               ) : (
-                <p className="wish-attendance">
+                <p className={cn(wishText, "italic opacity-85")}>
                   {w.attendance === "yes" ? "Akan hadir" : w.attendance === "no" ? "Berhalangan hadir" : "Telah mengonfirmasi"}
                 </p>
               )}
-              <div className="micro">{wishDate(w.created_at)}</div>
+              <div className="font-body text-[9px] leading-[1.6] tracking-[.2px] text-[#73816b]">{wishDate(w.created_at)}</div>
             </article>
           ))}
-          {hasMore && <p className="wishes-loader micro">{loading ? "Memuat ucapan…" : "Gulir untuk ucapan lainnya"}</p>}
+          {hasMore && (
+            <p className="m-0 px-0 pt-3.5 pb-1.5 text-center font-body text-[10px] leading-[1.6] tracking-[.2px] opacity-65">
+              {loading ? "Memuat ucapan…" : "Gulir untuk ucapan lainnya"}
+            </p>
+          )}
         </>
       ) : (
-        <p className="empty-wishes">
+        <p className="px-[5px] py-4 text-center font-body text-[11px] leading-[1.8] text-[#73816b]">
           {wishes
             ? "Jadilah yang pertama merangkai doa untuk kami."
             : error
@@ -172,15 +203,42 @@ type Field = "guest-name" | "wish-message";
 
 // Kolom dengan tombol × untuk mengosongkan (tampil hanya bila berisi, lewat CSS) dan
 // peringatan sendiri di bawahnya saat Kirim ditekan dengan kolom kosong.
-function ClearWrap({ id, warn, label, onClear, children }: { id: Field; warn?: string; label: string; onClear: () => void; children: ReactNode }) {
+// Kolomnya memakai class "peer" agar tombol × tersembunyi selama placeholder tampil (kolom kosong).
+function ClearWrap({
+  id,
+  warn,
+  label,
+  multiline,
+  onClear,
+  children,
+}: {
+  id: Field;
+  warn?: string;
+  label: string;
+  multiline?: boolean;
+  onClear: () => void;
+  children: ReactNode;
+}) {
   return (
-    <div className="clear-wrap">
+    <div className="relative">
       {children}
-      <button type="button" className="clear-field" aria-label={label} onClick={onClear}>
+      <button
+        type="button"
+        className={cn(
+          "absolute right-2 grid size-[26px] cursor-pointer place-items-center border-0 bg-transparent p-0 text-[20px] leading-none text-[#304c35] opacity-60 peer-placeholder-shown:hidden hover:opacity-100",
+          multiline ? "top-2" : "top-1/2 -translate-y-1/2",
+        )}
+        aria-label={label}
+        onClick={onClear}
+      >
         {"×"}
       </button>
       {warn && (
-        <p className="field-warn" id={`${id}-warn`} role="alert">
+        <p
+          className="absolute top-[calc(100%+6px)] left-0 z-[5] m-0 animate-[fieldWarnIn_.2s_ease-out] rounded-[8px] bg-[#304c35] px-3 py-[7px] font-body text-[11px] leading-[1.4] text-white shadow-[0_6px_18px_#283a2533] before:absolute before:-top-[5px] before:left-[18px] before:size-2.5 before:rotate-45 before:bg-inherit before:content-['']"
+          id={`${id}-warn`}
+          role="alert"
+        >
           {warn}
         </p>
       )}
@@ -300,29 +358,41 @@ export function Rsvp() {
 
   const going = saved?.attendance === "yes";
   return (
-    <section className="section rsvp" id="rsvp">
-      <div className={headReveal} ref={cardRef}>
-        <span className="section-number">{"06 / DOA & KEHADIRAN"}</span>
-        <h2>{"RSVP & Ucapan"}</h2>
-        <p className="lead">
+    <section className="section bg-none px-(--card-gutter) pt-[35px] pb-[45px] text-[#304c35]" id="rsvp">
+      <div
+        className={cn(
+          headReveal,
+          card("border-(--modern-border)"),
+          "relative z-[2] rounded-[6px_35px_0_0] border-b-0 px-(--card-padding) pt-7 pb-[22px] text-center",
+        )}
+        ref={cardRef}
+      >
+        <h2 className="mb-[15px] font-heading text-[37px] leading-[1.2] font-normal tracking-[-1px] normal-case">{"RSVP & Ucapan"}</h2>
+        <p className="mx-auto mt-0 mb-0 max-w-none font-body text-[11px] leading-[1.8] text-[#6b7b62]">
           {"Berikan harapan dan doa tulus Anda di sini. Kami sangat bersemangat untuk memulai perjalanan baru bersama."}
         </p>
       </div>
       <form
         id="rsvp-form"
-        className={headReveal}
+        className={cn(
+          headReveal,
+          card("border-(--modern-border)"),
+          "relative m-0 -mt-px rounded-[0_0_6px_35px] border-t-0 px-(--card-padding) py-[26px] text-left shadow-(--modern-shadow)",
+        )}
         noValidate
         ref={cardRef}
         onSubmit={submit}
         style={open ? undefined : { display: "none" }}
       >
         {/* Isian jebakan untuk bot; tersembunyi dari tamu. */}
-        <div className="rsvp-hp" aria-hidden="true">
-          <label htmlFor="rsvp-website">{"Website"}</label>
-          <input id="rsvp-website" name="website" tabIndex={-1} autoComplete="off" ref={honeypot} />
+        <div className="absolute -left-[9999px] size-px overflow-hidden" aria-hidden="true">
+          <label className={labelText} htmlFor="rsvp-website">
+            {"Website"}
+          </label>
+          <input className={control} id="rsvp-website" name="website" tabIndex={-1} autoComplete="off" ref={honeypot} />
         </div>
-        <div className="field">
-          <label htmlFor="guest-name">{"Nama lengkap *"}</label>
+        <div className={field}>
+          <label className={labelText} htmlFor="guest-name">{"Nama lengkap *"}</label>
           <ClearWrap
             id="guest-name"
             warn={warn["guest-name"]}
@@ -334,6 +404,7 @@ export function Rsvp() {
             }}
           >
             <input
+              className={cn(control, "peer pr-[42px]")}
               id="guest-name"
               name="name"
               required
@@ -350,10 +421,11 @@ export function Rsvp() {
             />
           </ClearWrap>
         </div>
-        <div className="form-row">
-          <div className="field">
-            <label htmlFor="attendance">{"Konfirmasi kehadiran *"}</label>
+        <div className="grid grid-cols-[1fr_98px] gap-2">
+          <div className={field}>
+            <label className={labelText} htmlFor="attendance">{"Konfirmasi kehadiran *"}</label>
             <select
+              className={selectControl}
               id="attendance"
               name="attendance"
               required
@@ -364,9 +436,10 @@ export function Rsvp() {
               <option value="no">{"Maaf, belum dapat hadir"}</option>
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="pax">{"Jumlah tamu"}</label>
+          <div className={field}>
+            <label className={labelText} htmlFor="pax">{"Jumlah tamu"}</label>
             <select
+              className={selectControl}
               id="pax"
               name="pax"
               value={pax}
@@ -380,12 +453,13 @@ export function Rsvp() {
             </select>
           </div>
         </div>
-        <div className="field">
-          <label htmlFor="wish-message">{"Doa & ucapan *"}</label>
+        <div className={field}>
+          <label className={labelText} htmlFor="wish-message">{"Doa & ucapan *"}</label>
           <ClearWrap
             id="wish-message"
             warn={warn["wish-message"]}
             label="Kosongkan ucapan"
+            multiline
             onClear={() => {
               setMessage("");
               clearWarn("wish-message");
@@ -393,6 +467,7 @@ export function Rsvp() {
             }}
           >
             <textarea
+              className={cn(control, "peer min-h-24 pr-[42px]")}
               id="wish-message"
               name="message"
               maxLength={500}
@@ -407,42 +482,51 @@ export function Rsvp() {
               {...fieldProps("wish-message")}
             ></textarea>
           </ClearWrap>
-          <div className="char-count">
+          <div className="mx-0 mt-1 mb-0 text-right font-body text-[9px] text-[#73816b]">
             <span id="message-count">{message.length}</span>
             {"/500"}
           </div>
           {/* Pilihan ucapan: sekali ketuk langsung mengisi kolom di atas. */}
-          <div className="wish-suggestions">
-            <p className="wish-suggestions-label">{"Atau pilih ucapan lain:"}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <p className="m-0 w-full font-body text-[10px] opacity-75">{"Atau pilih ucapan lain:"}</p>
             {WISH_SUGGESTIONS.map(([label, text]) => (
-              <button key={label} type="button" className="wish-chip" onClick={() => pickSuggestion(text)}>
+              <button
+                key={label}
+                type="button"
+                className="cursor-pointer rounded-[999px] border border-solid border-[#c9c1a2] bg-[#fffdf4] px-[11px] py-1.5 font-body text-[11px] leading-[1.3] text-[#304c35] hover:border-[#304c35]"
+                onClick={() => pickSuggestion(text)}>
                 {label}
               </button>
             ))}
           </div>
         </div>
         {saved?.name && (
-          <p id="rsvp-edit" className="rsvp-edit small">
+          <p id="rsvp-edit" className="mx-0 mt-1 mb-3 text-center font-body text-[11px] leading-[1.6] text-[#4f6448]">
             <span>{`Anda sudah mengisi konfirmasi atas nama ${saved.name}.`}</span>{" "}
-            <button type="button" id="rsvp-edit-button" className="rsvp-edit-button" onClick={editAnswer}>
+            <button
+              type="button"
+              id="rsvp-edit-button"
+              className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] font-bold text-inherit underline underline-offset-[3px]"
+              onClick={editAnswer}
+            >
               {"Ubah jawaban"}
             </button>
           </p>
         )}
-        <button className="btn submit" id="rsvp-submit" type="submit" disabled={sending}>
+        <button className={button("solid", "mt-[3px] min-h-[43px] w-full p-[11px] text-[11px]")} id="rsvp-submit" type="submit" disabled={sending}>
           <Icon name="mail" />
           <span id="submit-label">{sending ? "Mengirim…" : saved ? "Simpan perubahan" : "Kirim"}</span>
         </button>
-        <p id="rsvp-status" className="status-note" role="status" style={{ textAlign: "center", marginTop: "14px" }}>
+        <p id="rsvp-status" className="mt-3.5 text-center font-body text-[9px] leading-[1.8]" role="status">
           {status}
         </p>
         {/* Setelah tamu mengonfirmasi hadir (dari browser ini): simpan tanggal & buka lokasi. */}
-        <div className="rsvp-next" id="rsvp-next" hidden={!going}>
-          <p className="rsvp-next-title">{"Sampai jumpa di hari bahagia kami!"}</p>
-          <div className="rsvp-next-actions">
+        <div className="mt-[18px] text-center" id="rsvp-next" hidden={!going}>
+          <p className="m-0 mb-3 font-body text-[13px] text-[#304c35]">{"Sampai jumpa di hari bahagia kami!"}</p>
+          <div className="flex flex-wrap justify-center gap-2.5">
             <button
               type="button"
-              className="btn btn-outline"
+              className={button("outline", "m-0")}
               id="rsvp-calendar"
               data-track="Simpan ke Kalender (setelah RSVP)"
               onClick={saveCalendar}
@@ -450,19 +534,28 @@ export function Rsvp() {
               <Icon name="calendar" hidden />
               {"Simpan ke Kalender"}
             </button>
-            <MapLink className="btn btn-outline map-link" id="rsvp-map" data-track="Lihat Lokasi (setelah RSVP)" />
+            <MapLink className={button("outline", "m-0")} id="rsvp-map" data-track="Lihat Lokasi (setelah RSVP)" />
           </div>
         </div>
       </form>
       {/* Setelah batas RSVP form ditutup; daftar ucapan tetap tampil. Server juga menolak kiriman. */}
       {!open && (
-        <p id="rsvp-closed" className="rsvp-closed">
+        <p
+          id="rsvp-closed"
+          className={cn(
+            card("border-[#ffffffb0]"),
+            "m-0 rounded-[0_0_6px_35px] border-t-0 px-[23px] py-[26px] text-center font-body text-[13px] leading-[1.7] text-[#344b36] shadow-(--modern-shadow) backdrop-blur-[12px]",
+          )}
+        >
           {`Konfirmasi kehadiran sudah ditutup pada ${rsvpDeadlineLabel(config.rsvpDeadline)}. Terima kasih atas doa dan ucapan yang telah diberikan.`}
         </p>
       )}
-      <div className={`wishes ${wishesReveal}`} ref={wishesRef}>
-        <div className="wishes-head">
-          <h3>{"Doa yang terangkai"}</h3>
+      <div
+        className={cn(wishesReveal, card("border-[#ffffffb0]"), "mt-[18px] rounded-[6px_25px] px-(--card-padding) py-[23px] text-left")}
+        ref={wishesRef}
+      >
+        <div className="mb-5 flex items-center justify-between gap-2">
+          <h3 className="m-0 font-heading text-[19px] font-medium tracking-[-.5px]">{"Doa yang terangkai"}</h3>
         </div>
         <WishList data={wishData} />
       </div>

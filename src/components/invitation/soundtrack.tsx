@@ -2,6 +2,8 @@
 
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/invitation/icons";
+import { button } from "@/components/invitation/ui";
+import { cn } from "@/lib/cn";
 import { youtubeVideoId } from "@/lib/invitation/links";
 
 // Musik latar: lagu YouTube (pemutar tersembunyi) atau MP3 pilihan tamu bila YouTube gagal.
@@ -302,6 +304,11 @@ export function useSoundtrack(youtubeUrl: string, initialMp3: string, opened: bo
   };
 }
 
+// Tombol melayang (musik & RSVP): kotak 39px di bawah, sejajar tepi kolom undangan.
+export const floatingButton =
+  "fixed bottom-[18px] min-w-0 size-[39px] items-center justify-center gap-2 rounded-[12px] border border-solid p-0 font-body text-[10px] font-medium shadow-[0_6px_25px_#304c3520] [&_svg]:size-4";
+const helpFont = "font-[family-name:'DM_Sans',Arial,sans-serif]";
+
 // Tombol musik melayang, panel bantuan saat browser menahan suara, dan pemutar tersembunyi.
 // children tampil tepat setelah tombol musik (tombol melayang lain).
 export function SoundtrackControls({
@@ -324,7 +331,12 @@ export function SoundtrackControls({
         <div id="youtube-container" ref={soundtrack.hostRef} />
       </div>
       <button
-        className={playing ? "sound-button playing" : "sound-button"}
+        className={cn(
+          floatingButton,
+          "right-auto left-[max(15px,calc((100vw-450px)/2+15px))] z-[35] flex place-items-center backdrop-blur-[10px] min-[900px]:left-[calc(100vw-var(--col-w)+15px)] in-[.preview-mode]:hidden!",
+          // Saat musik diputar (aria-pressed) tombolnya hijau penuh.
+          "border-[#dae4d2] bg-[#fcfef8ed] text-[#304c35] aria-pressed:border-[#304c35] aria-pressed:bg-[#304c35] aria-pressed:text-white",
+        )}
         id="sound-button"
         hidden={!opened}
         aria-label={label}
@@ -337,17 +349,33 @@ export function SoundtrackControls({
       {children}
       {/* Satu-satunya <audio>: dipakai bila tamu memilih MP3 sendiri. */}
       <audio id="music" loop preload="none" ref={soundtrack.audioRef} src={initialMp3 || undefined}></audio>
-      <div id="music-help" className="music-help" hidden={!help.open} role="status">
-        <button type="button" id="music-dismiss" aria-label="Tutup bantuan musik" onClick={soundtrack.dismissHelp}>
+      <div
+        id="music-help"
+        className={cn(
+          helpFont,
+          "fixed right-[max(18px,calc((100vw-450px)/2+18px))] bottom-[72px] z-[120] w-[min(330px,calc(100vw-36px))] rounded-[6px_26px] border border-solid border-[#d9d1b9] bg-[#fffdf5f5] p-[22px] text-[#4a533c] shadow-[0_15px_50px_#3b43222b] backdrop-blur-[12px] min-[900px]:right-[18px]",
+        )}
+        hidden={!help.open}
+        role="status"
+      >
+        <button
+          type="button"
+          id="music-dismiss"
+          className="absolute top-2 right-[11px] border-0 bg-transparent px-1.5 py-0.5 text-[22px] text-[#738167]"
+          aria-label="Tutup bantuan musik"
+          onClick={soundtrack.dismissHelp}
+        >
           {"×"}
         </button>
-        <strong>{"Musik undangan"}</strong>
-        <p id="music-help-text">{help.text}</p>
-        <div>
-          <button type="button" id="music-retry" className="btn" onClick={soundtrack.retry}>
+        <strong className="font-[family-name:'DM_Serif_Display',Georgia,serif] text-[23px] font-normal">{"Musik undangan"}</strong>
+        <p id="music-help-text" className="mx-0 mt-3 mb-[17px] text-[12px] leading-[1.7]">
+          {help.text}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" id="music-retry" className={button("solid", cn("px-3.5", helpFont))} onClick={soundtrack.retry}>
             {"Aktifkan musik"}
           </button>
-          <button type="button" id="music-choose" className="btn btn-outline" onClick={() => fileRef.current?.click()}>
+          <button type="button" id="music-choose" className={button("outline", cn("px-3.5", helpFont))} onClick={() => fileRef.current?.click()}>
             {"Pilih MP3"}
           </button>
         </div>

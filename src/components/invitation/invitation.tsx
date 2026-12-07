@@ -10,7 +10,8 @@ import { Closing, Gift } from "@/components/invitation/gift";
 import { Hero, PhotoWall } from "@/components/invitation/hero";
 import { Icon, IconSprite } from "@/components/invitation/icons";
 import { Rsvp } from "@/components/invitation/rsvp";
-import { SoundtrackControls, useSoundtrack } from "@/components/invitation/soundtrack";
+import { floatingButton, SoundtrackControls, useSoundtrack } from "@/components/invitation/soundtrack";
+import { cn } from "@/lib/cn";
 import { config, couple, DEFAULT_GUEST, fullDate, guestFromUrl } from "@/lib/invitation/config";
 import { setupTracking } from "@/lib/invitation/tracking";
 import { isRsvpOpen } from "@/lib/rsvp-deadline";
@@ -157,7 +158,13 @@ export default function Invitation() {
       </main>
       <SoundtrackControls soundtrack={soundtrack} opened={opened} initialMp3={config.music || ""}>
         <a
-          className={fab ? "rsvp-fab shown" : "rsvp-fab"}
+          className={cn(
+            floatingButton,
+            "left-auto right-[max(15px,calc((100vw-450px)/2+15px))] z-[16] inline-flex border-[#304c35] bg-[#304c35] whitespace-nowrap text-white no-underline min-[900px]:right-[18px]",
+            fab
+              ? "visible pointer-events-auto opacity-100 [transform:none] [transition:opacity_.3s,transform_.3s]"
+              : "invisible pointer-events-none opacity-0 [transform:translateY(12px)] [transition:opacity_.3s,transform_.3s,visibility_0s_linear_.3s]",
+          )}
           id="rsvp-fab"
           href="#rsvp"
           aria-label="Konfirmasi Kehadiran"
@@ -173,7 +180,12 @@ export default function Invitation() {
           <Icon name="mail" hidden />
         </a>
       </SoundtrackControls>
-      <div className={toast.show ? "toast show" : "toast"} id="toast" role="status" aria-live="polite">
+      <div
+        className={cn(
+          "pointer-events-none fixed bottom-[30px] left-1/2 z-[150] max-w-[90vw] rounded-[16px] border border-solid border-[#c3b78088] bg-(--forest) px-[22px] py-[13px] text-center font-body text-[11px] text-(--paper) shadow-[0_5px_30px_#0002] [transition:opacity_.25s,transform_.25s] min-[900px]:left-[calc(100vw-var(--col-w)/2)]",
+          toast.show ? "opacity-100 [transform:translate(-50%,0)]" : "opacity-0 [transform:translate(-50%,20px)]",
+        )}
+        id="toast" role="status" aria-live="polite">
         {toast.text}
       </div>
       {viewer.dialogs}
