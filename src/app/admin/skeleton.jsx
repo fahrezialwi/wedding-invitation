@@ -152,7 +152,7 @@ function Beranda({ rows }) {
           "Undangan via WA",
           "Dibuka hari ini",
           "IP unik",
-          "Penerima link",
+          "Penerima yang membuka",
           "Penerima yang kembali lagi",
           "Rata-rata lama membaca",
           "RSVP masuk",

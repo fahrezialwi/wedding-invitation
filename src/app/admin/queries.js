@@ -33,7 +33,7 @@ export function fetchRsvp(sql, f, limit = LIMIT, offset = 0) {
       AND (${f.to}::date IS NULL OR (created_at AT TIME ZONE 'Asia/Jakarta')::date <= ${f.to}::date)
       AND (${f.status} <> 'hadir' OR attendance = 'yes')
       AND (${f.status} <> 'tidak' OR attendance = 'no')
-      AND (${f.status} <> 'ucapan' OR message <> '')
+      AND (${f.status} <> 'ucapan' OR trim(message) <> '')
     ORDER BY created_at DESC
     LIMIT ${limit} OFFSET ${offset}`;
 }
