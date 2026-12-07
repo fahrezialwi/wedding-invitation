@@ -165,6 +165,25 @@ await sql`
   SELECT * FROM events e
   WHERE e.session_id = '' OR NOT EXISTS (
     SELECT 1 FROM visit_kinds v WHERE v.session_id = e.session_id AND v.kind <> 'tamu')`;
+// Ketikan setengah jadi: WhatsApp membuat pratinjau link sambil nama diketik ("B", "Ba", "Bapak E", ...).
+// Nama dianggap ketikan setengah jadi bila: hanya punya pratinjau WhatsApp, tidak pernah dibuka tamu,
+// tidak ada RSVP-nya, dan merupakan awalan nama lain yang tercatat dalam 10 menit yang sama.
+await sql`
+  CREATE OR REPLACE VIEW sent_auto_hidden AS
+  WITH g AS (
+    SELECT lower(trim(invited_to)) AS k, max(invited_to) AS label, min(created_at) AS t,
+           bool_and(kind = 'wa') AS only_wa
+    FROM visit_kinds WHERE invited_to <> '' GROUP BY 1
+  )
+  SELECT a.k, a.label, a.t,
+    (SELECT b.label FROM g b
+      WHERE b.k <> a.k AND left(b.k, length(a.k)) = a.k AND abs(extract(epoch FROM b.t - a.t)) < 600
+      ORDER BY length(b.k) DESC LIMIT 1) AS lengkap
+  FROM g a
+  WHERE a.only_wa
+    AND NOT EXISTS (SELECT 1 FROM rsvp r WHERE r.invited_to <> '' AND lower(trim(r.invited_to)) = a.k)
+    AND EXISTS (SELECT 1 FROM g b
+      WHERE b.k <> a.k AND left(b.k, length(a.k)) = a.k AND abs(extract(epoch FROM b.t - a.t)) < 600)`;
 await sql`CREATE INDEX IF NOT EXISTS clicks_session_idx ON clicks (session_id)`;
 await sql`CREATE INDEX IF NOT EXISTS events_session_idx ON events (session_id)`;
 await sql`CREATE INDEX IF NOT EXISTS visits_session_idx ON visits (session_id)`;
@@ -180,6 +199,8 @@ await sql`
     into_label  text        NOT NULL DEFAULT '',
     created_at  timestamptz NOT NULL DEFAULT now()
   )`;
+// keep = tetap tampilkan nama yang sebenarnya akan disembunyikan otomatis (ketikan setengah jadi).
+await sql`ALTER TABLE sent_alias ADD COLUMN IF NOT EXISTS keep boolean NOT NULL DEFAULT false`;
 
 // Percobaan login admin yang salah (untuk mengunci sementara tebak-tebakan password).
 await sql`

@@ -104,7 +104,7 @@ export async function hideSent(formData) {
   if (label)
     await sql`
       INSERT INTO sent_alias (k, label) VALUES (${keyOf(label)}, ${label})
-      ON CONFLICT (k) DO UPDATE SET into_k = '', into_label = '', created_at = now()`;
+      ON CONFLICT (k) DO UPDATE SET into_k = '', into_label = '', keep = false, created_at = now()`;
   redirect(backTo(formData));
 }
 
@@ -120,11 +120,23 @@ export async function mergeSent(formData) {
   if (intoK === keyOf(label)) redirect(backTo(formData));
   await sql`
     INSERT INTO sent_alias (k, label, into_k, into_label) VALUES (${keyOf(label)}, ${label}, ${intoK}, ${intoLabel})
-    ON CONFLICT (k) DO UPDATE SET into_k = EXCLUDED.into_k, into_label = EXCLUDED.into_label, created_at = now()`;
+    ON CONFLICT (k) DO UPDATE SET into_k = EXCLUDED.into_k, into_label = EXCLUDED.into_label, keep = false,
+      created_at = now()`;
   // Nama lain yang dulu digabung ke nama ini ikut pindah ke tujuan baru.
   await sql`UPDATE sent_alias SET into_k = ${intoK}, into_label = ${intoLabel} WHERE into_k = ${keyOf(label)}`;
   // Tujuan tidak boleh tetap tersembunyi.
   await sql`DELETE FROM sent_alias WHERE k = ${intoK}`;
+  redirect(backTo(formData));
+}
+
+// Nama yang tersembunyi otomatis (dikira ketikan setengah jadi) tetap ditampilkan.
+export async function keepSent(formData) {
+  const sql = await guard();
+  const label = clean(formData.get("nama"), 100);
+  if (label)
+    await sql`
+      INSERT INTO sent_alias (k, label, keep) VALUES (${keyOf(label)}, ${label}, true)
+      ON CONFLICT (k) DO UPDATE SET into_k = '', into_label = '', keep = true, created_at = now()`;
   redirect(backTo(formData));
 }
 

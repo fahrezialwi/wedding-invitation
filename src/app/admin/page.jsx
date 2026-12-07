@@ -6,10 +6,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import wedding from "../../config/wedding.json";
-import { deleteRsvp, hideSent, login, logout, mergeSent, restoreSent, updateRsvp } from "./actions";
+import { deleteRsvp, hideSent, keepSent, login, logout, mergeSent, restoreSent, updateRsvp } from "./actions";
 import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
-import { PAGE_SIZE, SENT_FILTERS, fetchAliases, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
+import { PAGE_SIZE, SENT_FILTERS, fetchAliases, fetchAutoHidden, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
 import WaGenerator from "./wa-generator";
 import AutoFilter from "./auto-filter";
 import RefreshButton from "./refresh-button";
@@ -652,10 +652,11 @@ async function TabTerkirim({ sql, f, params }) {
   const page = pageOf(params, "hal");
   const per = perOf(params);
   const base = await siteUrl();
-  const [matched, all, aliases] = await Promise.all([
+  const [matched, all, aliases, autoHidden] = await Promise.all([
     fetchSent(sql, f),
     f.q || f.status ? fetchSent(sql, { ...f, q: "", status: "" }) : null,
     fetchAliases(sql),
+    fetchAutoHidden(sql),
   ]);
   const pool = all || matched;
   // Alamat halaman ini, agar setelah sembunyikan/gabung kembali ke halaman & filter yang sama.
@@ -823,6 +824,30 @@ async function TabTerkirim({ sql, f, params }) {
                   <input type="hidden" name="kembali" value={here} />
                   <SubmitButton className={s.linkButton} pendingText="Membatalkan…">
                     Batalkan
+                  </SubmitButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {autoHidden.length > 0 && (
+        <details className={s.tidyList}>
+          <summary>Disembunyikan otomatis: ketikan setengah jadi ({autoHidden.length})</summary>
+          <p className={s.note}>
+            WhatsApp membuat pratinjau link sambil nama diketik, jadi setiap ketikan ikut tercatat. Nama di
+            bawah hanya punya pratinjau WhatsApp, tidak pernah dibuka, tanpa RSVP, dan merupakan awal dari nama
+            lain yang dibuat dalam 10 menit yang sama. Tekan Tampilkan bila ternyata nama asli.
+          </p>
+          <ul>
+            {autoHidden.map((a) => (
+              <li key={a.k}>
+                <b>{a.label}</b> <span className={s.muted}>→ {a.lengkap}</span>
+                <form action={keepSent} className={s.inline}>
+                  <input type="hidden" name="nama" value={a.label} />
+                  <input type="hidden" name="kembali" value={here} />
+                  <SubmitButton className={s.linkButton} pendingText="Menampilkan…">
+                    Tampilkan
                   </SubmitButton>
                 </form>
               </li>

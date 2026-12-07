@@ -78,7 +78,16 @@ export const SENT_FILTERS = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig
 
 // Nama yang disembunyikan / digabung (untuk ditampilkan dan dibatalkan di Undangan Terkirim).
 export function fetchAliases(sql) {
-  return sql`SELECT k, label, into_k, into_label, created_at FROM sent_alias ORDER BY created_at DESC`;
+  return sql`SELECT k, label, into_k, into_label, created_at FROM sent_alias WHERE NOT keep ORDER BY created_at DESC`;
+}
+
+// Ketikan setengah jadi yang disembunyikan otomatis (yang belum ditandai tetap tampil / dirapikan manual).
+export function fetchAutoHidden(sql) {
+  return sql`
+    SELECT h.k, h.label, h.lengkap, h.t FROM sent_auto_hidden h
+    LEFT JOIN sent_alias a ON a.k = h.k
+    WHERE a.k IS NULL
+    ORDER BY h.t DESC, length(h.k) DESC`;
 }
 
 export async function fetchSent(sql, f) {
@@ -109,7 +118,10 @@ export async function fetchSent(sql, f) {
         FROM rsvp WHERE invited_to <> ''
       ) u
       LEFT JOIN sent_alias a ON a.k = u.k
-      WHERE a.k IS NULL OR a.into_k <> ''
+      LEFT JOIN sent_auto_hidden h ON h.k = u.k
+      -- Dibuang: disembunyikan manual, atau ketikan setengah jadi (kecuali ditandai tetap tampil).
+      WHERE (a.k IS NULL OR a.into_k <> '' OR a.keep)
+        AND (h.k IS NULL OR a.keep OR a.into_k <> '')
     ) k
     LEFT JOIN (
       SELECT DISTINCT ON (mk) mk AS k, name, attendance, pax FROM (
