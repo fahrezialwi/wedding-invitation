@@ -881,7 +881,6 @@ export function initializeInvitation() {
         : "Terima kasih, konfirmasi Anda sudah kami terima.";
       toast(data.updated ? "Jawaban Anda sudah diperbarui." : "Terima kasih. Konfirmasi Anda sudah terkirim.");
       showEditRsvp();
-      updateRsvpFab();
     } catch (err) {
       $("#rsvp-status").textContent = err.message;
       toast(err.message);
@@ -900,31 +899,16 @@ export function initializeInvitation() {
     $("#wish-message").value = wishSuggestions[0];
     $("#message-count").textContent = wishSuggestions[0].length;
   }
-  // Tombol melayang "Konfirmasi Kehadiran": muncul setelah tamu menggulir melewati layar
-  // pertama; hilang saat bagian RSVP terlihat, setelah tamu mengisi, atau setelah batas RSVP.
-  let rsvpInView = false;
+  // Tombol melayang "Konfirmasi Kehadiran": selalu tampil setelah sampul dibuka, seperti tombol musik.
   function updateRsvpFab() {
     const fab = $("#rsvp-fab");
     if (!fab) return;
-    const show =
-      opened &&
-      !rsvpInView &&
-      !savedRsvp() &&
-      isRsvpOpen(WEDDING_CONFIG.rsvpDeadline) &&
-      window.scrollY > window.innerHeight * 0.8 &&
-      !document.documentElement.classList.contains("preview-mode");
+    const show = opened && !document.documentElement.classList.contains("preview-mode");
     fab.classList.toggle("shown", show);
     fab.setAttribute("aria-hidden", String(!show));
     fab.tabIndex = show ? 0 : -1;
   }
-  if ("IntersectionObserver" in window) {
-    const rsvpWatch = new IntersectionObserver((entries) => {
-      rsvpInView = entries.some((it) => it.isIntersecting);
-      updateRsvpFab();
-    });
-    rsvpWatch.observe($("#rsvp"));
-  }
-  listen(window, "scroll", updateRsvpFab, { passive: true });
+  listen($("#open-invitation"), "click", updateRsvpFab);
   listen($("#rsvp-fab"), "click", (e) => {
     e.preventDefault();
     $("#rsvp").scrollIntoView({ behavior: "smooth", block: "start" });
