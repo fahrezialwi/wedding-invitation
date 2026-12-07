@@ -776,19 +776,38 @@ export function initializeInvitation() {
   );
   // Ubah jawaban: setelah mengirim, browser menyimpan kunci rahasia dari server. Selama kunci
   // itu ada, kiriman berikutnya dari browser ini mengubah jawaban lama (bukan menambah baru).
-  const rsvpKey = "rsvp-mine";
-  function savedRsvp() {
+  // Disimpan per nama link (?to= / ?kepada=), agar satu HP yang membuka dua undangan berbeda
+  // (mis. suami & istri) punya konfirmasinya masing-masing. Link umum memakai simpanan bersama.
+  const legacyRsvpKey = "rsvp-mine";
+  const rsvpLink = (urlParams.get("kepada") || urlParams.get("to") || "").trim().toLowerCase();
+  const rsvpKey = rsvpLink ? `${legacyRsvpKey}:${rsvpLink}` : legacyRsvpKey;
+  const readRsvp = (key) => {
     try {
-      const s = JSON.parse(localStorage.getItem(rsvpKey) || "null");
+      const s = JSON.parse(localStorage.getItem(key) || "null");
       return s && s.id && s.token ? s : null;
     } catch {
       return null;
     }
+  };
+  // Simpanan lama (sebelum per link) tidak mencatat link-nya. Dipakai untuk link bernama hanya
+  // bila nama yang diisi cocok dengan nama link (kata pertama sama), lalu dipindah ke kunci link itu.
+  function legacyForLink() {
+    const s = readRsvp(legacyRsvpKey);
+    if (!s || s.link !== undefined) return null;
+    const first = (v) => String(v || "").trim().toLowerCase().split(/\s+/)[0];
+    return first(s.name) && first(s.name) === first(rsvpLink) ? s : null;
+  }
+  function savedRsvp() {
+    const own = readRsvp(rsvpKey);
+    if (own || !rsvpLink) return own;
+    const legacy = legacyForLink();
+    if (legacy) rememberRsvp(legacy);
+    return legacy;
   }
   function rememberRsvp(r) {
     try {
       const { id, token, name, attendance, pax, message } = r;
-      localStorage.setItem(rsvpKey, JSON.stringify({ id, token, name, attendance, pax, message }));
+      localStorage.setItem(rsvpKey, JSON.stringify({ id, token, name, attendance, pax, message, link: rsvpLink }));
     } catch {}
   }
   function showEditRsvp() {
