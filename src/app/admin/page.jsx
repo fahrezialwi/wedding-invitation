@@ -386,6 +386,8 @@ async function TabRangkuman({ sql, params }) {
     ]);
   stat.terkirim_ig = sent.filter((g) => g.lewat_meta).length;
   stat.terkirim_wa = sent.filter((g) => g.lewat_wa).length;
+  // Sama dengan kotak "Belum dibuka" di Undangan Terkirim.
+  stat.belum = sent.filter((g) => g.status === "belum").length;
 
   const devices = Object.entries(
     agents.reduce((acc, { user_agent }) => {
@@ -422,13 +424,12 @@ async function TabRangkuman({ sql, params }) {
         <Stat label="Dibuka hari ini" value={stat.hari_ini} href={`/admin?tab=pengunjung&dari=${today}&sampai=${today}`} />
         <Stat label="IP unik" value={stat.ip_unik} href="/admin?tab=pengunjung" />
         <Stat label="Penerima yang membuka" value={stat.penerima} href="/admin?tab=undangan-terkirim&status=pernah" />
+        <Stat label="Belum dibuka" value={stat.belum} href="/admin?tab=undangan-terkirim&status=belum" />
         <Stat label="Penerima yang kembali lagi" value={stat.kembali} href="/admin?tab=undangan-terkirim&status=kembali" />
         <Stat label="Rata-rata lama membaca" value={durasi(dur.rata)} />
         <Stat label="RSVP masuk" value={stat.rsvp} href="/admin?tab=rsvp-ucapan" />
         <Stat label="Ucapan" value={stat.ucapan} href="/admin?tab=rsvp-ucapan&status=ucapan" />
         <Stat label="Hadir" value={stat.hadir} href="/admin?tab=rsvp-ucapan&status=hadir" />
-        {/* Jumlah orang yang akan datang (RSVP hadir x jumlah orang), untuk perkiraan katering & kursi. */}
-        <Stat label="Orang akan datang" value={stat.orang} href="/admin?tab=rsvp-ucapan&status=hadir" />
         <Stat label="Tidak hadir" value={stat.tidak_hadir} href="/admin?tab=rsvp-ucapan&status=tidak" />
         <Stat label="Klik tombol" value={stat.klik} href="/admin?tab=aktivitas-klik" />
       </section>

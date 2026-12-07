@@ -153,12 +153,12 @@ function Beranda({ rows }) {
           "Dibuka hari ini",
           "IP unik",
           "Penerima yang membuka",
+          "Belum dibuka",
           "Penerima yang kembali lagi",
           "Rata-rata lama membaca",
           "RSVP masuk",
           "Ucapan",
           "Hadir",
-          "Orang akan datang",
           "Tidak hadir",
           "Klik tombol",
         ]}
