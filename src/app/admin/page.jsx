@@ -6,10 +6,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import wedding from "../../config/wedding.json";
-import { deleteRsvp, login, logout, updateRsvp } from "./actions";
+import { deleteRsvp, hideSent, login, logout, mergeSent, restoreSent, updateRsvp } from "./actions";
 import { isLoggedIn } from "./auth";
 import ConfirmButton from "./confirm-button";
-import { PAGE_SIZE, SENT_FILTERS, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
+import { PAGE_SIZE, SENT_FILTERS, fetchAliases, fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "./queries";
 import WaGenerator from "./wa-generator";
 import AutoFilter from "./auto-filter";
 import RefreshButton from "./refresh-button";
@@ -638,11 +638,16 @@ async function TabTerkirim({ sql, f, params }) {
   const page = pageOf(params, "hal");
   const per = perOf(params);
   const base = await siteUrl();
-  const [matched, all] = await Promise.all([
+  const [matched, all, aliases] = await Promise.all([
     fetchSent(sql, f),
     f.q || f.status ? fetchSent(sql, { ...f, q: "", status: "" }) : null,
+    fetchAliases(sql),
   ]);
   const pool = all || matched;
+  // Alamat halaman ini, agar setelah sembunyikan/gabung kembali ke halaman & filter yang sama.
+  const here = `/admin?${new URLSearchParams(
+    Object.entries(params).filter(([k, v]) => typeof v === "string" && k !== "tamu"),
+  )}`;
   const rows = matched.slice((page - 1) * per, page * per);
   const count = (st) => pool.filter((g) => g.status === st).length;
   // Klik kotak = filter status itu (pencarian tetap); klik lagi = lepas filter.
@@ -707,6 +712,7 @@ async function TabTerkirim({ sql, f, params }) {
               <th>Dibuka tamu</th>
               <th>RSVP</th>
               <th>Pengingat</th>
+              <th>Rapikan</th>
             </tr>
           </thead>
           <tbody>
@@ -753,13 +759,64 @@ async function TabTerkirim({ sql, f, params }) {
                     />
                   )}
                 </td>
+                <td>
+                  <details className={s.tidy}>
+                    <summary>Atur</summary>
+                    <div className={s.tidyBox}>
+                      <form action={mergeSent} className={s.tidyRow}>
+                        <input type="hidden" name="nama" value={g.invited_to} />
+                        <input type="hidden" name="kembali" value={here} />
+                        <input
+                          name="into"
+                          list="daftar-penerima"
+                          required
+                          placeholder="Gabungkan ke nama…"
+                          className={s.input}
+                        />
+                        <button className={s.buttonSmall}>Gabungkan</button>
+                      </form>
+                      <form action={hideSent}>
+                        <input type="hidden" name="nama" value={g.invited_to} />
+                        <input type="hidden" name="kembali" value={here} />
+                        <button className={s.linkDanger}>Sembunyikan dari daftar</button>
+                      </form>
+                    </div>
+                  </details>
+                </td>
               </tr>
             ))}
-            {!rows.length && <Empty cols={6}>Belum ada undangan yang terdeteksi.</Empty>}
+            {!rows.length && <Empty cols={7}>Belum ada undangan yang terdeteksi.</Empty>}
           </tbody>
         </table>
       </div>
+      <datalist id="daftar-penerima">
+        {pool.map((g) => (
+          <option key={g.invited_to} value={g.invited_to} />
+        ))}
+      </datalist>
       <Pager params={params} name="hal" page={page} total={matched.length} anchor="tabel" />
+      {aliases.length > 0 && (
+        <details className={s.tidyList}>
+          <summary>Nama yang dirapikan ({aliases.length})</summary>
+          <ul>
+            {aliases.map((a) => (
+              <li key={a.k}>
+                <b>{a.label}</b>{" "}
+                {a.into_k ? (
+                  <span className={s.muted}>digabung ke {a.into_label}</span>
+                ) : (
+                  <span className={s.muted}>disembunyikan</span>
+                )}
+                <form action={restoreSent} className={s.inline}>
+                  <input type="hidden" name="nama" value={a.label} />
+                  <input type="hidden" name="kembali" value={here} />
+                  <button className={s.linkButton}>Batalkan</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }
@@ -1361,21 +1418,24 @@ function langkah(item) {
 
 async function Perjalanan({ sql, nama, tab }) {
   const key = nama.trim().toLowerCase();
+  // Nama lain yang digabung ke tamu ini (di Undangan Terkirim) ikut ditampilkan.
+  const merged = await sql`SELECT k, label FROM sent_alias WHERE into_k = ${key}`;
+  const keys = [key, ...merged.map((m) => m.k)];
   const [visits, clicks, events, rsvps] = await Promise.all([
-    sql`SELECT * FROM visit_kinds WHERE lower(trim(invited_to)) = ${key} ORDER BY created_at`,
-    sql`SELECT * FROM clicks WHERE lower(trim(invited_to)) = ${key} ORDER BY created_at`,
-    sql`SELECT * FROM events WHERE lower(trim(invited_to)) = ${key} ORDER BY created_at`,
+    sql`SELECT * FROM visit_kinds WHERE lower(trim(invited_to)) = ANY(${keys}) ORDER BY created_at`,
+    sql`SELECT * FROM clicks WHERE lower(trim(invited_to)) = ANY(${keys}) ORDER BY created_at`,
+    sql`SELECT * FROM events WHERE lower(trim(invited_to)) = ANY(${keys}) ORDER BY created_at`,
     sql`
       SELECT r.id, r.name, r.attendance, r.pax, r.message, r.created_at, 'rsvp' AS jenis FROM rsvp r
-      WHERE lower(trim(r.invited_to)) = ${key}
+      WHERE lower(trim(r.invited_to)) = ANY(${keys})
       UNION ALL
       SELECT h.rsvp_id, h.name, h.attendance, h.pax, h.message, h.edited_at, 'ubah' FROM rsvp_history h
       JOIN rsvp r ON r.id = h.rsvp_id
-      WHERE lower(trim(r.invited_to)) = ${key}
+      WHERE lower(trim(r.invited_to)) = ANY(${keys})
       ORDER BY created_at`,
   ]);
   const base = await siteUrl();
-  const label = visits[0]?.invited_to || clicks[0]?.invited_to || nama;
+  const label = visits.find((v) => v.invited_to.trim().toLowerCase() === key)?.invited_to || nama;
   const param = visits.find((v) => v.param)?.param || "to";
   const tamu = visits.filter((v) => v.kind === "tamu");
   const pratinjau = visits.filter((v) => v.kind !== "tamu");
@@ -1413,6 +1473,9 @@ async function Perjalanan({ sql, nama, tab }) {
         ← Kembali
       </Link>
       <h2 className={s.h2}>Perjalanan: {label}</h2>
+      {merged.length > 0 && (
+        <p className={s.note}>Termasuk nama yang digabung: {merged.map((m) => m.label).join(", ")}.</p>
+      )}
       <section className={s.stats}>
         <Stat label="Kunjungan" value={tamu.length} />
         <Stat label="Total lama membaca" value={durasi(totalDurasi)} />

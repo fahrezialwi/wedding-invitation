@@ -87,6 +87,51 @@ export async function updateRsvp(formData) {
   redirect("/admin?tab=rsvp-ucapan&pesan=diubah");
 }
 
+// ===== Rapikan nama penerima di Undangan Terkirim =====
+// Kembali ke halaman asal (hanya alamat admin sendiri).
+const backTo = (formData) => {
+  const v = String(formData.get("kembali") || "");
+  return /^\/admin\?[^#\s]*$/.test(v) ? v : "/admin?tab=undangan-terkirim";
+};
+const keyOf = (v) => clean(v, 100).toLowerCase();
+
+export async function hideSent(formData) {
+  const sql = await guard();
+  const label = clean(formData.get("nama"), 100);
+  if (label)
+    await sql`
+      INSERT INTO sent_alias (k, label) VALUES (${keyOf(label)}, ${label})
+      ON CONFLICT (k) DO UPDATE SET into_k = '', into_label = '', created_at = now()`;
+  redirect(backTo(formData));
+}
+
+export async function mergeSent(formData) {
+  const sql = await guard();
+  const label = clean(formData.get("nama"), 100);
+  let intoLabel = clean(formData.get("into"), 100);
+  if (!label || !intoLabel || keyOf(label) === keyOf(intoLabel)) redirect(backTo(formData));
+  // Tujuan yang ternyata juga sudah digabung -> pakai tujuan akhirnya (tidak berantai).
+  const [target] = await sql`SELECT into_k, into_label FROM sent_alias WHERE k = ${keyOf(intoLabel)}`;
+  if (target?.into_k) intoLabel = target.into_label;
+  const intoK = keyOf(intoLabel);
+  if (intoK === keyOf(label)) redirect(backTo(formData));
+  await sql`
+    INSERT INTO sent_alias (k, label, into_k, into_label) VALUES (${keyOf(label)}, ${label}, ${intoK}, ${intoLabel})
+    ON CONFLICT (k) DO UPDATE SET into_k = EXCLUDED.into_k, into_label = EXCLUDED.into_label, created_at = now()`;
+  // Nama lain yang dulu digabung ke nama ini ikut pindah ke tujuan baru.
+  await sql`UPDATE sent_alias SET into_k = ${intoK}, into_label = ${intoLabel} WHERE into_k = ${keyOf(label)}`;
+  // Tujuan tidak boleh tetap tersembunyi.
+  await sql`DELETE FROM sent_alias WHERE k = ${intoK}`;
+  redirect(backTo(formData));
+}
+
+export async function restoreSent(formData) {
+  const sql = await guard();
+  const k = keyOf(formData.get("nama"));
+  if (k) await sql`DELETE FROM sent_alias WHERE k = ${k}`;
+  redirect(backTo(formData));
+}
+
 // Hapus satu RSVP/ucapan (mis. data uji atau kiriman ganda). Ucapan ikut hilang dari undangan.
 export async function deleteRsvp(formData) {
   const sql = await guard();

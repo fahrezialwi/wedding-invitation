@@ -76,6 +76,11 @@ export function fetchEvents(sql, f, limit = LIMIT, offset = 0) {
 // Nilai status yang berlaku untuk daftar Undangan Terkirim.
 export const SENT_FILTERS = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig", "wa"];
 
+// Nama yang disembunyikan / digabung (untuk ditampilkan dan dibatalkan di Undangan Terkirim).
+export function fetchAliases(sql) {
+  return sql`SELECT k, label, into_k, into_label, created_at FROM sent_alias ORDER BY created_at DESC`;
+}
+
 export async function fetchSent(sql, f) {
   const rows = await sql`
     SELECT max(k.label) AS invited_to,
@@ -90,17 +95,28 @@ export async function fetchSent(sql, f) {
            max(k.created_at) FILTER (WHERE k.kind = 'tamu') AS terakhir,
            max(r.name) AS rsvp_name, max(r.attendance) AS attendance, max(r.pax) AS pax
     FROM (
-      SELECT lower(trim(invited_to)) AS k, invited_to AS label, param, kind, created_at
-      FROM visit_kinds WHERE invited_to <> ''
-      -- Nama link dari RSVP juga dihitung: tamu bisa RSVP sebelum kunjungannya tercatat.
-      UNION ALL
-      SELECT lower(trim(invited_to)), invited_to, CASE WHEN is_nasution THEN 'kepada' ELSE 'to' END,
-             'rsvp', created_at
-      FROM rsvp WHERE invited_to <> ''
+      -- Nama yang digabung dihitung ke penerima tujuannya; yang disembunyikan dibuang.
+      SELECT coalesce(nullif(a.into_k, ''), u.k) AS k,
+             CASE WHEN a.into_k <> '' THEN a.into_label ELSE u.label END AS label,
+             u.param, u.kind, u.created_at
+      FROM (
+        SELECT lower(trim(invited_to)) AS k, invited_to AS label, param, kind, created_at
+        FROM visit_kinds WHERE invited_to <> ''
+        -- Nama link dari RSVP juga dihitung: tamu bisa RSVP sebelum kunjungannya tercatat.
+        UNION ALL
+        SELECT lower(trim(invited_to)), invited_to, CASE WHEN is_nasution THEN 'kepada' ELSE 'to' END,
+               'rsvp', created_at
+        FROM rsvp WHERE invited_to <> ''
+      ) u
+      LEFT JOIN sent_alias a ON a.k = u.k
+      WHERE a.k IS NULL OR a.into_k <> ''
     ) k
     LEFT JOIN (
-      SELECT DISTINCT ON (lower(trim(invited_to))) lower(trim(invited_to)) AS k, name, attendance, pax
-      FROM rsvp WHERE invited_to <> '' ORDER BY lower(trim(invited_to)), created_at DESC
+      SELECT DISTINCT ON (mk) mk AS k, name, attendance, pax FROM (
+        SELECT coalesce(nullif(a.into_k, ''), lower(trim(r.invited_to))) AS mk, r.*
+        FROM rsvp r LEFT JOIN sent_alias a ON a.k = lower(trim(r.invited_to))
+        WHERE r.invited_to <> ''
+      ) x ORDER BY mk, created_at DESC
     ) r ON r.k = k.k
     WHERE (${f.q} = '' OR k.label ILIKE ${like(f.q)})
     GROUP BY k.k

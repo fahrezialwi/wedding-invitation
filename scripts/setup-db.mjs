@@ -169,6 +169,18 @@ await sql`CREATE INDEX IF NOT EXISTS clicks_session_idx ON clicks (session_id)`;
 await sql`CREATE INDEX IF NOT EXISTS events_session_idx ON events (session_id)`;
 await sql`CREATE INDEX IF NOT EXISTS visits_session_idx ON visits (session_id)`;
 
+// Nama penerima link yang dirapikan di Undangan Terkirim (mis. salah ketik saat membuat link).
+//   into_k kosong  = disembunyikan dari daftar
+//   into_k terisi  = digabung ke penerima lain (kunjungannya ikut dihitung ke sana)
+await sql`
+  CREATE TABLE IF NOT EXISTS sent_alias (
+    k           text        PRIMARY KEY,
+    label       text        NOT NULL,
+    into_k      text        NOT NULL DEFAULT '',
+    into_label  text        NOT NULL DEFAULT '',
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`;
+
 // Percobaan login admin yang salah (untuk mengunci sementara tebak-tebakan password).
 await sql`
   CREATE TABLE IF NOT EXISTS admin_login_fails (

@@ -992,3 +992,55 @@
   font-weight: 600;
   color: #304c35;
 }
+
+
+/* Rapikan nama penerima (gabung / sembunyikan). */
+.tidy summary {
+  cursor: pointer;
+  color: #6b6f5c;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tidyBox {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  min-width: 260px;
+}
+.tidyRow {
+  display: flex;
+  gap: 6px;
+}
+.tidyRow .input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.linkDanger {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #9a4b3a;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.tidyList {
+  margin-top: 18px;
+  font-size: 13px;
+}
+.tidyList summary {
+  cursor: pointer;
+  color: #6b6f5c;
+}
+.tidyList ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.inline {
+  display: inline;
+  margin-left: 8px;
+}
