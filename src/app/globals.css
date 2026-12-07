@@ -5789,7 +5789,7 @@ body {
 }
 
 
-/* Tombol melayang ke form RSVP (muncul setelah tamu menggulir). */
+/* Tombol melayang ke form RSVP (muncul setelah tamu menggulir); bentuknya sama dengan tombol musik. */
 .rsvp-fab {
   position: fixed;
   z-index: 16;
@@ -5799,17 +5799,18 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 18px;
-  border-radius: 999px;
+  height: 39px;
+  padding: 0 15px;
+  border: 1px solid #304c35;
+  border-radius: 12px;
   background: #304c35;
-  color: #fffdf4;
+  color: #fff;
   font-family: var(--modern-body);
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  font-size: 10px;
+  font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 6px 20px #283a2533;
+  box-shadow: 0 6px 25px #304c3520;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
