@@ -1,5 +1,5 @@
-import initialConfig from "../config/wedding.json";
-import { isRsvpOpen, rsvpDeadlineLabel } from "./rsvp-deadline";
+import initialConfig from "@/config/wedding.json";
+import { isRsvpOpen, rsvpDeadlineLabel } from "@/lib/rsvp-deadline";
 
 // Preserve the original Olive interactions with lifecycle cleanup for React.
 export function initializeInvitation() {

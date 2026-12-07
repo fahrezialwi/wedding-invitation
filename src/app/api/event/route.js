@@ -1,6 +1,6 @@
 // API event: section yang dilihat, lama membaca, musik, progres video, dan foto galeri yang dibuka — per penerima link.
 import { neon } from "@neondatabase/serverless";
-import { clean, clientIp, isBot, param } from "../../../lib/track-server";
+import { clean, clientIp, isBot, param } from "@/lib/track-server";
 
 const TYPES = new Set(["section", "duration", "music", "video", "galeri", "perf"]);
 const RATE_LIMIT = 300;

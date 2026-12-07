@@ -1,0 +1,260 @@
+// Tab Undangan Terkirim.
+import Link from "next/link";
+import AutoFilter from "@/app/admin/_components/auto-filter";
+import ReminderButton from "@/app/admin/_components/reminder-button";
+import SubmitButton from "@/app/admin/_components/submit-button";
+import { hideSent, keepSent, mergeSent, restoreSent } from "@/app/admin/actions";
+import { SENT_FILTERS, fetchAliases, fetchAutoHidden, fetchSent } from "@/app/admin/_lib/queries";
+import { ModalButton } from "@/app/admin/_components/modal";
+import NameCombobox, { NamesProvider } from "@/app/admin/_components/name-combobox";
+import { inviteLink, reminderMessage } from "@/app/admin/_lib/wa-template";
+import { SENT_STATUS, lewat, pageOf, perOf, waktu } from "@/app/admin/_lib/format";
+import { siteUrl } from "@/app/admin/_lib/site-url";
+import { Empty, ExportLink, Pager, RsvpCell, Stat, TamuLink } from "@/app/admin/_components/ui";
+import s from "@/app/admin/admin.module.css";
+
+export async function TabTerkirim({ sql, f, params }) {
+  const page = pageOf(params, "hal");
+  const per = perOf(params);
+  const base = await siteUrl();
+  const [matched, all, aliases, autoHidden] = await Promise.all([
+    fetchSent(sql, f),
+    f.q || f.status ? fetchSent(sql, { ...f, q: "", status: "" }) : null,
+    fetchAliases(sql),
+    fetchAutoHidden(sql),
+  ]);
+  // Dikelompokkan per nama lengkap yang dikira dimaksud (ketikan terpanjang dulu).
+  const autoGroups = [
+    ...autoHidden.reduce((m, a) => m.set(a.lengkap, [...(m.get(a.lengkap) || []), a]), new Map()),
+  ].map(([lengkap, items]) => [lengkap, items.sort((x, y) => y.label.length - x.label.length)]);
+  const pool = all || matched;
+  // Alamat halaman ini, agar setelah sembunyikan/gabung kembali ke halaman & filter yang sama.
+  const here = `/admin?${new URLSearchParams(
+    Object.entries(params).filter(([k, v]) => typeof v === "string" && k !== "tamu"),
+  )}`;
+  const rows = matched.slice((page - 1) * per, page * per);
+  const count = (st) => pool.filter((g) => g.status === st).length;
+  // Klik kotak = filter status itu (pencarian tetap); klik lagi = lepas filter.
+  const sentHref = (st) => {
+    const q = new URLSearchParams({ tab: "undangan-terkirim" });
+    if (f.q) q.set("q", f.q);
+    if (st) q.set("status", st);
+    return `/admin?${q}`;
+  };
+  return (
+    <section className={s.section}>
+      <section className={s.stats}>
+        <Stat label="Penerima link" value={pool.length} href={sentHref("")} active={!f.status} />
+        {[
+          ["ig", pool.filter((g) => g.lewat_meta).length],
+          ["wa", pool.filter((g) => g.lewat_wa).length],
+          ["belum", count("belum")],
+          ["dibuka", count("dibuka")],
+          ["rsvp", count("rsvp")],
+        ].map(([k, v]) => (
+          <Stat
+            key={k}
+            label={SENT_STATUS[k]}
+            value={v}
+            href={sentHref(f.status === k ? "" : k)}
+            active={f.status === k}
+          />
+        ))}
+      </section>
+      <AutoFilter className={s.filters}>
+        <input type="hidden" name="tab" value="undangan-terkirim" />
+        <input name="q" defaultValue={f.q} placeholder="Cari nama penerima" className={`${s.input} ${s.search}`} />
+        <select name="status" defaultValue={SENT_FILTERS.includes(f.status) ? f.status : ""} className={s.input}>
+          <option value="">Semua status</option>
+          {Object.entries(SENT_STATUS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        {(f.q || f.status) && (
+          <Link href="/admin?tab=undangan-terkirim" className={s.resetButton}>
+            ✕ Reset
+          </Link>
+        )}
+        <ExportLink jenis="undangan" f={f} />
+      </AutoFilter>
+      <h2 className={s.h2} id="tabel">
+        Undangan ({matched.length})
+      </h2>
+      <p className={s.note}>
+        Salin pengingat = pesan WA berisi link pribadi penerima (hanya yang belum RSVP). Atur = gabungkan
+        nama salah ketik ke nama yang benar, atau sembunyikan dari daftar.
+      </p>
+      <NamesProvider names={pool.map((g) => g.invited_to)}>
+      <div className={s.tableWrap}>
+        <table className={s.table}>
+          <thead>
+            <tr>
+              <th>Penerima link</th>
+              <th>Dikirim</th>
+              <th>Status</th>
+              <th>Dibuka tamu</th>
+              <th>RSVP</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((g) => (
+              <tr key={g.invited_to}>
+                <td>
+                  <div className={s.strong}>
+                    <TamuLink tab="undangan-terkirim" nama={g.invited_to} />
+                  </div>
+                  <div className={s.muted}>?{g.param || "to"}=</div>
+                </td>
+                <td className={s.nowrap}>
+                  {g.dikirim ? (
+                    <>
+                      {waktu(g.dikirim)}
+                      <div className={s.muted}>via {lewat(g)}</div>
+                    </>
+                  ) : (
+                    <span className={s.muted}>Tidak terdeteksi</span>
+                  )}
+                </td>
+                <td>
+                  <span className={s[`st_${g.status}`]}>{SENT_STATUS[g.status]}</span>
+                </td>
+                <td className={s.nowrap}>
+                  {g.dibuka ? (
+                    <>
+                      {g.dibuka}× {g.dibuka > 1 && <span className={s.badge}>kembali</span>}
+                      <div className={s.muted}>terakhir {waktu(g.terakhir)}</div>
+                    </>
+                  ) : g.attendance ? (
+                    // Sudah RSVP tapi tidak ada kunjungan: RSVP masuk sebelum kunjungan mulai dicatat (6 Des 2026).
+                    <span className={s.muted}>tidak tercatat (sebelum pencatatan dimulai)</span>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td>
+                  <RsvpCell attendance={g.attendance} pax={g.pax} nama={g.rsvp_name} />
+                </td>
+                <td>
+                  <div className={s.aksi}>
+                    {g.status !== "rsvp" && (
+                      <ReminderButton
+                        text={reminderMessage(g.invited_to, inviteLink(base, g.invited_to, g.param))}
+                      />
+                    )}
+                  <ModalButton label="Atur" title={`Atur “${g.invited_to}”`} className={s.buttonSecondary}>
+                    <p className={s.modalText}>Gabungkan ke nama yang benar bila ini salah ketik atau orang yang sama.</p>
+                    <form action={mergeSent} className={s.tidyRow}>
+                      <input type="hidden" name="nama" value={g.invited_to} />
+                      <input type="hidden" name="kembali" value={here} />
+                      <NameCombobox
+                        name="into"
+                        required
+                        exclude={g.invited_to}
+                        placeholder="Gabungkan ke nama…"
+                        className={s.input}
+                      />
+                      <SubmitButton className={s.buttonSmall}>Gabungkan</SubmitButton>
+                    </form>
+                    <form action={hideSent} className={s.modalFoot}>
+                      <input type="hidden" name="nama" value={g.invited_to} />
+                      <input type="hidden" name="kembali" value={here} />
+                      <SubmitButton className={s.linkDanger}>Sembunyikan dari daftar</SubmitButton>
+                    </form>
+                  </ModalButton>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!rows.length && <Empty cols={6}>Belum ada undangan yang terdeteksi.</Empty>}
+          </tbody>
+        </table>
+      </div>
+      </NamesProvider>
+      <Pager params={params} name="hal" page={page} total={matched.length} anchor="tabel" />
+      {aliases.length > 0 && (
+        <details className={s.tidyList}>
+          <summary>Nama yang dirapikan ({aliases.length})</summary>
+          <div className={s.tidyScroll}>
+            <table className={s.table}>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Dirapikan menjadi</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {aliases.map((a) => (
+                  <tr key={a.k}>
+                    <td className={s.strong}>{a.label}</td>
+                    <td>
+                      {a.into_k ? (
+                        <>
+                          <span className={s.muted}>digabung ke</span> {a.into_label}
+                        </>
+                      ) : (
+                        <span className={s.muted}>disembunyikan</span>
+                      )}
+                    </td>
+                    <td>
+                      <form action={restoreSent}>
+                        <input type="hidden" name="nama" value={a.label} />
+                        <input type="hidden" name="kembali" value={here} />
+                        <SubmitButton className={s.linkButton} pendingText="Membatalkan…">
+                          Batalkan
+                        </SubmitButton>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      {autoHidden.length > 0 && (
+        <details className={s.tidyList}>
+          <summary>Disembunyikan otomatis: ketikan setengah jadi ({autoHidden.length})</summary>
+          <p className={s.note}>
+            WhatsApp membuat pratinjau link sambil nama diketik, jadi setiap ketikan ikut tercatat. Nama di
+            bawah hanya punya pratinjau WhatsApp, tidak pernah dibuka, tanpa RSVP, dan merupakan awal dari nama
+            lain yang dibuat dalam 10 menit yang sama. Klik sebuah nama bila ternyata nama asli, agar tampil lagi di tabel.
+          </p>
+          <div className={s.tidyScroll}>
+            <table className={s.table}>
+              <thead>
+                <tr>
+                  <th>Nama lengkap</th>
+                  <th>Ketikan yang disembunyikan (klik untuk menampilkan lagi)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {autoGroups.map(([lengkap, items]) => (
+                  <tr key={lengkap}>
+                    <td className={s.strong}>{lengkap}</td>
+                    <td>
+                      <div className={s.chips}>
+                        {items.map((a) => (
+                          <form key={a.k} action={keepSent}>
+                            <input type="hidden" name="nama" value={a.label} />
+                            <input type="hidden" name="kembali" value={here} />
+                            <SubmitButton className={s.chip} pendingText="…">
+                              {a.label}
+                            </SubmitButton>
+                          </form>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}

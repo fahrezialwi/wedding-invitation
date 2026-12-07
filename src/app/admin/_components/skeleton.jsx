@@ -3,40 +3,15 @@
 // Kerangka (skeleton) selama data admin dimuat. Bentuknya mengikuti tab yang dibuka:
 // label, filter, judul, dan kepala tabel asli tetap tampil; hanya isi data yang berkilau.
 import { useSearchParams } from "next/navigation";
-import wedding from "../../config/wedding.json";
-import s from "./admin.module.css";
+import wedding from "@/config/wedding.json";
+import { OLD_TABS, PER_OPTIONS, RSVP_STATUS, SENT_STATUS, TABS } from "@/app/admin/_lib/format";
+import s from "@/app/admin/admin.module.css";
 
 const Bar = ({ w = "100%", h = 12, m }) => (
   <span className={s.skel} style={{ width: w, height: h, margin: m }} aria-hidden="true" />
 );
 
-const PER_OPTIONS = [10, 25, 50];
-const TABS = [
-  ["beranda", "Beranda"],
-  ["pengunjung", "Pengunjung"],
-  ["undangan-terkirim", "Undangan Terkirim"],
-  ["rsvp-ucapan", "RSVP & Ucapan"],
-  ["aktivitas-klik", "Aktivitas Klik"],
-  ["template-undangan", "Template Undangan"],
-];
-const OLD_TABS = {
-  rangkuman: "beranda",
-  terkirim: "undangan-terkirim",
-  ucapan: "rsvp-ucapan",
-  klik: "aktivitas-klik",
-  undangan: "template-undangan",
-};
 const SUMBER = { asli: "Tamu asli", bot: "Pratinjau link & bot", semua: "Semua" };
-const RSVP_STATUS = { hadir: "Hadir", tidak: "Tidak hadir", ucapan: "Ada ucapan" };
-const SENT_STATUS = {
-  belum: "Belum dibuka",
-  dibuka: "Sudah dibuka",
-  rsvp: "Sudah RSVP",
-  pernah: "Pernah dibuka tamu",
-  kembali: "Dibuka lebih dari sekali",
-  ig: "Undangan via IG",
-  wa: "Undangan via WA",
-};
 
 // params: objek searchParams biasa (dari server) atau URLSearchParams (dari useSearchParams).
 function readTab(params) {

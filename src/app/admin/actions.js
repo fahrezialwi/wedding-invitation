@@ -5,7 +5,7 @@ import { neon } from "@neondatabase/serverless";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE, isLoggedIn, safeEqual, sessionToken } from "./auth";
+import { SESSION_COOKIE, isLoggedIn, safeEqual, sessionToken } from "@/app/admin/_lib/auth";
 
 const LOGIN_MAX_FAILS = 10;
 

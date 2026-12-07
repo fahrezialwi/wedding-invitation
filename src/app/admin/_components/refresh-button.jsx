@@ -3,7 +3,7 @@
 // Muat ulang data admin dari database tanpa memuat ulang seluruh halaman (filter & tab tetap).
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import s from "./admin.module.css";
+import s from "@/app/admin/admin.module.css";
 
 export default function RefreshButton() {
   const router = useRouter();

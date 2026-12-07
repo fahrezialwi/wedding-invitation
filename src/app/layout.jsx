@@ -1,6 +1,6 @@
 import { Scheherazade_New } from "next/font/google";
 import "./globals.css";
-import wedding from "../config/wedding.json";
+import wedding from "@/config/wedding.json";
 
 const arabic = Scheherazade_New({
   subsets: ["arabic"],

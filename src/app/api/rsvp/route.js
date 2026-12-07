@@ -1,8 +1,8 @@
 // API RSVP: GET = daftar ucapan publik, POST = simpan konfirmasi kehadiran ke Neon.
 import { createHash, randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
-import wedding from "../../../config/wedding.json";
-import { isRsvpOpen, rsvpDeadlineLabel } from "../../../lib/rsvp-deadline";
+import wedding from "@/config/wedding.json";
+import { isRsvpOpen, rsvpDeadlineLabel } from "@/lib/rsvp-deadline";
 
 // Batas kiriman per IP agar tidak mudah dispam. Dibuat longgar karena banyak tamu dari
 // operator seluler yang sama bisa berbagi satu IP publik (CGNAT).

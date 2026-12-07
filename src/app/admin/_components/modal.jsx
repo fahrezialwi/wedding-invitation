@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import s from "./admin.module.css";
+import s from "@/app/admin/admin.module.css";
 
 // Kerangka modal: <dialog> bawaan peramban (lapisan teratas, Esc menutup, latar diredupkan).
 function Dialog({ dialogRef, title, onClose, children }) {

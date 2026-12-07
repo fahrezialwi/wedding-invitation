@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useId, useMemo, useState } from "react";
-import s from "./admin.module.css";
+import s from "@/app/admin/admin.module.css";
 
 // Daftar nama dikirim sekali untuk satu tabel, bukan per baris.
 const NamesContext = createContext([]);

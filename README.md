@@ -16,9 +16,11 @@ Buka http://127.0.0.1:3147 setelah menjalankan npm run dev. Port pengembangan di
 ## Struktur
 
 - src/app: halaman App Router, metadata, dan CSS.
-- src/components: tampilan React dan controller interaksi.
+- src/app/admin: halaman admin. page.jsx hanya memilih tab; isi tiap tab di _tabs/, komponen di _components/, query & helper di _lib/ (folder berawalan _ tidak menjadi route).
+- src/components/invitation: tampilan React undangan dan controller interaksi.
 - src/lib/invitation-runtime.js: interaksi template dengan pembersihan listener, timer, observer, kamera, dan pemutar.
 - src/config/wedding.json: konten undangan, tautan, jadwal WIB, dan referensi foto.
+- Import memakai alias @/ (= src/, diatur di jsconfig.json).
 - public/assets: gambar, font, dan video yang diekstrak dari HTML.
 - olive-musik-diperbaiki.html: arsip sumber asli.
 

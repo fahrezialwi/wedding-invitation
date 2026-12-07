@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { copyText, inviteLink, waMessage, waUrl } from "./wa-template";
-import s from "./admin.module.css";
+import { copyText, inviteLink, waMessage, waUrl } from "@/app/admin/_lib/wa-template";
+import s from "@/app/admin/admin.module.css";
 
 // Pembuat pesan undangan WA: ketik nama -> pesan siap disalin/dikirim. Tidak menyimpan apa pun.
 export default function WaGenerator({ base }) {

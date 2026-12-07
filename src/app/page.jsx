@@ -1,5 +1,5 @@
-import Invitation from "../components/invitation";
-import InvitationController from "../components/invitation-controller";
+import Invitation from "@/components/invitation/invitation";
+import InvitationController from "@/components/invitation/invitation-controller";
 
 export default function Home() {
   return (

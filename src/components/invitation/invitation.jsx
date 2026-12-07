@@ -1,4 +1,4 @@
-import wedding from "../config/wedding.json";
+import wedding from "@/config/wedding.json";
 import {
   InvitationBackground,
   SectionHome,
@@ -13,7 +13,7 @@ import {
   SectionBehindStory,
   SectionPenutup,
   InvitationFooter,
-} from "./invitation-sections";
+} from "@/components/invitation/invitation-sections";
 
 export default function Invitation() {
   return (

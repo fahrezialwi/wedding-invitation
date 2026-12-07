@@ -1,7 +1,7 @@
 // Ekspor CSV (bisa dibuka di Excel / Google Sheets). Hanya untuk admin yang sudah masuk.
 import { neon } from "@neondatabase/serverless";
-import { isLoggedIn } from "../auth";
-import { fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "../queries";
+import { isLoggedIn } from "@/app/admin/_lib/auth";
+import { fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "@/app/admin/_lib/queries";
 
 const MAX_ROWS = 50000;
 

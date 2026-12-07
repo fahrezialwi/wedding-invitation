@@ -1,6 +1,6 @@
 // API klik: mencatat setiap tombol/tautan yang diklik tamu, beserta penerima link (?kepada= / ?to=).
 import { neon } from "@neondatabase/serverless";
-import { isBot } from "../../../lib/track-server";
+import { isBot } from "@/lib/track-server";
 
 // Batas catatan per IP agar tabel tidak dibanjiri.
 const RATE_LIMIT = 300;
