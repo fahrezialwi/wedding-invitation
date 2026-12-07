@@ -1,0 +1,108 @@
+/* Sampul: kartu foto di atas, penerima di tengah, tombol tepat di atas joglo. */
+.cover {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: min(450px, 100%);
+  height: 100svh;
+  background: var(--cover) center/cover no-repeat;
+  display: block;
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 50;
+  transition:
+    transform 1.5s ease,
+    opacity 1.5s ease;
+}
+.cover:before {
+  display: none;
+}
+.cover.opened {
+  transform: translate(-50%, -100%);
+  opacity: 0;
+}
+.cover-content {
+  position: static;
+  width: 100%;
+  padding: 0;
+}
+.cover-top {
+  position: absolute;
+  top: 10px;
+  left: 16%;
+  width: 68%;
+  padding: 0 10px 11px;
+  border: 1px solid #ffffff70;
+  border-radius: 0 0 17px 17px;
+  background: #ffffff3b;
+  box-shadow: 0 4px 30px #00000012;
+  backdrop-filter: blur(3px);
+}
+.cover-photo {
+  height: 25svh;
+  min-height: 125px;
+  border: 2px solid white;
+  overflow: hidden;
+  background: #deded7;
+  position: relative;
+}
+.cover-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+.cover h1 {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+}
+.cover-label {
+  font-size: 15px;
+  margin: 10px 0 2px;
+}
+.cover-greeting {
+  position: absolute;
+  top: 46%;
+  left: 10%;
+  width: 80%;
+  text-align: center;
+}
+.cover .greeting {
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 0 0 17px;
+}
+.cover .guest {
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+.cover .at-place {
+  font-size: 18px;
+  margin: 0;
+}
+.cover-open {
+  position: absolute;
+  top: 70%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.cover .btn {
+  font-size: 14px;
+  border-top: 2px solid white;
+  border-bottom: 2px solid white;
+  border-radius: 10px;
+  padding: 10px 23px;
+  min-height: 38px;
+}
+.cover .edition {
+  display: none;
+}

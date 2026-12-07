@@ -1,0 +1,302 @@
+/* Hadiah, konfirmasi, dan RSVP mengikuti posisi pada sumber. */
+.gift {
+  background: transparent;
+  color: var(--ink);
+  padding: 35px 18px 0;
+}
+.gift-shell {
+  border: 3px solid var(--forest);
+  border-radius: 200px;
+  background: var(--cover) center/cover;
+  padding: 55px 30px 65px;
+  margin: 0 auto 40px;
+  max-width: 365px;
+  box-shadow: 5px 5px 5px #0002;
+}
+.gift .split-heading {
+  font-size: 45px !important;
+  min-width: 180px;
+}
+.gift .lead {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 25px;
+}
+.gift-toggle {
+  display: none !important;
+}
+#gift-details {
+  display: block !important;
+}
+.gift-box {
+  margin: 12px 0 25px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.gift-box > svg {
+  display: none;
+}
+.gift-box .bank {
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0;
+  margin: 0 0 6px;
+}
+.gift-box .account {
+  font-size: 16px;
+  letter-spacing: 0;
+  line-height: 1.5;
+  margin: 0;
+}
+.gift-box .account-name {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 2px 0 13px;
+}
+.gift .gift-note {
+  font-size: 13px;
+  margin: 15px 0 0;
+}
+.gift .btn {
+  font-size: 11px;
+}
+.gift-address h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.gift-address p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+.gift-confirm {
+  padding: 20px 5px 0;
+}
+.gift-confirm .gift-shell {
+  padding-top: 50px;
+}
+.gift-confirm p {
+  font-size: 13px;
+}
+.gift-confirm form {
+  text-align: left;
+}
+.gift-confirm input,
+.gift-confirm textarea {
+  background: #ffffffb0;
+  border: 1px solid #687b5d;
+  border-radius: 0;
+  font-family: var(--serif);
+  font-size: 12px;
+  min-height: 37px;
+}
+.gift-confirm .field {
+  margin-bottom: 12px;
+}
+.gift-confirm label {
+  font-family: var(--serif);
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.gift-confirm input[type="file"] {
+  font-size: 10px;
+  padding: 6px;
+  max-width: 100%;
+}
+.gift-confirm .btn {
+  width: 100%;
+  border-radius: 3px;
+}
+.gift-confirm .status-note {
+  font-size: 10px;
+  text-align: center;
+  margin: 15px 0 0;
+}
+.rsvp {
+  background: transparent;
+  color: white;
+  padding: 35px 20px 50px;
+}
+.rsvp h2 {
+  font-family: var(--serif);
+  font-size: 25px;
+  text-transform: uppercase;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+.rsvp .lead {
+  font-size: 13px;
+  margin: 0 auto 25px;
+}
+.rsvp form {
+  margin-top: 0;
+}
+.rsvp label {
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.rsvp input,
+.rsvp select,
+.rsvp textarea {
+  font-family: var(--serif);
+  font-size: 12px;
+  background: #ffffffd9;
+  color: #344b36;
+  border: 1px solid #ced5c4;
+  border-radius: 2px;
+  min-height: 42px;
+  padding: 10px;
+}
+.rsvp textarea {
+  min-height: 95px;
+}
+.rsvp .field {
+  margin-bottom: 16px;
+}
+.rsvp .form-row {
+  grid-template-columns: 1fr 95px;
+}
+.rsvp .event-options {
+  margin-bottom: 18px;
+}
+.rsvp .event-options label {
+  background: #ffffffcc;
+  color: inherit;
+  font-size: 10px;
+  padding: 9px;
+}
+.rsvp .event-options input {
+  width: 13px;
+  height: 13px;
+  min-height: 0;
+  padding: 0;
+}
+.rsvp .event-options legend {
+  font-family: var(--serif);
+  font-size: 12px;
+}
+.rsvp .char-count,
+.rsvp .local-note {
+  color: #fff;
+  font-family: var(--serif);
+}
+.rsvp .local-note {
+  font-size: 10px;
+  line-height: 1.5;
+  margin-left: 0;
+  margin-right: 0;
+}
+.rsvp .submit {
+  border-radius: 3px;
+  font-size: 15px;
+  padding: 11px;
+}
+.rsvp .wishes {
+  border-color: #ffffff70;
+  padding-top: 25px;
+  margin-top: 25px;
+}
+.rsvp .wishes-head h3 {
+  font-size: 19px;
+}
+.rsvp .wishes-head .muted,
+.rsvp .wish .micro,
+.rsvp .empty-wishes {
+  color: #eef2e6;
+}
+.rsvp .wish {
+  border-color: #ffffff70;
+}
+.rsvp .wish h4 {
+  font-size: 16px;
+}
+.rsvp .wish p {
+  font-size: 13px;
+}
+.rsvp .rsvp-closed {
+  margin: 0 0 8px;
+  padding: 18px 16px;
+  border: 1px solid #ffffff70;
+  border-radius: 14px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #eef2e6;
+}
+.rsvp .rsvp-edit {
+  margin: 4px 0 12px;
+  text-align: center;
+  color: #eef2e6;
+}
+.rsvp .rsvp-edit-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.rsvp .wish p.wish-attendance {
+  font-style: italic;
+  opacity: 0.85;
+}
+.rsvp .empty-wishes {
+  font-size: 13px;
+}
+.rsvp #rsvp-status {
+  font-size: 11px;
+}
+.closing {
+  background: var(--cover) center/cover;
+  min-height: 100svh;
+  padding: 25svh 45px 290px;
+  display: block;
+}
+.closing h2 {
+  font-family: var(--serif);
+  font-size: 23px;
+  margin: 0 0 5px;
+}
+.closing .closing-names {
+  font-family: var(--serif);
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  margin: 0 0 22px;
+}
+.closing p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 auto 15px;
+  max-width: 340px;
+}
+.closing .tag {
+  font-size: 15px;
+  margin-top: 15px;
+}
+.footer {
+  background: white;
+  color: var(--green);
+  padding: 25px 20px 35px;
+}
+.footer .micro {
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.footer .script {
+  font-size: 35px;
+  margin: 0 0 10px;
+}
+.footer button {
+  color: #6d775e;
+  border-color: #6d775e55;
+  font-size: 10px;
+  margin-top: 18px;
+}

@@ -1,0 +1,76 @@
+/* Pembuka bergerak mengikuti video sumber; warna video diganti secara selektif. */
+.hero {
+  height: 100svh;
+  min-height: 700px;
+  padding: 0;
+  background: var(--frame) center/cover;
+  display: block;
+}
+.opening-video {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0 !important;
+}
+.hero .hero-copy {
+  position: relative;
+  height: 100%;
+  padding: 0;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 13svh;
+}
+.hero.motion-complete .hero-copy {
+  opacity: 1;
+}
+.hero .hero-eyebrow {
+  margin-bottom: 14px;
+}
+.hero-photo {
+  width: 64%;
+  height: 46svh;
+  max-height: 410px;
+  min-height: 290px;
+  border: 2px solid var(--forest);
+  border-radius: 150px 150px 0 0;
+  overflow: hidden;
+  background: #eee;
+}
+.hero-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero h2 {
+  font-family: var(--serif);
+  text-transform: uppercase;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 14px 0 3px;
+}
+.hero .hero-date,
+.hero .tag {
+  font-family: "Cormorant Infant", serif;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 1px;
+  font-style: normal;
+  margin: 0 0 3px;
+}
+.hero .scroll-hint {
+  font-family: "Cormorant Infant", serif;
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-top: 17px;
+}
+.hero .scroll-hint svg {
+  height: 17px;
+}

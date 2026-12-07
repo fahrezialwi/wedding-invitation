@@ -1,0 +1,848 @@
+/* Teks isi tetap nyaman dibaca pada lebar ponsel. */
+.split-heading em,
+.gallery h2 em {
+  margin-left: 0.17em;
+}
+.intro-card p,
+.photobooth-section p,
+.live p,
+.verse-text,
+.story-item p,
+.gift .lead,
+.closing p {
+  font-size: 12px;
+  line-height: 1.8;
+}
+.event .lead,
+.rsvp .lead {
+  font-size: 11px;
+  line-height: 1.8;
+}
+.profile-full {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.profile-family {
+  font-size: 11px;
+  line-height: 1.8;
+}
+.event-day,
+.event-time {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.event-venue {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.event-address {
+  font-size: 12px;
+  line-height: 1.8;
+}
+.gift .gift-note,
+.gift-address p,
+.gift-confirm p {
+  font-size: 11px;
+  line-height: 1.8;
+}
+.gift-confirm label,
+.rsvp label {
+  font-size: 11px;
+}
+.gift-confirm input,
+.gift-confirm textarea,
+.rsvp input,
+.rsvp select,
+.rsvp textarea {
+  font-size: 12px;
+}
+.rsvp .event-options label {
+  font-size: 10px;
+}
+.rsvp .local-note,
+.rsvp .char-count,
+.gift-confirm .status-note {
+  font-size: 9px;
+}
+.cover .greeting,
+.cover .at-place {
+  font-size: 11px;
+}
+.cover .greeting {
+  line-height: 1.65;
+}
+.soundtrack-status {
+  font-size: 10px;
+  line-height: 1.8;
+}
+.soundtrack .track-artist {
+  font-size: 11px;
+}
+.soundtrack-actions a {
+  font-size: 10px;
+}
+.rsvp .wish p {
+  font-size: 12px;
+}
+.rsvp .empty-wishes {
+  font-size: 11px;
+  line-height: 1.8;
+}
+@media (max-width: 450px) {
+  .profile-full {
+    font-size: 13px;
+  }
+  .profile-family {
+    font-size: 11px;
+  }
+  .cover .greeting,
+  .cover .at-place {
+    font-size: 11px;
+  }
+  .event .event-card {
+    padding-left: 23px;
+    padding-right: 23px;
+  }
+}
+.music-help {
+  position: fixed;
+  z-index: 120;
+  bottom: 72px;
+  right: max(18px, calc((100vw - 450px) / 2 + 18px));
+  width: min(330px, calc(100vw - 36px));
+  padding: 22px;
+  background: #fffdf5f5;
+  border: 1px solid #d9d1b9;
+  border-radius: 6px 26px 6px 26px;
+  box-shadow: 0 15px 50px #3b43222b;
+  backdrop-filter: blur(12px);
+  font-family: "DM Sans", Arial, sans-serif;
+  color: #4a533c;
+}
+.music-help strong {
+  font-family: "DM Serif Display", Georgia, serif;
+  font-size: 23px;
+  font-weight: 400;
+}
+.music-help p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 12px 0 17px;
+}
+.music-help > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.music-help #music-dismiss {
+  position: absolute;
+  top: 8px;
+  right: 11px;
+  background: transparent;
+  border: 0;
+  color: #738167;
+  font-size: 22px;
+  padding: 2px 6px;
+}
+.music-help .btn {
+  font-family: "DM Sans", Arial, sans-serif;
+  font-size: 10px;
+  padding: 11px 14px;
+}
+.sound-button {
+  min-width: 102px;
+}
+.soundtrack-actions {
+  row-gap: 10px;
+}
+.soundtrack-status {
+  min-height: 36px;
+}
+
+/* Satu acuan jarak horizontal untuk kartu isi, mengikuti kartu RSVP. */
+.footer-monogram {
+  display: block;
+  width: 160px;
+  height: auto;
+  margin: 0 auto 18px;
+  object-fit: contain;
+}
+
+.page {
+  --card-gutter: 23px;
+  --card-padding: 23px;
+}
+
+.save-date,
+.event,
+.photobooth-section,
+.live,
+.gallery,
+.gift,
+.rsvp,
+.closing {
+  padding-inline: var(--card-gutter);
+}
+
+.intro-card {
+  width: calc(100% - 2 * var(--card-gutter));
+  margin-inline: var(--card-gutter);
+}
+
+.profile {
+  padding-inline: var(--card-gutter);
+}
+
+.profile .profile-card,
+.event .event-card,
+.gift-shell {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.intro-card,
+.profile .profile-card,
+.save-date .arch,
+.event .event-heading,
+.event .event-card,
+.live > div,
+.gift-shell,
+.gift-confirm .gift-shell,
+.rsvp > div:first-child,
+.rsvp form,
+.rsvp .wishes,
+.closing > div {
+  padding-inline: var(--card-padding);
+}
+/* Rekening ditumpuk atas-bawah; nama bank dan nomor rekening sebaris, nama pemilik di bawahnya. */
+.bank-list .bank-item + .bank-item {
+  margin-top: 24px;
+}
+.bank-list .bank-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 10px;
+}
+/* Baris "BCA nomor" dan judul alamat bergaya seperti tanggal acara (.event-day). */
+.bank-list .bank,
+.bank-list .account,
+.gift .gift-address h3 {
+  margin: 0;
+  font-family: var(--modern-body) !important;
+  font-size: 14px !important;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: inherit;
+}
+.gift .gift-address h3 {
+  margin-bottom: 6px;
+}
+/* Nama pemilik rekening dan teks alamat bergaya seperti jam acara (.event-time). */
+.bank-list .account-name,
+.gift .gift-address p {
+  margin: 0 0 12px;
+  font-family: var(--modern-body) !important;
+  font-size: 12px !important;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0;
+  color: #708168;
+}
+/* Sampul disusun sebagai satu kolom: kartu foto, penerima, lalu tombol di atap joglo. */
+.cover-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2svh;
+  padding: 14svh 0 11svh;
+}
+.cover-top,
+.cover-greeting,
+.cover-open {
+  position: static;
+  transform: none;
+}
+.cover-top {
+  width: 80%;
+  padding: 10px 10px 20px;
+}
+.cover-photo {
+  height: 38svh;
+}
+.cover-greeting {
+  width: 80%;
+  padding: 16px 24px;
+}
+.cover-open {
+  margin-top: auto;
+}
+@media (max-height: 720px) {
+  .cover-content {
+    gap: 1.5svh;
+    padding-top: 8svh;
+    padding-bottom: 10svh;
+  }
+  .cover-photo {
+    height: 30svh;
+    min-height: 110px;
+  }
+}
+/* Bingkai foto sampul mengikuti foto lengkung di halaman pembuka. */
+.cover-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.cover-label {
+  order: -1;
+  margin: 0 0 14px;
+}
+.cover-photo {
+  width: 100%;
+  border-radius: 130px 130px 8px 8px;
+  border: 1px solid #a9925d;
+  box-shadow: 9px 12px 0 #c8b88d33;
+}
+.cover h1 {
+  margin-top: 18px;
+}
+.intro-card h2.bismillah {
+  font-family: var(--font-arabic), serif;
+  font-size: 24px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-align: center;
+  margin-bottom: 24px;
+}
+/* Kartu penerima sampul lebih kecil dan sedikit lebih ke bawah. */
+.cover-greeting {
+  width: 76%;
+  margin-top: 4svh;
+  padding: 12px 18px;
+  border-radius: 18px;
+}
+.cover .greeting,
+.cover .at-place {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cover .greeting {
+  margin-bottom: 4px;
+}
+.cover .guest {
+  font-size: 21px;
+  margin-bottom: 2px;
+}
+.cover-label,
+.hero .hero-eyebrow {
+  font-size: 12px;
+  /* Turun sedikit dari lengkungan atas tanpa menggeser foto di bawahnya. */
+  position: relative;
+  top: 6px;
+}
+.footer .tag {
+  font-family: var(--modern-heading);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+}
+
+/* Couple names use the original Wedding Event heading font. */
+.cover h1,
+.hero h2,
+.closing .closing-names,
+.profile-name,
+.profile-full {
+  font-family: var(--modern-heading) !important;
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.cover h1,
+.hero h2 {
+  font-size: clamp(40px, 10vw, 44px);
+  margin-top: 28px;
+}
+
+.cover-greeting {
+  background: #fffdf3;
+  backdrop-filter: none;
+}
+
+/* Keep the image description accessible without showing broken-image text. */
+:is([data-photo], .portrait img, #gallery-grid img, #gallery-stage-image, #lightbox-image):not([data-photo-state="ready"]) {
+  opacity: 0;
+}
+
+:is(.cover-photo, .hero-photo, .portrait, .gallery-stage, .gallery-tile) {
+  position: relative;
+}
+
+:is(.cover-photo, .hero-photo, .portrait, .gallery-stage, .gallery-tile, .lightbox):has(> img:not([hidden]):not([data-photo-state="ready"]):not([data-photo-state="error"]):not([data-photo-state="empty"]))::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -15px 0 0 -15px;
+  border: 3px solid #cbd0bc;
+  border-top-color: #536142;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: photo-loading-spin 0.85s linear infinite;
+}
+
+@keyframes photo-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+.event-location {
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.event-location .event-venue {
+  margin: 0 0 8px;
+}
+
+.event-location .event-address {
+  margin: 0;
+}
+
+.event-location-text .map-link {
+  margin-top: 22px;
+}
+
+.event-location-text .map-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.cover-photo, .hero-photo, .portrait, .gallery-stage, .gallery-tile, .lightbox)::after {
+    animation: none;
+  }
+}
+
+/* Judul dan pengantar kartu rata tengah, tetapi isian formulir tetap rata kiri. */
+.gift-confirm form {
+  text-align: left;
+}
+
+/* Tanggal pembuka lebih besar; ajakan gulir rata tengah dengan panah di bawah teks. */
+.hero .hero-date {
+  font-size: 12px;
+}
+.hero .scroll-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-inline: auto;
+  margin-top: 8px;
+  text-align: center;
+}
+
+/* Nama lengkap dan nama panggilan tampil bersama sebagai judul besar profil. */
+.profile .profile-name,
+.profile .profile-full {
+  font-size: clamp(22px, 6.6vw, 30px) !important;
+  font-weight: 400;
+  line-height: 1.2 !important;
+  letter-spacing: -1.2px;
+  color: inherit;
+  white-space: nowrap;
+}
+.profile .profile-name {
+  margin-bottom: 2px;
+}
+.profile .profile-full {
+  /* Nama panggilan dalam kurung, sejajar dengan padding kolom. */
+  margin: 0 12px 12px;
+}
+/* Disamakan dengan teks isi Photobooth (.photobooth-section p). */
+.profile .profile-family {
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* Sumber ayat disamakan ukurannya dengan teks ayat (.verse-text). */
+.save-date .verse-source {
+  font-size: 12px;
+}
+
+/* Behind Story memakai kartu Save The Date, tanpa ruang kosong untuk ilustrasi di bawahnya. */
+.behind-story {
+  min-height: 0;
+  padding-bottom: 60px;
+}
+.behind-story .verse-text {
+  margin: 0 auto 14px;
+}
+.behind-story .behind-story-closing {
+  margin: 22px auto 0;
+  font-style: italic;
+}
+
+/* Profil mempelai rata tengah. */
+.profile .profile-card {
+  text-align: center;
+}
+.profile .profile-card .btn {
+  margin-left: 0;
+}
+
+/* Section Photobooth disembunyikan sementara; hapus atribut hidden untuk menampilkannya lagi. */
+.photobooth-section[hidden] {
+  display: none !important;
+}
+
+/* Kartu salam pembuka rata tengah. */
+.intro-card,
+.intro-card p {
+  text-align: center;
+}
+
+/* Pratinjau YouTube untuk siaran langsung. */
+.live .live-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 18px 0 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1f2a1f;
+  box-shadow: 0 10px 28px #304c3526;
+}
+.live .live-video[hidden] {
+  display: none;
+}
+.live .live-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+/* Tombol "Tonton di YouTube" di bawah kartu putih Live Streaming. */
+.live .live-youtube-link {
+  display: flex;
+  width: fit-content;
+  margin: 18px auto 0;
+}
+.live .live-youtube-link[hidden] {
+  display: none;
+}
+.live .live-youtube-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Kotak Live Streaming (beserta tombol YouTube) berada di tengah section secara vertikal. */
+.live:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 45px;
+  padding-bottom: 45px;
+}
+
+/* Kartu nama tamu di sampul dan judul Galeri rata tengah. */
+.cover-greeting,
+.cover-greeting p,
+.gallery h2 {
+  text-align: center;
+}
+
+/* Kartu penutup (Terima Kasih) rata tengah. */
+.closing > div,
+.closing h2,
+.closing .closing-names,
+.closing p {
+  text-align: center;
+}
+.closing p {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Tombol konfirmasi hadiah lewat WhatsApp, di bawah kartu Wedding Gift. */
+.gift .gift-wa-confirm {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: fit-content;
+  margin: 20px auto 0;
+}
+.gift .gift-wa-confirm svg {
+  width: 16px;
+  height: 16px;
+}
+/* Alamat kirim kado di bawah rekening terakhir. */
+.gift .gift-address {
+  margin-top: 28px;
+}
+.gift .gift-address h3,
+.gift .gift-address p {
+  text-align: center;
+}
+.gift .gift-wa-note {
+  margin: 32px 0 0;
+}
+.gift .gift-wa-note + .gift-wa-confirm {
+  margin-top: 14px;
+}
+
+/* Tanda "&" di antara profil mempelai: krem seperti latar kartu, tanpa ornamen bunga/daun. */
+.and-flower .and {
+  color: var(--modern-card);
+  opacity: 1;
+}
+.and-flower::after {
+  content: none;
+}
+
+/* Kartu RSVP (judul + formulir) satu warna dan bergaris tepi coklat seperti kartu lain. */
+.rsvp > div:first-child,
+.rsvp form {
+  /* Krem solid (--modern-card tanpa transparansi) agar judul dan formulir tidak tampak beda warna. */
+  background: rgb(255, 253, 244);
+  border: 1px solid var(--modern-border);
+  backdrop-filter: none;
+}
+.rsvp > div:first-child {
+  border-bottom: 0;
+  box-shadow: none;
+}
+.rsvp form {
+  border-top: 0;
+  box-shadow: var(--modern-shadow);
+}
+
+/* Kartu penutup (Terima Kasih) bergaris tepi coklat seperti kartu lain. */
+.closing > div {
+  border: 1px solid var(--modern-border);
+}
+
+/* Semua kartu memakai krem solid (tanpa transparansi) supaya warnanya seragam di atas latar apa pun. */
+:root {
+  --modern-card: rgb(255, 253, 244);
+}
+.intro-card,
+.profile .profile-card,
+.save-date .arch,
+.event .event-heading,
+.event .event-card,
+.live > div,
+.gift-shell,
+.rsvp > div:first-child,
+.rsvp form,
+.rsvp .wishes,
+.closing > div,
+.cover-greeting {
+  background: var(--modern-card);
+  backdrop-filter: none;
+}
+/* Kartu Live Streaming bergaris tepi coklat seperti kartu lain. */
+.live > div {
+  border: 1px solid var(--modern-border);
+}
+/* Kartu judul Wedding Event bergaris tepi coklat seperti kartu lain. */
+.event .event-heading {
+  border: 1px solid var(--modern-border);
+}
+/* Jam acara bergaya sama dengan teks alamat (.event-address): tanpa latar kapsul. */
+.event .event-time {
+  display: block;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--modern-body);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0;
+  color: #708168;
+}
+/* Tanggal acara bergaya sama dengan nama tempat (.event-venue). */
+.event .event-day {
+  font-family: var(--modern-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+/* Video prewedding YouTube di atas foto Galeri. */
+.gallery .gallery-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 24px 0 14px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1f2a1f;
+  box-shadow: 0 10px 28px #304c3526;
+}
+.gallery .gallery-video[hidden] {
+  display: none;
+}
+.gallery .gallery-video {
+  display: block;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.gallery .gallery-video img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s;
+}
+.gallery .gallery-video:hover img {
+  transform: scale(1.03);
+}
+.gallery .gallery-video .video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 62px;
+  height: 62px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #ffffffd9;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px #0004;
+}
+.gallery .gallery-video .video-play::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  transform: translate(-50%, -50%);
+  border-style: solid;
+  border-width: 11px 0 11px 18px;
+  border-color: transparent transparent transparent #263a27;
+}
+
+/* Popup video prewedding: tampilan sama seperti popup foto, lebih lebar. */
+.video-lightbox {
+  width: min(960px, calc(100vw - 24px));
+  padding: 0;
+  overflow: hidden;
+}
+.video-lightbox .video-lightbox-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.video-lightbox iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Tombol geser kiri/kanan di popup foto galeri. */
+.lightbox .lightbox-nav {
+  position: absolute;
+  top: calc(50% - 22px);
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffffc7;
+  backdrop-filter: blur(8px);
+  color: #263a27;
+  font-size: 24px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0 0 3px;
+}
+.lightbox .lightbox-nav.prev {
+  left: 12px;
+}
+.lightbox .lightbox-nav.next {
+  right: 12px;
+}
+.lightbox .lightbox-nav[hidden] {
+  display: none;
+}
+
+/* Foto besar galeri disembunyikan; foto dibuka lewat popup dari grid. */
+.gallery .gallery-stage[hidden] {
+  display: none;
+}
+
+/* Kotak foto ke-9: tanda "Lihat lainnya" untuk menampilkan semua foto. */
+.gallery-tile.gallery-more .tile-number {
+  display: none;
+}
+.gallery-tile .gallery-more-label {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: #1f2a1fa6;
+  color: var(--cream, #fffdf4);
+  font-family: var(--modern-body);
+  text-align: center;
+}
+.gallery-tile .gallery-more-label strong {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.gallery-tile .gallery-more-label span {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* Judul RSVP berada di atas formulir: bayangan formulir tidak menimpa judul (penyebab beda warna),
+   dan formulir naik 1px agar tidak ada garis/celah di sambungan. */
+.rsvp > div:first-child {
+  position: relative;
+  /* Formulir juga z-index 1 dari aturan lain, jadi judul harus 2. */
+  z-index: 2;
+  box-shadow: none;
+}
+.rsvp form {
+  position: relative;
+  margin-top: -1px;
+}
+
+/* Galeri berlatar krem polos (latar aslinya). Live Streaming section sendiri dengan latar
+   parallax (transparan, memperlihatkan latar halaman) seperti Wedding Event. */
+.gallery {
+  background: #fbfcf7;
+}
+.live {
+  background: transparent;
+}

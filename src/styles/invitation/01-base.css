@@ -1,0 +1,332 @@
+/* Aset lokal hasil migrasi template Olive. */
+@font-face {
+  font-family: "Cormorant Infant";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/23938e36c9b2f237.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Cormorant Infant";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/assets/78492cc5c3200b78.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Pinyon Script";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/3683830e3bb3f1a2.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/1609a54fa3ad1abc.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/assets/8ab6a1db2d7caeb4.ttf) format("truetype");
+}
+
+:root {
+  --forest: #304632;
+  --green: #53694d;
+  --sage: #8c9a78;
+  --gold: #a58b51;
+  --cream: #f5edda;
+  --paper: #fcf8ed;
+  --ink: #34412f;
+  --muted: #6f755f;
+  --line: #a58b5155;
+  --art: url("/assets/6c7330ce2dbc5c74.webp");
+  --serif: "Cormorant Garamond", Georgia, serif;
+  --script: "Great Vibes", cursive;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 25px;
+}
+body {
+  margin: 0;
+  background: #e5dfcd;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.55;
+}
+body.locked {
+  overflow: hidden;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 5px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+svg {
+  display: block;
+}
+img {
+  display: block;
+  max-width: 100%;
+}
+[hidden] {
+  display: none !important;
+}
+.small,
+.eyebrow,
+.btn,
+.nav-label,
+label,
+.micro {
+  font-family: Arial, sans-serif;
+}
+.eyebrow {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 3px;
+  line-height: 1.8;
+}
+.micro {
+  font-size: 10px;
+  line-height: 1.65;
+  letter-spacing: 0.2px;
+}
+.small {
+  font-size: 12px;
+  line-height: 1.8;
+}
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+h1,
+h2,
+h3 {
+  font-weight: 500;
+}
+h2 {
+  font-size: 43px;
+  line-height: 1.12;
+  margin-bottom: 22px;
+}
+h3 {
+  font-size: 29px;
+  line-height: 1.25;
+  margin-bottom: 15px;
+}
+p {
+  margin-bottom: 20px;
+}
+.script {
+  font-family: var(--script);
+  font-weight: 400;
+}
+.muted {
+  color: var(--muted);
+}
+.gold {
+  color: var(--gold);
+}
+.btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 45px;
+  max-width: 100%;
+  padding: 13px 23px;
+  border: 1px solid var(--forest);
+  border-radius: 30px;
+  background: var(--forest);
+  color: var(--paper);
+  text-decoration: none;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 1.1px;
+  transition:
+    background 0.25s,
+    transform 0.25s;
+}
+.btn:hover {
+  background: #425d40;
+  transform: translateY(-2px);
+}
+.btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.btn.outline {
+  color: inherit;
+  background: transparent;
+  border-color: #7b875e;
+}
+.btn.outline:hover {
+  background: #e6e7d5;
+}
+.btn.light {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: inherit;
+}
+.icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ornament {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  justify-content: center;
+  margin: 24px auto;
+  color: var(--gold);
+}
+.ornament:before,
+.ornament:after {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+.ornament span {
+  font-size: 18px;
+  line-height: 1;
+}
+.section {
+  position: relative;
+  padding: 88px 40px;
+  text-align: center;
+  overflow: hidden;
+  scroll-margin-top: 0;
+}
+.section > * {
+  position: relative;
+  z-index: 1;
+}
+.section:after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border: 1px solid var(--line);
+  pointer-events: none;
+  z-index: 0;
+}
+.section .lead {
+  max-width: 360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.section-no-border:after {
+  display: none;
+}
+.section-number {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+.js .reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 1s ease,
+    transform 1s ease;
+}
+.js .reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.no-motion .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.petal {
+  position: absolute;
+  pointer-events: none;
+  width: 8px;
+  height: 14px;
+  border-radius: 0 80% 0 80%;
+  background: #a3ae8560;
+  animation: drift 14s linear infinite;
+  z-index: 2;
+}
+.petal:nth-child(2) {
+  left: 78%;
+  animation-delay: -4s;
+  animation-duration: 19s;
+}
+.petal:nth-child(3) {
+  left: 35%;
+  animation-delay: -10s;
+  animation-duration: 22s;
+}
+@keyframes drift {
+  0% {
+    top: -5%;
+    transform: translateX(0) rotate(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.6;
+  }
+  90% {
+    opacity: 0.6;
+  }
+  100% {
+    top: 100%;
+    transform: translateX(80px) rotate(300deg);
+    opacity: 0;
+  }
+}
