@@ -66,7 +66,6 @@ export default function NameCombobox({ name, options, defaultValue = "", placeho
           setOpen(true);
           setActive(-1);
         }}
-        onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
