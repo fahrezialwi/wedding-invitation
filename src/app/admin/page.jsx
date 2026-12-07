@@ -14,6 +14,7 @@ import WaGenerator from "./wa-generator";
 import AutoFilter from "./auto-filter";
 import RefreshButton from "./refresh-button";
 import ReminderButton from "./reminder-button";
+import SubmitButton from "./submit-button";
 import { perangkatDetail } from "./device";
 import { inviteLink, reminderMessage } from "./wa-template";
 import { ContentSkeleton } from "./skeleton";
@@ -712,8 +713,8 @@ async function TabTerkirim({ sql, f, params }) {
         Undangan ({matched.length})
       </h2>
       <p className={s.note}>
-        Penerima yang belum RSVP punya tombol Salin pengingat: pesan WA berisi link pribadinya, tinggal
-        ditempel di chat mereka.
+        Salin pengingat = pesan WA berisi link pribadi penerima (hanya yang belum RSVP). Atur = gabungkan
+        nama salah ketik ke nama yang benar, atau sembunyikan dari daftar.
       </p>
       <div className={s.tableWrap}>
         <table className={s.table}>
@@ -724,8 +725,7 @@ async function TabTerkirim({ sql, f, params }) {
               <th>Status</th>
               <th>Dibuka tamu</th>
               <th>RSVP</th>
-              <th>Pengingat</th>
-              <th>Rapikan</th>
+              <th>Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -764,17 +764,14 @@ async function TabTerkirim({ sql, f, params }) {
                   <RsvpCell attendance={g.attendance} pax={g.pax} nama={g.rsvp_name} />
                 </td>
                 <td>
-                  {g.status === "rsvp" ? (
-                    <span className={s.muted}>—</span>
-                  ) : (
-                    <ReminderButton
-                      text={reminderMessage(g.invited_to, inviteLink(base, g.invited_to, g.param))}
-                    />
-                  )}
-                </td>
-                <td>
+                  <div className={s.aksi}>
+                    {g.status !== "rsvp" && (
+                      <ReminderButton
+                        text={reminderMessage(g.invited_to, inviteLink(base, g.invited_to, g.param))}
+                      />
+                    )}
                   <details className={s.tidy}>
-                    <summary>Atur</summary>
+                    <summary className={s.buttonSecondary}>Atur</summary>
                     <div className={s.tidyBox}>
                       <form action={mergeSent} className={s.tidyRow}>
                         <input type="hidden" name="nama" value={g.invited_to} />
@@ -786,19 +783,20 @@ async function TabTerkirim({ sql, f, params }) {
                           placeholder="Gabungkan ke nama…"
                           className={s.input}
                         />
-                        <button className={s.buttonSmall}>Gabungkan</button>
+                        <SubmitButton className={s.buttonSmall}>Gabungkan</SubmitButton>
                       </form>
                       <form action={hideSent}>
                         <input type="hidden" name="nama" value={g.invited_to} />
                         <input type="hidden" name="kembali" value={here} />
-                        <button className={s.linkDanger}>Sembunyikan dari daftar</button>
+                        <SubmitButton className={s.linkDanger}>Sembunyikan dari daftar</SubmitButton>
                       </form>
                     </div>
                   </details>
+                  </div>
                 </td>
               </tr>
             ))}
-            {!rows.length && <Empty cols={7}>Belum ada undangan yang terdeteksi.</Empty>}
+            {!rows.length && <Empty cols={6}>Belum ada undangan yang terdeteksi.</Empty>}
           </tbody>
         </table>
       </div>
@@ -823,7 +821,9 @@ async function TabTerkirim({ sql, f, params }) {
                 <form action={restoreSent} className={s.inline}>
                   <input type="hidden" name="nama" value={a.label} />
                   <input type="hidden" name="kembali" value={here} />
-                  <button className={s.linkButton}>Batalkan</button>
+                  <SubmitButton className={s.linkButton} pendingText="Membatalkan…">
+                    Batalkan
+                  </SubmitButton>
                 </form>
               </li>
             ))}

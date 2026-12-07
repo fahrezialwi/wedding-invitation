@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { cookies, headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, isLoggedIn, safeEqual, sessionToken } from "./auth";
 
@@ -90,6 +91,8 @@ export async function updateRsvp(formData) {
 // ===== Rapikan nama penerima di Undangan Terkirim =====
 // Kembali ke halaman asal (hanya alamat admin sendiri).
 const backTo = (formData) => {
+  // Data admin dimuat ulang agar tabel langsung menampilkan hasil gabung/sembunyikan.
+  revalidatePath("/admin");
   const v = String(formData.get("kembali") || "");
   return /^\/admin\?[^#\s]*$/.test(v) ? v : "/admin?tab=undangan-terkirim";
 };

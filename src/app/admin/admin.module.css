@@ -995,17 +995,49 @@
 
 
 /* Rapikan nama penerima (gabung / sembunyikan). */
-.tidy summary {
-  cursor: pointer;
-  color: #6b6f5c;
+/* Kolom Aksi: Salin pengingat + Atur (menu kecil). */
+.aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+.tidy {
+  position: relative;
+}
+.buttonSecondary {
+  display: inline-block;
+  padding: 7px 12px;
+  border: 1px solid #d9cfae;
+  border-radius: 8px;
+  background: #fffdf4;
+  color: #304c35;
   font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+.buttonSecondary::-webkit-details-marker {
+  display: none;
+}
+.buttonSecondary::marker {
+  content: "";
+}
+.buttonSecondary:hover,
+.tidy[open] > .buttonSecondary {
+  border-color: #304c35;
 }
 .tidyBox {
   display: grid;
-  gap: 8px;
   margin-top: 8px;
-  min-width: 260px;
+  gap: 10px;
+  width: 300px;
+  padding: 12px;
+  border: 1px solid #e6dcc0;
+  border-radius: 10px;
+  background: #fffdf4;
+  box-shadow: 0 10px 30px #283a2522;
 }
 .tidyRow {
   display: flex;
@@ -1043,4 +1075,11 @@
 .inline {
   display: inline;
   margin-left: 8px;
+}
+
+.buttonSmall:disabled,
+.linkDanger:disabled,
+.linkButton:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
