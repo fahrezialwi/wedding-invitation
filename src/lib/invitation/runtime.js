@@ -1,47 +1,16 @@
 import initialConfig from "@/config/wedding.json";
 import { isRsvpOpen, rsvpDeadlineLabel } from "@/lib/rsvp-deadline";
+import { createLifecycle } from "@/lib/invitation/lifecycle";
+import { instagramLink, safeUrl, youtubeId, youtubeVideoId } from "@/lib/invitation/links";
+import { escapeICS, foldICS, icsDate } from "@/lib/invitation/calendar";
+import { htmlSafeJSON, wishDate } from "@/lib/invitation/format";
+import { cssImage, drawCover, loadImg } from "@/lib/invitation/canvas";
+import { setupTracking } from "@/lib/invitation/tracking";
 
 // Preserve the original Olive interactions with lifecycle cleanup for React.
 export function initializeInvitation() {
-  const controller = new AbortController();
-  const timers = new Set(),
-    intervals = new Set(),
-    frames = new Set(),
-    observers = [];
-  const listen = (target, type, handler, options = {}) =>
-    target.addEventListener(
-      type,
-      handler,
-      typeof options === "boolean"
-        ? { capture: options, signal: controller.signal }
-        : { ...options, signal: controller.signal },
-    );
-  const later = (fn, ms) => {
-    const id = window.setTimeout(() => {
-      timers.delete(id);
-      fn();
-    }, ms);
-    timers.add(id);
-    return id;
-  };
-  const every = (fn, ms) => {
-    const id = window.setInterval(fn, ms);
-    intervals.add(id);
-    return id;
-  };
-  const frame = (fn) => {
-    const id = requestAnimationFrame(() => {
-      frames.delete(id);
-      fn();
-    });
-    frames.add(id);
-    return id;
-  };
-  const observe = (...args) => {
-    const observer = new IntersectionObserver(...args);
-    observers.push(observer);
-    return observer;
-  };
+  const life = createLifecycle();
+  const { listen, later, every, frame, observe } = life;
   document.body.classList.add("locked");
   ("use strict");
 
@@ -95,50 +64,13 @@ export function initializeInvitation() {
     attributes: true,
     attributeFilter: ["src"],
   });
-  observers.push(photoObserver);
+  life.observers.push(photoObserver);
   $$(photoSelector).forEach(watchPhoto);
   let opened = false,
     savedConfig = structuredClone(WEDDING_CONFIG),
     mediaDraft = {},
     uploadQueue = Promise.resolve(),
     toastTimer;
-  const safeUrl = (value) => {
-    try {
-      const u = new URL(value);
-      return ["https:", "http:"].includes(u.protocol) ? u.href : "";
-    } catch {
-      return "";
-    }
-  };
-  // Terima "@nama", "nama", atau URL instagram.com; hasilkan URL profil dan nama penggunanya.
-  const instagramLink = (value) => {
-    const raw = String(value || "").trim();
-    let handle = "";
-    if (/^@?[\w.]{1,30}$/.test(raw)) handle = raw.replace(/^@/, "");
-    else {
-      try {
-        const u = new URL(raw);
-        if (/(^|\.)instagram\.com$/.test(u.hostname))
-          handle = u.pathname.split("/").filter(Boolean)[0] || "";
-      } catch {}
-    }
-    if (!/^[\w.]{1,30}$/.test(handle)) return { url: "", handle: "" };
-    return { url: `https://www.instagram.com/${handle}/`, handle };
-  };
-  // Ambil ID video dari tautan YouTube (watch, youtu.be, /live/, /embed/, /shorts/).
-  const youtubeVideoId = (value) => {
-    try {
-      const u = new URL(value);
-      const host = u.hostname.replace(/^(www|m)\./, "");
-      let id = "";
-      if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
-      else if (host === "youtube.com" || host === "youtube-nocookie.com")
-        id = u.searchParams.get("v") || u.pathname.split("/").filter(Boolean).pop() || "";
-      return /^[-\w]{11}$/.test(id) ? id : "";
-    } catch {
-      return "";
-    }
-  };
   // Tautan YouTube tampil sebagai pratinjau video; tautan lain tetap berupa tombol.
   function renderLive(c) {
     const url = safeUrl(c.liveUrl),
@@ -511,37 +443,6 @@ export function initializeInvitation() {
     a.remove();
     later(() => URL.revokeObjectURL(url), 20000);
   }
-  function escapeICS(s) {
-    return String(s)
-      .replace(/\\/g, "\\\\")
-      .replace(/\n/g, "\\n")
-      .replace(/;/g, "\\;")
-      .replace(/,/g, "\\,");
-  }
-  function icsDate(date) {
-    return date
-      .toISOString()
-      .replace(/[-:]/g, "")
-      .replace(/\.\d{3}/, "");
-  }
-  function foldICS(line) {
-    let parts = [],
-      current = "",
-      bytes = 0;
-    for (const ch of line) {
-      const len = new TextEncoder().encode(ch).length;
-      if (bytes + len > 73) {
-        parts.push(current);
-        current = " " + ch;
-        bytes = 1 + len;
-      } else {
-        current += ch;
-        bytes += len;
-      }
-    }
-    parts.push(current);
-    return parts.join("\r\n");
-  }
   listen($("#calendar"), "click", saveCalendar);
   listen($("#rsvp-calendar"), "click", saveCalendar);
   function saveCalendar() {
@@ -634,15 +535,6 @@ export function initializeInvitation() {
     const l = $("#wishes-list");
     if (l.scrollHeight - l.scrollTop - l.clientHeight < 160) loadMoreWishes();
   }
-  // Tanggal dan jam ucapan, selalu dalam WIB: "5 Des 2026, 14.03 WIB".
-  const wishDate = (v) => {
-    const d = new Date(v);
-    if (isNaN(d)) return "";
-    const opt = { timeZone: "Asia/Jakarta" };
-    const date = d.toLocaleDateString("id-ID", { ...opt, day: "numeric", month: "short", year: "numeric" });
-    const time = d.toLocaleTimeString("id-ID", { ...opt, hour: "2-digit", minute: "2-digit", hour12: false });
-    return `${date}, ${time} WIB`;
-  };
   // Efek pudar di bawah daftar ucapan hanya saat masih ada ucapan di bawahnya.
   function updateWishesFade() {
     const l = $("#wishes-list");
@@ -1114,12 +1006,6 @@ export function initializeInvitation() {
     e.preventDefault();
     if (await applyEditor()) toast("Undangan diperbarui.");
   });
-  function htmlSafeJSON(value) {
-    return JSON.stringify(value)
-      .replace(/</g, "\\u003c")
-      .replace(/>/g, "\\u003e")
-      .replace(/&/g, "\\u0026");
-  }
   listen($("#download-html"), "click", async () => {
     if (!(await applyEditor())) return;
     downloadBlob(
@@ -1350,28 +1236,6 @@ export function initializeInvitation() {
           : e.message;
     }
   });
-  function loadImg(src) {
-    return new Promise((resolve, reject) => {
-      const im = new Image();
-      im.onload = () => resolve(im);
-      im.onerror = () => reject(new Error("Gambar belum dapat dibuka."));
-      im.src = src;
-    });
-  }
-  function cssImage(name) {
-    const text = getComputedStyle(document.documentElement)
-      .getPropertyValue(name)
-      .trim();
-    return text.replace(/^url\(["']?/, "").replace(/["']?\)$/, "");
-  }
-  function drawCover(ctx, img, x, y, w, h) {
-    const sw = img.videoWidth || img.naturalWidth,
-      sh = img.videoHeight || img.naturalHeight;
-    const scale = Math.max(w / sw, h / sh);
-    const dw = sw * scale,
-      dh = sh * scale;
-    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-  }
   async function composeBooth(source, isCamera = false) {
     const ctx = boothCanvas.getContext("2d");
     const bg = await loadImg(cssImage("--cover"));
@@ -1485,7 +1349,6 @@ export function initializeInvitation() {
   // Olive: pemutar disiapkan sebelum tombol pembuka ditekan.
   let ytPlayer=null,ytReady=false,ytPlaying=false,ytPendingPlay=false,ytLoading=false;
   let activeYouTubeId='',ytLoadTimer,ytPlayTimer;
-  function youtubeId(url){try{const u=new URL(url);const host=u.hostname.replace(/^www\./,'');if(host==='youtu.be')return /^[-\w]{11}$/.test(u.pathname.slice(1))?u.pathname.slice(1):'';if(['youtube.com','m.youtube.com'].includes(host)){const id=u.searchParams.get('v')||u.pathname.split('/').pop();return /^[-\w]{11}$/.test(id)?id:'';}}catch{}return '';}
   function soundtrackStatus(text){document.body.dataset.musicStatus=text;}
   function musicHelp(message,show=true){$('#music-help-text').textContent=message;$('#music-help').hidden=!show||!opened;}
   function setSoundState(state,message){document.body.dataset.musicState=state;if(message)soundtrackStatus(message);}
@@ -1629,167 +1492,7 @@ export function initializeInvitation() {
   applyThankYouCover();
   attendanceChange();
   loadWishes();
-  // ===== Pelacakan: kunjungan (kapan, IP, lokasi) dan setiap klik tombol/tautan =====
-  // Dilewati saat mode pratinjau/edit dan saat dibuka lokal (kecuali ?track=1 untuk tes).
-  // Skrip bisa terpanggil dua kali dalam satu pemuatan; semuanya dipasang sekali saja.
-  const trackable =
-    !urlParams.has("preview") &&
-    !urlParams.has("edit") &&
-    (!["localhost", "127.0.0.1"].includes(location.hostname) || urlParams.has("track"));
-  if (trackable && !window.__tracking) {
-    // Penerima dari link (?kepada= / ?to=) = jembatan antar tabel visits, clicks, dan rsvp.
-    // session_id menghubungkan klik dengan kunjungan (pemuatan halaman) yang sama.
-    const base = {
-      invitedTo: (urlParams.get("kepada") || urlParams.get("to") || "").trim().slice(0, 100),
-      param: urlParams.has("kepada") ? "kepada" : urlParams.has("to") ? "to" : "",
-      sessionId:
-        crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2),
-    };
-    window.__tracking = base;
-    const post = (url, data) => {
-      const body = JSON.stringify({ ...base, ...data });
-      // sendBeacon tetap terkirim walau halaman langsung pindah (mis. tautan Maps/Instagram).
-      if (!navigator.sendBeacon?.(url, new Blob([body], { type: "application/json" })))
-        fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          keepalive: true,
-          body,
-        }).catch(() => {});
-    };
-    // Ukuran layar + model & versi OS (Client Hints, hanya browser berbasis Chromium) untuk
-    // rincian perangkat di admin. Ditunggu sebentar saja agar kunjungan tetap cepat tercatat.
-    const hints = Promise.race([
-      navigator.userAgentData?.getHighEntropyValues?.(["model", "platformVersion"]).catch(() => null) ||
-        Promise.resolve(null),
-      new Promise((r) => setTimeout(() => r(null), 600)),
-    ]);
-    hints.then((h) =>
-      post("/api/visit", {
-        url: location.pathname + location.search,
-        referrer: document.referrer,
-        screen: `${screen.width}x${screen.height}@${Math.round((window.devicePixelRatio || 1) * 100) / 100}`,
-        model: h?.model || "",
-        osVersion: h?.platformVersion || "",
-      }),
-    );
-    const clickable = 'a, button, summary, [role="button"], input[type="checkbox"], input[type="radio"]';
-    document.addEventListener(
-      "click",
-      (e) => {
-        const el = e.target.closest?.(clickable);
-        if (!el) return;
-        const text = (el.getAttribute("aria-label") || el.textContent || el.querySelector("img")?.alt || el.value || "")
-          .replace(/\s+/g, " ")
-          .trim();
-        post("/api/click", {
-          elementId: el.id || "",
-          label: (el.dataset.track || text).slice(0, 120),
-          href: el.tagName === "A" ? el.href : "",
-          section: el.closest("section[id], [role=dialog][id], dialog[id], aside, #cover")?.id || "",
-        });
-      },
-      true,
-    );
-
-    // Event umum: section yang dilihat, lama membaca, musik, dan progres video.
-    const sent = new Set();
-    const event = (type, name, value = null, once = true) => {
-      const key = `${type}:${name}`;
-      if (once && sent.has(key)) return;
-      sent.add(key);
-      post("/api/event", { type, name, value });
-    };
-
-    // Kecepatan buka di HP tamu: detik sampai foto sampul tampil & halaman selesai dimuat,
-    // plus jenis jaringan (hanya browser berbasis Chromium yang memberi tahu).
-    const perf = (name, sec) => event("perf", name, Math.round(sec * 100) / 100);
-    const coverImg = $("#cover img[data-photo]");
-    if (coverImg) {
-      if (coverImg.complete && coverImg.naturalWidth) {
-        const entry = performance.getEntriesByName(coverImg.currentSrc || coverImg.src)[0];
-        perf("sampul", (entry ? entry.responseEnd : performance.now()) / 1000);
-      } else listen(coverImg, "load", () => perf("sampul", performance.now() / 1000), { once: true });
-    }
-    const pageLoaded = () =>
-      perf("halaman", (performance.getEntriesByType("navigation")[0]?.loadEventStart || performance.now()) / 1000);
-    if (document.readyState === "complete") pageLoaded();
-    else listen(window, "load", pageLoaded, { once: true });
-    const net = navigator.connection?.effectiveType;
-    if (net) event("perf", `jaringan:${net}`, navigator.connection.downlink ?? null);
-
-    // Section dianggap dilihat bila >= 35% bagiannya tampil (setelah sampul dibuka).
-    const seen = new IntersectionObserver(
-      (items) =>
-        items.forEach((it) => {
-          if (it.isIntersecting && !document.querySelector("#cover:not([hidden]):not(.opened)"))
-            event("section", it.target.id);
-        }),
-      { threshold: [0.35] },
-    );
-    const observeSections = () =>
-      $$("section.section[id]").forEach((el) => {
-        if (el.hidden) return;
-        // Amati ulang: section yang sudah tampil di balik sampul (mis. Pembuka) ikut tercatat.
-        seen.unobserve(el);
-        seen.observe(el);
-      });
-    observeSections();
-    $("#open-invitation")?.addEventListener("click", () => setTimeout(observeSections, 1600));
-
-    // Lama membaca: hanya menghitung waktu saat tab aktif; dikirim tiap kali tab disembunyikan/ditutup.
-    let activeMs = 0,
-      since = document.hidden ? 0 : performance.now();
-    const flushDuration = () => {
-      if (since) activeMs += performance.now() - since;
-      since = 0;
-      if (activeMs >= 1000)
-        post("/api/event", { type: "duration", name: "aktif", value: Math.round(activeMs / 1000) });
-    };
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) flushDuration();
-      else since = performance.now();
-    });
-    window.addEventListener("pagehide", flushDuration);
-    // Cadangan bila browser ditutup paksa: kirim juga tiap 30 detik selama halaman aktif.
-    setInterval(() => {
-      if (document.hidden) return;
-      flushDuration();
-      since = performance.now();
-    }, 30000);
-
-    // Musik: dicatat saat statusnya berubah menjadi diputar atau dijeda.
-    let lastMusic = "";
-    new MutationObserver(() => {
-      const st = document.body.dataset.musicState;
-      if ((st === "playing" || st === "paused") && st !== lastMusic) {
-        lastMusic = st;
-        event("music", st === "playing" ? "diputar" : "dijeda", null, false);
-      }
-    }).observe(document.body, { attributes: true, attributeFilter: ["data-music-state"] });
-
-    // Galeri: foto/video mana saja yang dibuka di popup.
-    window.addEventListener("wedding:gallery", (e) => {
-      const name = e.detail?.name;
-      if (name) event("galeri", name);
-    });
-
-    // Video: mulai diputar dan tonggak 25/50/75/100% per pemutar.
-    const durations = {};
-    window.addEventListener("wedding:video", (e) => {
-      const { frame, state, currentTime, duration } = e.detail || {};
-      if (!frame) return;
-      const name = frame === "live-frame" ? "live" : "prewedding";
-      if (duration) durations[frame] = duration;
-      if (state === 1) event("video", `${name}:mulai`);
-      if (state === 0) event("video", `${name}:100%`);
-      const total = durations[frame];
-      if (total && currentTime != null)
-        [25, 50, 75].forEach((m) => {
-          if (currentTime / total >= m / 100) event("video", `${name}:${m}%`);
-        });
-    });
-  }
+  setupTracking({ urlParams, $, $$, listen });
   every(updateCountdown, 1000);
   applyPreviewMode();
   if (!new URLSearchParams(location.search).has("preview") && !WEDDING_CONFIG.music)
@@ -1799,11 +1502,7 @@ export function initializeInvitation() {
     $("#editor").showModal();
   }
   return () => {
-    controller.abort();
-    timers.forEach(clearTimeout);
-    intervals.forEach(clearInterval);
-    frames.forEach(cancelAnimationFrame);
-    observers.forEach((o) => o.disconnect());
+    life.dispose();
     stopCamera();
     music.pause();
     openingVideo.pause();
