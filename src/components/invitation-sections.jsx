@@ -1,10 +1,14 @@
 export function InvitationBackground() {
   return (
     <div className="photo-wall" aria-hidden="true">
+      {/* Latar ini tertutup sampul saat halaman dibuka: prioritas rendah agar tidak berebut
+          sinyal dengan foto sampul. */}
       <img
         className="heritage-landscape"
         src="/assets/4a327d2abb6e2d86.webp"
         alt=""
+        loading="lazy"
+        fetchPriority="low"
       />
     </div>
   );
