@@ -140,7 +140,7 @@ p {
   border: 0;
   color: white;
 }
-.btn.outline {
+.btn.btn-outline {
   background: white;
   border: 1px solid var(--forest);
   color: inherit;

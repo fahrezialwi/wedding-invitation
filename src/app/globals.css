@@ -1,6 +1,10 @@
 /* Gaya halaman undangan, dipecah per bagian di src/styles/invitation/.
    Urutan @import = urutan cascade: bagian yang lebih bawah menimpa yang di atas,
    jadi file baru untuk penyesuaian ditambahkan di akhir daftar. */
+/* Tailwind tanpa preflight (reset bawaan) selama CSS lama masih dipakai, agar tampilan tidak bergeser.
+   Utilitas berada di layer, jadi CSS lama (tanpa layer) masih menang sampai bagiannya ditulis ulang. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 @import "../styles/invitation/01-base.css"; /* Font lokal, variabel warna, reset, dan gaya dasar */
 @import "../styles/invitation/02-layout.css"; /* Tata letak template: panel desktop, sampul, section, kartu */
 @import "../styles/invitation/03-javanese-theme.css"; /* Revisi komposisi bernuansa Jawa (palet hijau) */

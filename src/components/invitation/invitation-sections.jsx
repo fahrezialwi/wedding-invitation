@@ -519,7 +519,7 @@ export function SectionRsvp() {
           <span id="submit-label">{"Kirim"}</span>
         </button>
         <a
-          className="btn outline"
+          className="btn btn-outline"
           id="whatsapp-confirm"
           target="_blank"
           rel="noopener noreferrer"
@@ -540,7 +540,7 @@ export function SectionRsvp() {
         <div className="rsvp-next-actions">
           <button
             type="button"
-            className="btn outline"
+            className="btn btn-outline"
             id="rsvp-calendar"
             data-track="Simpan ke Kalender (setelah RSVP)"
           >
@@ -550,7 +550,7 @@ export function SectionRsvp() {
             {"Simpan ke Kalender"}
           </button>
           <a
-            className="btn outline map-link"
+            className="btn btn-outline map-link"
             id="rsvp-map"
             target="_blank"
             rel="noopener noreferrer"

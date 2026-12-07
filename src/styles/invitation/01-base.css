@@ -196,12 +196,12 @@ p {
   height: 15px;
   flex-shrink: 0;
 }
-.btn.outline {
+.btn.btn-outline {
   color: inherit;
   background: transparent;
   border-color: #7b875e;
 }
-.btn.outline:hover {
+.btn.btn-outline:hover {
   background: #e6e7d5;
 }
 .btn.light {

@@ -258,7 +258,7 @@ export default function Invitation() {
           <button type="button" id="music-retry" className="btn">
             {"Aktifkan musik"}
           </button>
-          <button type="button" id="music-choose" className="btn outline">
+          <button type="button" id="music-choose" className="btn btn-outline">
             {"Pilih MP3"}
           </button>
         </div>
@@ -311,7 +311,7 @@ export default function Invitation() {
             <button className="btn" id="camera-capture" hidden={true}>
               {"Ambil Foto"}
             </button>
-            <button className="btn outline" id="camera-retake" hidden={true}>
+            <button className="btn btn-outline" id="camera-retake" hidden={true}>
               {"Foto Ulang"}
             </button>
             <button className="btn" id="booth-download" hidden={true}>
@@ -675,7 +675,7 @@ export default function Invitation() {
                   {"Musik opsional; diputar setelah undangan dibuka."}
                 </p>
               </div>
-              <button type="button" className="btn outline" id="clear-media">
+              <button type="button" className="btn btn-outline" id="clear-media">
                 {"Hapus foto & musik"}
               </button>
             </fieldset>
@@ -745,7 +745,7 @@ export default function Invitation() {
             <p id="editor-status" className="status-note" role="status"></p>
           </div>
           <div className="editor-actions">
-            <button type="submit" className="btn outline">
+            <button type="submit" className="btn btn-outline">
               {"Terapkan"}
             </button>
             <button type="button" className="btn" id="download-html">

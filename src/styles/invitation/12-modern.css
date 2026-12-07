@@ -73,7 +73,7 @@ body {
 }
 .btn,
 .btn.light,
-.btn.outline {
+.btn.btn-outline {
   font-family: var(--modern-body);
   font-size: 10px;
   font-weight: 600;
@@ -92,7 +92,7 @@ body {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px #304c3520;
 }
-.btn.outline {
+.btn.btn-outline {
   border-color: #47674c38;
   background: #ffffffb0;
 }
@@ -1401,7 +1401,7 @@ body {
 }
 .btn,
 .btn.light,
-.btn.outline {
+.btn.btn-outline {
   border-radius: 10px;
 }
 .gallery-stage {
