@@ -1083,3 +1083,37 @@
   opacity: 0.6;
   cursor: progress;
 }
+
+/* Ketikan setengah jadi: tabel per nama lengkap, bisa digulir. */
+.tidyScroll {
+  max-height: 380px;
+  overflow: auto;
+  margin-top: 10px;
+  border: 1px solid #e6dcc0;
+  border-radius: 10px;
+  background: #fffdf4;
+}
+.tidyScroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f7f2e2;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.chip {
+  padding: 3px 9px;
+  border: 1px solid #e6dcc0;
+  border-radius: 999px;
+  background: #fff;
+  color: #4a533c;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chip:hover {
+  border-color: #304c35;
+  color: #304c35;
+}

@@ -658,6 +658,10 @@ async function TabTerkirim({ sql, f, params }) {
     fetchAliases(sql),
     fetchAutoHidden(sql),
   ]);
+  // Dikelompokkan per nama lengkap yang dikira dimaksud (ketikan terpanjang dulu).
+  const autoGroups = [
+    ...autoHidden.reduce((m, a) => m.set(a.lengkap, [...(m.get(a.lengkap) || []), a]), new Map()),
+  ].map(([lengkap, items]) => [lengkap, items.sort((x, y) => y.label.length - x.label.length)]);
   const pool = all || matched;
   // Alamat halaman ini, agar setelah sembunyikan/gabung kembali ke halaman & filter yang sama.
   const here = `/admin?${new URLSearchParams(
@@ -837,22 +841,38 @@ async function TabTerkirim({ sql, f, params }) {
           <p className={s.note}>
             WhatsApp membuat pratinjau link sambil nama diketik, jadi setiap ketikan ikut tercatat. Nama di
             bawah hanya punya pratinjau WhatsApp, tidak pernah dibuka, tanpa RSVP, dan merupakan awal dari nama
-            lain yang dibuat dalam 10 menit yang sama. Tekan Tampilkan bila ternyata nama asli.
+            lain yang dibuat dalam 10 menit yang sama. Klik sebuah nama bila ternyata nama asli, agar tampil lagi di tabel.
           </p>
-          <ul>
-            {autoHidden.map((a) => (
-              <li key={a.k}>
-                <b>{a.label}</b> <span className={s.muted}>→ {a.lengkap}</span>
-                <form action={keepSent} className={s.inline}>
-                  <input type="hidden" name="nama" value={a.label} />
-                  <input type="hidden" name="kembali" value={here} />
-                  <SubmitButton className={s.linkButton} pendingText="Menampilkan…">
-                    Tampilkan
-                  </SubmitButton>
-                </form>
-              </li>
-            ))}
-          </ul>
+          <div className={s.tidyScroll}>
+            <table className={s.table}>
+              <thead>
+                <tr>
+                  <th>Nama lengkap</th>
+                  <th>Ketikan yang disembunyikan (klik untuk menampilkan lagi)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {autoGroups.map(([lengkap, items]) => (
+                  <tr key={lengkap}>
+                    <td className={s.strong}>{lengkap}</td>
+                    <td>
+                      <div className={s.chips}>
+                        {items.map((a) => (
+                          <form key={a.k} action={keepSent}>
+                            <input type="hidden" name="nama" value={a.label} />
+                            <input type="hidden" name="kembali" value={here} />
+                            <SubmitButton className={s.chip} pendingText="…">
+                              {a.label}
+                            </SubmitButton>
+                          </form>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </details>
       )}
     </section>
