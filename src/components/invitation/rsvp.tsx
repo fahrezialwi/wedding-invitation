@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInvitation } from "@/components/invitation/context";
 import { MapLink, useSaveCalendar } from "@/components/invitation/event";
 import { Icon } from "@/components/invitation/icons";
@@ -9,22 +9,10 @@ import { button } from "@/components/invitation/ui";
 import { cn } from "@/lib/cn";
 import { wishDate } from "@/lib/invitation/format";
 import { isRsvpOpen, rsvpDeadlineLabel } from "@/lib/rsvp-deadline";
+import { useClientValue } from "@/lib/use-client-value";
 
-const WISH_SUGGESTIONS = [
-  [
-    "Sakinah, mawaddah, warahmah",
-    "Selamat menempuh hidup baru! Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Aamiin 🤍",
-  ],
-  [
-    "Barakallahu lakuma",
-    "Barakallahu lakuma wa baraka 'alaikuma wa jama'a bainakuma fii khair. Selamat atas pernikahannya!",
-  ],
-  [
-    "Langgeng sampai jannah",
-    "Turut berbahagia atas pernikahan kalian. Semoga langgeng sampai jannah dan selalu dilimpahi keberkahan. Aamiin.",
-  ],
-] as const;
-const SUGGESTION_TEXTS: readonly string[] = WISH_SUGGESTIONS.map(([, text]) => text);
+// Satu contoh ucapan di bawah kolom: sekali ketuk langsung mengisi kolom.
+const WISH_SUGGESTION = "Selamat menempuh hidup baru. Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Aamiin.";
 
 // Kartu RSVP: krem dengan garis emas di kiri (kepala, formulir, dan daftar ucapan).
 const card = (border: string) => cn("border border-solid", border, "border-l-[3px] border-l-[#ac9b63] bg-(--modern-card)");
@@ -44,7 +32,7 @@ type Saved = { id: string | number; token: string; name: string; attendance: Att
 // ada, kiriman berikutnya dari browser ini mengubah jawaban lama (bukan menambah baru).
 const RSVP_KEY = "rsvp-mine";
 
-function readSaved(): Saved | null {
+function readSavedRaw(): string | null {
   try {
     // Sempat disimpan per nama link ("rsvp-mine:<nama>"); pindahkan kembali ke simpanan per device.
     if (!localStorage.getItem(RSVP_KEY)) {
@@ -54,7 +42,19 @@ function readSaved(): Saved | null {
     Object.keys(localStorage)
       .filter((k) => k.startsWith(`${RSVP_KEY}:`))
       .forEach((k) => localStorage.removeItem(k));
-    const s = JSON.parse(localStorage.getItem(RSVP_KEY) || "null");
+    return localStorage.getItem(RSVP_KEY);
+  } catch {
+    return null;
+  }
+}
+
+// Jawaban tersimpan dibaca sekali saat halaman dimuat; jawaban baru disimpan lewat state.
+let savedAtLoad: string | null | undefined;
+const readSavedAtLoad = () => (savedAtLoad === undefined ? (savedAtLoad = readSavedRaw()) : savedAtLoad);
+
+function parseSaved(raw: string | null): Saved | null {
+  try {
+    const s = JSON.parse(raw || "null");
     return s && s.id && s.token ? s : null;
   } catch {
     return null;
@@ -250,9 +250,16 @@ export function Rsvp() {
   const wishData = useWishes();
   const saveCalendar = useSaveCalendar();
 
-  const [open, setOpen] = useState(true);
-  const [saved, setSaved] = useState<Saved | null>(null);
-  const [name, setName] = useState("");
+  // Isian awal (di browser): jawaban tersimpan, atau nama dari link.
+  const rsvpOpen = useClientValue(() => isRsvpOpen(config.rsvpDeadline), true);
+  const [closed, setClosed] = useState(false);
+  const open = rsvpOpen && !closed;
+  const storedRaw = useClientValue(readSavedAtLoad, null);
+  const stored = useMemo(() => parseSaved(storedRaw), [storedRaw]);
+  const [savedNow, setSaved] = useState<Saved | null>(null);
+  const saved = savedNow ?? stored;
+  const [nameInput, setName] = useState<string | null>(null);
+  const name = nameInput ?? (stored ? "" : guest.invitedTo);
   const [attendance, setAttendance] = useState<Attendance>("yes");
   const [pax, setPax] = useState("1");
   const [message, setMessage] = useState("");
@@ -263,17 +270,6 @@ export function Rsvp() {
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const honeypot = useRef<HTMLInputElement>(null);
   const refs = { "guest-name": nameRef, "wish-message": messageRef };
-
-  // Isian awal (di browser): jawaban tersimpan, atau nama dari link + ucapan bawaan pertama.
-  useEffect(() => {
-    const s = readSaved();
-    setSaved(s);
-    setOpen(isRsvpOpen(config.rsvpDeadline));
-    if (!s) {
-      if (guest.invitedTo) setName(guest.invitedTo);
-      setMessage(SUGGESTION_TEXTS[0]);
-    }
-  }, [config.rsvpDeadline, guest.invitedTo]);
 
   const focusField = (f: Field) => refs[f].current?.focus();
   const showWarn = (f: Field, text: string) => {
@@ -297,7 +293,7 @@ export function Rsvp() {
   // Contoh ucapan: isi kolom kosong (atau ganti contoh lain); tulisan tamu sendiri ditambah di belakang.
   const pickSuggestion = (text: string) => {
     const now = message.trim();
-    setMessage((!now || SUGGESTION_TEXTS.includes(now) ? text : `${now} ${text}`).slice(0, 500));
+    setMessage((!now || now === text ? text : `${now} ${text}`).slice(0, 500));
     clearWarn("wish-message");
     messageRef.current?.focus();
   };
@@ -305,7 +301,7 @@ export function Rsvp() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (sending) return;
-    if (!isRsvpOpen(config.rsvpDeadline)) return setOpen(false);
+    if (!isRsvpOpen(config.rsvpDeadline)) return setClosed(true);
     const trimmed = name.trim();
     if (!trimmed) return showWarn("guest-name", "Silakan isi nama Anda.");
     if (!message.trim()) return showWarn("wish-message", "Silakan tuliskan doa & ucapan Anda.");
@@ -486,15 +482,12 @@ export function Rsvp() {
           {/* Pilihan ucapan: sekali ketuk langsung mengisi kolom di atas. */}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <p className="m-0 w-full font-body text-[10px] opacity-75">{"Atau pilih ucapan lain:"}</p>
-            {WISH_SUGGESTIONS.map(([label, text]) => (
-              <button
-                key={label}
-                type="button"
-                className="cursor-pointer rounded-[999px] border border-solid border-[#c9c1a2] bg-[#fffdf4] px-[11px] py-1.5 font-body text-[11px] leading-[1.3] text-[#304c35] hover:border-[#304c35]"
-                onClick={() => pickSuggestion(text)}>
-                {label}
-              </button>
-            ))}
+            <button
+              type="button"
+              className="cursor-pointer rounded-[999px] border border-solid border-[#c9c1a2] bg-[#fffdf4] px-[11px] py-1.5 font-body text-[11px] leading-[1.3] text-[#304c35] hover:border-[#304c35]"
+              onClick={() => pickSuggestion(WISH_SUGGESTION)}>
+              {WISH_SUGGESTION}
+            </button>
           </div>
         </div>
         {saved?.name && (

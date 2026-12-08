@@ -6,6 +6,7 @@ import { Icon } from "@/components/invitation/icons";
 import { Photo } from "@/components/invitation/photo";
 import { cn } from "@/lib/cn";
 import { couple } from "@/lib/invitation/config";
+import { useClientValue } from "@/lib/use-client-value";
 
 export function PhotoWall() {
   return (
@@ -34,32 +35,30 @@ export function Hero({ coverGone }: { coverGone: boolean }) {
   const { config, opened, preview } = useInvitation();
   const video = useRef<HTMLVideoElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [complete, setComplete] = useState(false);
-  const [videoHidden, setVideoHidden] = useState(false);
+  const [played, setPlayed] = useState(false);
+  const [ended, setEnded] = useState(false);
   const finish = () => {
-    setComplete(true);
-    setVideoHidden(true);
+    setPlayed(true);
+    setEnded(true);
   };
-
-  useEffect(() => {
-    if (preview && preview !== "cover") {
-      video.current?.pause();
-      finish();
-    }
-  }, [preview]);
+  // Video dilewati di pratinjau bagian lain dan bila perangkat meminta gerakan dikurangi.
+  const reducedMotion = useClientValue(() => matchMedia("(prefers-reduced-motion: reduce)").matches, false);
+  const skipped = (!!preview && preview !== "cover") || (opened && reducedMotion);
+  const complete = played || skipped;
+  const videoHidden = ended || skipped;
 
   useEffect(() => {
     const v = video.current;
-    if (!opened || !v) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+    if (skipped) v?.pause();
+    if (!opened || !v || skipped) return;
     v.currentTime = 0;
     v.play().catch(finish);
-    const timer = setTimeout(() => setComplete(true), 10300);
+    const timer = setTimeout(() => setPlayed(true), 10300);
     return () => {
       clearTimeout(timer);
       v.pause();
     };
-  }, [opened]);
+  }, [opened, skipped]);
 
   // Setelah sampul hilang, fokus pindah ke judul pembuka (pembaca layar mulai dari sini).
   useEffect(() => {

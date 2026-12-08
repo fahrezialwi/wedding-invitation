@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { InvitationProvider, PREVIEW_MODES, type PreviewMode } from "@/components/invitation/context";
 import { Cover, DesktopHero } from "@/components/invitation/cover";
 import { Couple } from "@/components/invitation/couple";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/cn";
 import { config, couple, DEFAULT_GUEST, fullDate, guestFromUrl } from "@/lib/invitation/config";
 import { setupTracking } from "@/lib/invitation/tracking";
 import { isRsvpOpen } from "@/lib/rsvp-deadline";
+import { useClientValue } from "@/lib/use-client-value";
 
 // Lama animasi sampul terbuka sebelum sampul dilepas dari halaman.
 const COVER_EXIT_MS = 1600;
@@ -72,45 +73,52 @@ function useEmbedWatcher(pauseMusic: () => void) {
 }
 
 export default function Invitation() {
-  const [guest, setGuest] = useState(DEFAULT_GUEST);
-  const [preview, setPreview] = useState<PreviewMode>(null);
-  const [thanks, setThanks] = useState(false);
   const [opened, setOpened] = useState(false);
-  const [coverGone, setCoverGone] = useState(false);
+  const [coverDone, setCoverDone] = useState(false);
   const [toast, showToast] = useToast();
+
+  // Semua yang bergantung pada link & jam browser dibaca setelah halaman aktif
+  // (render server & hidrasi memakai nilai bawaan).
+  const search = useClientValue(() => location.search, null);
+  const params = useMemo(() => new URLSearchParams(search ?? ""), [search]);
+  const guest = useMemo(() => (search === null ? DEFAULT_GUEST : guestFromUrl(params)), [search, params]);
+  const mode = params.get("preview") as PreviewMode;
+  const preview = mode && PREVIEW_MODES.includes(mode) ? mode : null;
+  // Setelah batas RSVP lewat (23.59 WIB), sampul berganti ucapan terima kasih.
+  const rsvpClosed = useClientValue(() => !isRsvpOpen(config.rsvpDeadline), false);
+  const thanks = rsvpClosed || params.get("sampul") === "terimakasih";
+  // Pratinjau selain sampul langsung menampilkan bagiannya, tanpa sampul.
+  const coverGone = coverDone || (!!preview && preview !== "cover");
+
   const active = opened || (!!preview && preview !== "cover");
   const soundtrack = useSoundtrack(config.youtubeUrl, config.music || "", opened, !preview);
   const viewer = useGalleryViewer(config, soundtrack);
   const embedRef = useEmbedWatcher(soundtrack.pause);
 
-  // Semua yang bergantung pada link & jam browser dibaca setelah halaman aktif.
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
     const root = document.documentElement;
     root.classList.add("js");
     if (!("IntersectionObserver" in window)) root.classList.add("no-motion");
-    setGuest(guestFromUrl(params));
-    // Setelah batas RSVP lewat (23.59 WIB), sampul berganti ucapan terima kasih.
-    setThanks(!isRsvpOpen(config.rsvpDeadline) || params.get("sampul") === "terimakasih");
-    const mode = params.get("preview") as PreviewMode;
-    if (mode && PREVIEW_MODES.includes(mode)) {
-      setPreview(mode);
-      root.classList.add("preview-mode", "no-motion");
-      if (mode !== "cover") {
-        setCoverGone(true);
-        document.body.classList.remove("locked");
-        requestAnimationFrame(() => document.getElementById(mode)?.scrollIntoView({ behavior: "instant", block: "start" }));
-      }
-    }
     document.title = `${couple(config)} · ${config.designVariant} — ${fullDate(config)}`;
     document.querySelector('meta[name="description"]')?.setAttribute("content", `Undangan pernikahan ${couple(config)}, ${fullDate(config)}.`);
-    setupTracking(params);
-    return () => root.classList.remove("js", "preview-mode", "no-motion");
+    setupTracking(new URLSearchParams(location.search));
+    return () => root.classList.remove("js", "no-motion");
   }, []);
 
   useEffect(() => {
+    if (!preview) return;
+    const root = document.documentElement;
+    root.classList.add("preview-mode", "no-motion");
+    if (preview !== "cover") {
+      document.body.classList.remove("locked");
+      requestAnimationFrame(() => document.getElementById(preview)?.scrollIntoView({ behavior: "instant", block: "start" }));
+    }
+    return () => root.classList.remove("preview-mode", "no-motion");
+  }, [preview]);
+
+  useEffect(() => {
     if (!opened) return;
-    const timer = setTimeout(() => setCoverGone(true), COVER_EXIT_MS);
+    const timer = setTimeout(() => setCoverDone(true), COVER_EXIT_MS);
     return () => clearTimeout(timer);
   }, [opened]);
 

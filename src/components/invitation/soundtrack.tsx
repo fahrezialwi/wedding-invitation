@@ -65,14 +65,15 @@ export function useSoundtrack(youtubeUrl: string, initialMp3: string, opened: bo
       loading: false,
       loadTimer: 0,
       playTimer: 0,
+      // MP3 yang dipakai (bawaan atau pilihan tamu); kosong = YouTube.
+      mp3: initialMp3,
     };
-    let mp3 = initialMp3;
     const audio = () => audioRef.current!;
 
     const showHelp = (text: string, show = true) => setHelp({ text, open: show && openedRef.current });
     const sync = () => {
       const a = audio();
-      const now = mp3 ? !a.paused && !a.muted : yt.playing;
+      const now = yt.mp3 ? !a.paused && !a.muted : yt.playing;
       setPlaying(now);
       if (now) {
         setHelp((h) => ({ ...h, open: false }));
@@ -97,7 +98,7 @@ export function useSoundtrack(youtubeUrl: string, initialMp3: string, opened: bo
 
     const createPlayer = () => {
       const host = hostRef.current;
-      if (yt.player || !videoId || mp3 || !window.YT?.Player || !host) return;
+      if (yt.player || !videoId || yt.mp3 || !window.YT?.Player || !host) return;
       const el = document.createElement("div");
       el.id = "youtube-player";
       host.replaceChildren(el);
@@ -155,7 +156,7 @@ export function useSoundtrack(youtubeUrl: string, initialMp3: string, opened: bo
 
     // Muat API YouTube sekali; play=true berarti langsung putar begitu siap.
     const prepare = (play = false) => {
-      if (mp3 || !videoId) return;
+      if (yt.mp3 || !videoId) return;
       yt.pending = yt.pending || play;
       if (yt.ready && yt.player) {
         if (play) startYouTube();
@@ -207,7 +208,7 @@ export function useSoundtrack(youtubeUrl: string, initialMp3: string, opened: bo
 
     const pause = () => {
       const a = audio();
-      const was = mp3 ? !a.paused && !a.muted : yt.playing;
+      const was = yt.mp3 ? !a.paused && !a.muted : yt.playing;
       if (!a.paused) a.pause();
       if (yt.ready && yt.player && yt.playing) yt.player.pauseVideo();
       return was;
@@ -220,12 +221,12 @@ export function useSoundtrack(youtubeUrl: string, initialMp3: string, opened: bo
       pause,
       start() {
         sync();
-        if (mp3) playMp3();
+        if (yt.mp3) playMp3();
         else prepare(true);
       },
       toggle() {
         const a = audio();
-        if (mp3) {
+        if (yt.mp3) {
           if (a.paused || a.muted) playMp3();
           else {
             a.pause();
@@ -238,11 +239,11 @@ export function useSoundtrack(youtubeUrl: string, initialMp3: string, opened: bo
         else prepare(true);
       },
       retry() {
-        if (mp3) playMp3();
+        if (yt.mp3) playMp3();
         else prepare(true);
       },
       resume() {
-        if (mp3) playMp3();
+        if (yt.mp3) playMp3();
         else if (yt.ready && yt.player) yt.player.playVideo();
       },
       chooseFile(file: File) {
@@ -251,8 +252,8 @@ export function useSoundtrack(youtubeUrl: string, initialMp3: string, opened: bo
           if (!file.name.toLowerCase().endsWith(".mp3") && !["audio/mpeg", "audio/mp3"].includes(file.type))
             throw new Error("Gunakan berkas MP3.");
           if (yt.ready && yt.player) yt.player.pauseVideo();
-          mp3 = URL.createObjectURL(file);
-          audio().src = mp3;
+          yt.mp3 = URL.createObjectURL(file);
+          audio().src = yt.mp3;
           playMp3();
         } catch (err) {
           showHelp((err as Error).message);
@@ -322,13 +323,13 @@ export function SoundtrackControls({
   initialMp3: string;
   children?: ReactNode;
 }) {
-  const { playing, help } = soundtrack;
+  const { playing, help, toggle, retry, dismissHelp, chooseFile, audioRef, hostRef } = soundtrack;
   const fileRef = useRef<HTMLInputElement>(null);
   const label = playing ? "Jeda musik" : "Putar musik";
   return (
     <>
       <div hidden aria-hidden="true">
-        <div id="youtube-container" ref={soundtrack.hostRef} />
+        <div id="youtube-container" ref={hostRef} />
       </div>
       <button
         className={cn(
@@ -342,13 +343,13 @@ export function SoundtrackControls({
         aria-label={label}
         aria-pressed={playing}
         title={label}
-        onClick={soundtrack.toggle}
+        onClick={toggle}
       >
         <Icon name={playing ? "pause" : "play-solo"} hidden solid />
       </button>
       {children}
       {/* Satu-satunya <audio>: dipakai bila tamu memilih MP3 sendiri. */}
-      <audio id="music" loop preload="none" ref={soundtrack.audioRef} src={initialMp3 || undefined}></audio>
+      <audio id="music" loop preload="none" ref={audioRef} src={initialMp3 || undefined}></audio>
       <div
         id="music-help"
         className={cn(
@@ -363,7 +364,7 @@ export function SoundtrackControls({
           id="music-dismiss"
           className="absolute top-2 right-[11px] border-0 bg-transparent px-1.5 py-0.5 text-[22px] text-[#738167]"
           aria-label="Tutup bantuan musik"
-          onClick={soundtrack.dismissHelp}
+          onClick={dismissHelp}
         >
           {"×"}
         </button>
@@ -372,7 +373,7 @@ export function SoundtrackControls({
           {help.text}
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" id="music-retry" className={button("solid", cn("px-3.5", helpFont))} onClick={soundtrack.retry}>
+          <button type="button" id="music-retry" className={button("solid", cn("px-3.5", helpFont))} onClick={retry}>
             {"Aktifkan musik"}
           </button>
           <button type="button" id="music-choose" className={button("outline", cn("px-3.5", helpFont))} onClick={() => fileRef.current?.click()}>
@@ -389,7 +390,7 @@ export function SoundtrackControls({
         ref={fileRef}
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) soundtrack.chooseFile(file);
+          if (file) chooseFile(file);
         }}
       />
     </>

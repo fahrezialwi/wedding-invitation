@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, type RefObject, type TouchEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, type TouchEvent, useRef, useState } from "react";
 import { useInvitation } from "@/components/invitation/context";
 import { Photo } from "@/components/invitation/photo";
 import { useReveal } from "@/components/invitation/reveal";
@@ -10,6 +10,7 @@ import type { Soundtrack } from "@/components/invitation/soundtrack";
 import { Icon } from "@/components/invitation/icons";
 import { button } from "@/components/invitation/ui";
 import { cn } from "@/lib/cn";
+import { useHydrated } from "@/lib/use-client-value";
 
 // Galeri tampil maksimal 9 kotak; kotak ke-9 jadi tombol "Lihat lainnya".
 const LIMIT = 9;
@@ -188,7 +189,7 @@ export function useGalleryViewer(config: WeddingConfig, soundtrack: Soundtrack) 
     videoDialog.current?.close();
     openPhoto(d > 0 ? 0 : n - 1);
   };
-  const arrows = (step: (d: number) => void) => (e: KeyboardEvent) => {
+  const arrows = (e: KeyboardEvent, step: (d: number) => void) => {
     if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
   };
@@ -202,7 +203,7 @@ export function useGalleryViewer(config: WeddingConfig, soundtrack: Soundtrack) 
         id="lightbox"
         label="Foto galeri"
         closeLabel="Tutup foto"
-        onKeyDown={arrows(stepPhoto)}
+        onKeyDown={(e) => arrows(e, stepPhoto)}
         onTouchStart={(e) => (swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchEnd={(e) => {
           const s = swipe.current;
@@ -230,7 +231,7 @@ export function useGalleryViewer(config: WeddingConfig, soundtrack: Soundtrack) 
         id="video-lightbox"
         label="Video prewedding"
         closeLabel="Tutup video"
-        onKeyDown={arrows(videoToPhoto)}
+        onKeyDown={(e) => arrows(e, videoToPhoto)}
         onClose={() => {
           setVideoSrc("");
           if (resumeMusic.current) soundtrack.resume();
@@ -285,11 +286,11 @@ const liveButton = "text-[9px] tracking-[1px]";
 export function Live() {
   const { config } = useInvitation();
   const [reveal, ref] = useReveal();
-  const [src, setSrc] = useState("");
   const url = safeUrl(config.liveUrl);
   const id = youtubeVideoId(url);
   // Alamat sematan memakai origin halaman, jadi baru disusun di browser.
-  useEffect(() => setSrc(id ? youtubeEmbed(id) : ""), [id]);
+  const hydrated = useHydrated();
+  const src = hydrated && id ? youtubeEmbed(id) : "";
   return (
     <section className="section flex min-h-[600px] flex-col justify-center bg-none px-(--card-gutter) py-[45px]" id="live">
       <div
