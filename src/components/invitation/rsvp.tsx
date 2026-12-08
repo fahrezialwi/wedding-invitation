@@ -31,11 +31,8 @@ const card = (border: string) => cn("border border-solid", border, "border-l-[3p
 // Kolom isian (input, select, textarea).
 const control =
   "rounded-[8px] border border-solid border-[#dce5d4] bg-[#f8faf3] p-2.5 min-h-[43px] font-body text-[12px] text-[#304c35] aria-invalid:border-[#b5654a]";
-const selectControl = cn(
-  control,
-  "select-arrow",
-  "bg-position-[right_10px_center] pr-7",
-);
+// <select>: panah bawah dari gaya dasar, sedikit lebih ke dalam.
+const selectControl = cn(control, "bg-position-[right_10px_center] pr-7");
 const labelText = "font-body text-[11px] font-medium tracking-normal text-[#5f7459]";
 const field = "mb-4";
 
