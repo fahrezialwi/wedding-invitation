@@ -11,12 +11,20 @@ import { wishDate } from "@/lib/invitation/format";
 import { isRsvpOpen, rsvpDeadlineLabel } from "@/lib/rsvp-deadline";
 import { useClientValue } from "@/lib/use-client-value";
 
-// Contoh ucapan di bawah kolom: sekali ketuk langsung mengisi kolom.
+// Contoh ucapan: satu tombol di bawah kolom; tiap ketukan mengisi contoh berikutnya (berputar).
 const WISH_SUGGESTIONS = [
   "Selamat menempuh hidup baru. Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Aamiin.",
   "Barakallahu lakuma wa baraka 'alaikuma wa jama'a bainakuma fii khair. Selamat atas pernikahannya!",
   "Turut berbahagia atas pernikahan kalian. Semoga langgeng sampai jannah dan selalu dilimpahi keberkahan. Aamiin.",
+  "Selamat berbahagia! Semoga cinta kalian senantiasa tumbuh, dan rumah tangga kalian dipenuhi kebahagiaan, ketenangan, dan keberkahan. Aamiin.",
+  "Semoga Allah menyatukan kalian dalam kebaikan, menjadikan pernikahan ini ladang ibadah, dan mengaruniakan keturunan yang saleh dan salehah. Aamiin.",
 ];
+
+// Contoh mana yang sedang ada di akhir kolom (-1 bila tidak ada).
+const suggestionIndex = (message: string) => {
+  const now = message.trimEnd();
+  return WISH_SUGGESTIONS.findIndex((t) => now === t || now.endsWith(` ${t}`));
+};
 
 // Kartu RSVP: krem dengan garis emas di kiri (kepala, formulir, dan daftar ucapan).
 const card = (border: string) => cn("border border-solid", border, "border-l-[3px] border-l-[#ac9b63] bg-(--modern-card)");
@@ -27,6 +35,9 @@ const control =
 const selectControl = cn(control, "bg-position-[right_10px_center] pr-7");
 const labelText = "font-body text-[11px] font-medium tracking-normal text-[#5f7459]";
 const field = "mb-4";
+// Tombol ringan krem bergaris emas: contoh ucapan, simpan ke kalender, lihat lokasi.
+const softButton =
+  "inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-solid border-[#c9c1a2] bg-[#fffdf4] px-[11px] py-1.5 font-body text-[11px] leading-[1.3] text-[#304c35] no-underline hover:border-[#304c35] [&_svg]:size-[13px] [&_svg]:shrink-0";
 
 type Attendance = "yes" | "no";
 type Wish = { name: string; message: string; attendance?: string; created_at: string };
@@ -294,10 +305,15 @@ export function Rsvp() {
     requestAnimationFrame(() => messageRef.current?.focus());
   };
 
-  // Contoh ucapan: isi kolom kosong (atau ganti contoh lain); tulisan tamu sendiri ditambah di belakang.
-  const pickSuggestion = (text: string) => {
-    const now = message.trim();
-    setMessage((!now || WISH_SUGGESTIONS.includes(now) ? text : `${now} ${text}`).slice(0, 500));
+  // Contoh ucapan berikutnya: mengganti contoh yang sedang terisi; tulisan tamu sendiri tetap
+  // dan contohnya ditambah di belakang.
+  const shownSuggestion = suggestionIndex(message);
+  const nextSuggestion = () => {
+    const now = message.trimEnd();
+    const i = suggestionIndex(now);
+    const base = i < 0 ? now : now.slice(0, now.length - WISH_SUGGESTIONS[i].length).trimEnd();
+    const text = WISH_SUGGESTIONS[(i + 1) % WISH_SUGGESTIONS.length];
+    setMessage((base ? `${base} ${text}` : text).slice(0, 500));
     clearWarn("wish-message");
     messageRef.current?.focus();
   };
@@ -479,22 +495,21 @@ export function Rsvp() {
               {...fieldProps("wish-message")}
             ></textarea>
           </ClearWrap>
-          <div className="mx-0 mt-1 mb-0 text-right font-body text-[9px] text-[#73816b]">
-            <span id="message-count">{message.length}</span>
-            {"/500"}
-          </div>
-          {/* Pilihan ucapan: sekali ketuk langsung mengisi kolom di atas. */}
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <p className="m-0 w-full font-body text-[10px] opacity-75">{"Atau pilih ucapan:"}</p>
-            {WISH_SUGGESTIONS.map((text) => (
-              <button
-                key={text}
-                type="button"
-                className="cursor-pointer rounded-[12px] border border-solid border-[#c9c1a2] bg-[#fffdf4] px-3 py-2 text-left font-body text-[11px] leading-[1.3] text-[#304c35] hover:border-[#304c35]"
-                onClick={() => pickSuggestion(text)}>
-                {text}
-              </button>
-            ))}
+          {/* Tombol contoh ucapan (kiri) & penghitung huruf (kanan) dalam satu baris. */}
+          <div className="mt-3 flex items-start justify-between gap-3">
+            <button
+              type="button"
+              id="wish-suggest"
+              className={softButton}
+              onClick={nextSuggestion}>
+              {shownSuggestion < 0
+                ? "Isi contoh ucapan"
+                : `Ganti contoh ucapan (${shownSuggestion + 1}/${WISH_SUGGESTIONS.length})`}
+            </button>
+            <div className="mt-0.5 shrink-0 font-body text-[9px] text-[#73816b]">
+              <span id="message-count">{message.length}</span>
+              {"/500"}
+            </div>
           </div>
         </div>
         {saved?.name && (
@@ -523,7 +538,7 @@ export function Rsvp() {
           <div className="flex flex-wrap justify-center gap-2.5">
             <button
               type="button"
-              className={button("outline", "m-0")}
+              className={softButton}
               id="rsvp-calendar"
               data-track="Simpan ke Kalender (setelah RSVP)"
               onClick={saveCalendar}
@@ -531,7 +546,7 @@ export function Rsvp() {
               <Icon name="calendar" hidden />
               {"Simpan ke Kalender"}
             </button>
-            <MapLink className={button("outline", "m-0")} id="rsvp-map" data-track="Lihat Lokasi (setelah RSVP)" />
+            <MapLink className={softButton} id="rsvp-map" data-track="Lihat Lokasi (setelah RSVP)" />
           </div>
         </div>
       </form>
