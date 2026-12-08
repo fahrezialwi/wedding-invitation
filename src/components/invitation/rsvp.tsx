@@ -11,8 +11,12 @@ import { wishDate } from "@/lib/invitation/format";
 import { isRsvpOpen, rsvpDeadlineLabel } from "@/lib/rsvp-deadline";
 import { useClientValue } from "@/lib/use-client-value";
 
-// Satu contoh ucapan di bawah kolom: sekali ketuk langsung mengisi kolom.
-const WISH_SUGGESTION = "Selamat menempuh hidup baru. Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Aamiin.";
+// Contoh ucapan di bawah kolom: sekali ketuk langsung mengisi kolom.
+const WISH_SUGGESTIONS = [
+  "Selamat menempuh hidup baru. Semoga menjadi keluarga yang sakinah, mawaddah, warahmah. Aamiin.",
+  "Barakallahu lakuma wa baraka 'alaikuma wa jama'a bainakuma fii khair. Selamat atas pernikahannya!",
+  "Turut berbahagia atas pernikahan kalian. Semoga langgeng sampai jannah dan selalu dilimpahi keberkahan. Aamiin.",
+];
 
 // Kartu RSVP: krem dengan garis emas di kiri (kepala, formulir, dan daftar ucapan).
 const card = (border: string) => cn("border border-solid", border, "border-l-[3px] border-l-[#ac9b63] bg-(--modern-card)");
@@ -293,7 +297,7 @@ export function Rsvp() {
   // Contoh ucapan: isi kolom kosong (atau ganti contoh lain); tulisan tamu sendiri ditambah di belakang.
   const pickSuggestion = (text: string) => {
     const now = message.trim();
-    setMessage((!now || now === text ? text : `${now} ${text}`).slice(0, 500));
+    setMessage((!now || WISH_SUGGESTIONS.includes(now) ? text : `${now} ${text}`).slice(0, 500));
     clearWarn("wish-message");
     messageRef.current?.focus();
   };
@@ -481,13 +485,16 @@ export function Rsvp() {
           </div>
           {/* Pilihan ucapan: sekali ketuk langsung mengisi kolom di atas. */}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <p className="m-0 w-full font-body text-[10px] opacity-75">{"Atau pilih ucapan lain:"}</p>
-            <button
-              type="button"
-              className="cursor-pointer rounded-[999px] border border-solid border-[#c9c1a2] bg-[#fffdf4] px-[11px] py-1.5 font-body text-[11px] leading-[1.3] text-[#304c35] hover:border-[#304c35]"
-              onClick={() => pickSuggestion(WISH_SUGGESTION)}>
-              {WISH_SUGGESTION}
-            </button>
+            <p className="m-0 w-full font-body text-[10px] opacity-75">{"Atau pilih ucapan:"}</p>
+            {WISH_SUGGESTIONS.map((text) => (
+              <button
+                key={text}
+                type="button"
+                className="cursor-pointer rounded-[12px] border border-solid border-[#c9c1a2] bg-[#fffdf4] px-3 py-2 text-left font-body text-[11px] leading-[1.3] text-[#304c35] hover:border-[#304c35]"
+                onClick={() => pickSuggestion(text)}>
+                {text}
+              </button>
+            ))}
           </div>
         </div>
         {saved?.name && (
