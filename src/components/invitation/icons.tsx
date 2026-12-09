@@ -12,6 +12,7 @@ export type IconName =
   | "gift"
   | "arrow"
   | "music"
+  | "music-off"
   | "play"
   | "play-solo"
   | "pause"
@@ -71,10 +72,17 @@ export function IconSprite() {
           <symbol id="i-arrow" viewBox="0 0 24 24">
             <path d="M12 3v17m-6-6 6 6 6-6"></path>
           </symbol>
+          {/* Not balok (musik menyala) & versi dicoret (musik mati); kepala not terisi. */}
           <symbol id="i-music" viewBox="0 0 24 24">
             <path d="M9 18V5l11-2v13M9 9l11-2"></path>
-            <ellipse cx="6" cy="18" rx="3" ry="2.5"></ellipse>
-            <ellipse cx="17" cy="16" rx="3" ry="2.5"></ellipse>
+            <ellipse cx="6" cy="18" rx="3" ry="2.5" fill="currentColor"></ellipse>
+            <ellipse cx="17" cy="16" rx="3" ry="2.5" fill="currentColor"></ellipse>
+          </symbol>
+          <symbol id="i-music-off" viewBox="0 0 24 24">
+            <path d="M9 18V5l11-2v13M9 9l11-2"></path>
+            <ellipse cx="6" cy="18" rx="3" ry="2.5" fill="currentColor"></ellipse>
+            <ellipse cx="17" cy="16" rx="3" ry="2.5" fill="currentColor"></ellipse>
+            <path d="M3 3l18 18"></path>
           </symbol>
           <symbol id="i-play" viewBox="0 0 24 24">
             <rect x="2.5" y="5" width="19" height="14" rx="4"></rect>
