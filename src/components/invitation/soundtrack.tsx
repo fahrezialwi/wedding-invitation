@@ -345,7 +345,8 @@ export function SoundtrackControls({
         title={label}
         onClick={toggle}
       >
-        <Icon name={playing ? "pause" : "play-solo"} hidden solid />
+        {/* Ikon = aksi saat diketuk: not untuk memutar, not dicoret untuk mematikan. */}
+        <Icon name={playing ? "music-off" : "music"} hidden />
       </button>
       {children}
       {/* Satu-satunya <audio>: dipakai bila tamu memilih MP3 sendiri. */}
