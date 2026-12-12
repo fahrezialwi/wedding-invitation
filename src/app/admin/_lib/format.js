@@ -7,7 +7,8 @@ export const TABS = [
   ["undangan-terkirim", "Undangan Terkirim"],
   ["rsvp-ucapan", "RSVP & Ucapan"],
   ["aktivitas-klik", "Aktivitas Klik"],
-  ["template-undangan", "Template Undangan"],
+  ["template-undangan", "Template Undangan WA"],
+  ["cetak-undangan", "Template Undangan Cetak"],
 ];
 
 // Nama tab lama tetap diterima agar tautan/bookmark lama tidak rusak.

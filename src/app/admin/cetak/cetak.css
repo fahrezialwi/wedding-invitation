@@ -1,0 +1,63 @@
+/* Undangan versi cetak. Di layar: lembar di tengah latar abu-abu, mengecil di HP.
+   Saat dicetak: tiap .print-sheet = satu halaman kertas tanpa margin, warna & gambar latar ikut
+   tercetak. Template 1 = A4 tegak; template 2 (booklet) = A4 lanskap (halaman bernama "landscape"). */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+@page landscape {
+  size: A4 landscape;
+  margin: 0;
+}
+
+/* Tata letak global mengunci gulir (body.locked) untuk sampul undangan; di sini tidak perlu. */
+body:has(.print-root) {
+  overflow: auto;
+  background: #d8dbcf;
+}
+
+.print-root,
+.print-root * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.print-framed .no-print {
+  display: none !important;
+}
+.print-framed .print-root {
+  min-height: 0;
+  padding: 16px 0;
+  gap: 16px;
+}
+
+.print-sheet {
+  zoom: var(--sheet-zoom, 1);
+}
+.print-sheet.is-landscape {
+  page: landscape;
+}
+
+@media print {
+  body:has(.print-root) {
+    background: none;
+  }
+  .print-root {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    zoom: 1;
+    margin: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    break-after: page;
+  }
+  .print-sheet:last-of-type {
+    break-after: auto;
+  }
+}

@@ -32,6 +32,8 @@ const nextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
+      // Halaman cetak ditampilkan sebagai pratinjau (iframe) di tab Template Undangan Cetak.
+      { source: "/admin/cetak", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     ];
   },
 };

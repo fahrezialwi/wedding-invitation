@@ -1,5 +1,5 @@
 // Halaman admin berpassword (ADMIN_PASSWORD) dengan menu:
-// Beranda, Pengunjung, Undangan Terkirim, RSVP & Ucapan, Aktivitas Klik, dan Template Undangan (generator pesan WA).
+// Beranda, Pengunjung, Undangan Terkirim, RSVP & Ucapan, Aktivitas Klik, Template Undangan WA (generator pesan WA), dan Template Undangan Cetak (undangan fisik A4).
 // Penerima link (?kepada= / ?to=) = jembatan antar tabel visits, clicks, events, dan rsvp.
 import { neon } from "@neondatabase/serverless";
 import Link from "next/link";
@@ -14,6 +14,7 @@ import { OLD_TABS, TABS } from "@/app/admin/_lib/format";
 import { Login } from "@/app/admin/_components/login";
 import { TabRangkuman } from "@/app/admin/_tabs/beranda";
 import { TabUndangan } from "@/app/admin/_tabs/template";
+import { TabCetak } from "@/app/admin/_tabs/cetak";
 import { TabTerkirim } from "@/app/admin/_tabs/terkirim";
 import { TabUcapan } from "@/app/admin/_tabs/rsvp";
 import { TabPengunjung } from "@/app/admin/_tabs/pengunjung";
@@ -39,6 +40,7 @@ export default async function AdminPage({ searchParams }) {
   let content;
   if (params.tamu) content = <Perjalanan sql={sql} nama={String(params.tamu)} tab={tab} />;
   else if (tab === "template-undangan") content = <TabUndangan />;
+  else if (tab === "cetak-undangan") content = <TabCetak />;
   else if (tab === "undangan-terkirim") content = <TabTerkirim sql={sql} f={f} params={params} />;
   else if (tab === "rsvp-ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} params={params} />;
   else if (tab === "pengunjung") content = <TabPengunjung sql={sql} f={f} params={params} />;

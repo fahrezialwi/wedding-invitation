@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { downloadCalendar } from "@/lib/invitation/calendar";
 import { eventLabel, fullDate, weddingDate } from "@/lib/invitation/config";
 import { safeUrl } from "@/lib/invitation/links";
+import { BEHIND_STORY } from "@/lib/invitation/story";
 
 export function MapLink({ className, ...rest }: { className: string; id?: string; "data-track"?: string }) {
   const { config } = useInvitation();
@@ -146,12 +147,6 @@ export function SaveTheDate() {
     </section>
   );
 }
-
-const BEHIND_STORY = [
-  "Setiap perjalanan memiliki ceritanya sendiri, begitu pula dengan kita. Ada doa yang diam-diam kita panjatkan, harapan yang kita simpan, dan masa depan yang perlahan kita impikan bersama.",
-  "Hingga akhirnya, Allah mempertemukan langkah kita pada satu tujuan. Hari ini, dengan penuh syukur, kita memutuskan untuk melangkah lebih jauh, mengikat dua hati dalam satu janji.",
-  "Semoga perjalanan ini menjadi awal dari kisah panjang yang dipenuhi cinta, kesabaran, dan kebahagiaan. Bukan hanya untuk hari ini, tetapi untuk selamanya.",
-];
 
 export function BehindStory() {
   const [reveal, ref] = useReveal();

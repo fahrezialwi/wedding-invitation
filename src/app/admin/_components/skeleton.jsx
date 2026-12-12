@@ -328,7 +328,7 @@ export function ContentSkeleton({ params }) {
   const per = Number.parseInt(p.get("per"), 10);
   const rows = PER_OPTIONS.includes(per) ? per : PER_OPTIONS[0];
   let body;
-  if (p.get("tamu") || tab === "template-undangan") body = <Umum />;
+  if (p.get("tamu") || tab === "template-undangan" || tab === "cetak-undangan") body = <Umum />;
   else if (tab === "pengunjung") body = <Pengunjung p={p} rows={rows} />;
   else if (tab === "undangan-terkirim") body = <Terkirim p={p} rows={rows} />;
   else if (tab === "rsvp-ucapan") body = <Ucapan p={p} rows={rows} />;
