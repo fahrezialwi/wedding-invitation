@@ -1,60 +1,44 @@
-// Template cetak 2: booklet. Satu lembar A4 lanskap dicetak bolak-balik (balik di sisi pendek),
-// lalu dilipat dua menjadi 4 halaman A5:
-//   sisi luar  = [hal. 4 sampul belakang | hal. 1 sampul depan]
-//   sisi dalam = [hal. 2 salam & mempelai | hal. 3 ayat, acara, hadiah]
-import type { ReactNode } from "react";
+// Template cetak 2: booklet klasik 4 halaman A5 (lihat booklet.tsx). Tata letak mengikuti
+// undangan lipat pada umumnya: sampul depan foto + nama, halaman dalam berisi teks (mempelai di
+// kiri; waktu, tempat & keluarga yang berbahagia di kanan), nama tamu di bawah foto sampul depan,
+// sampul belakang berisi denah lokasi dengan QR Google Maps.
+// Huruf, warna, dan hiasan memakai milik undangan digital.
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { config as c, couple, eventLabel, fullDate, type Guest } from "@/lib/invitation/config";
-import { instagramLink } from "@/lib/invitation/links";
-import { BEHIND_STORY } from "@/lib/invitation/story";
+import { config as c, couple, weddingDate, type Guest } from "@/lib/invitation/config";
+import { Booklet, Page } from "./booklet";
+import { mapQrSvg } from "./qr";
 
 const ART = "/assets/6c7330ce2dbc5c74.webp";
 const GOLD = "#ac9b63";
-const body = "m-0 font-body text-[7.5pt] leading-[1.6] text-[#5d6f58]";
+const body = "m-0 font-body text-[7.5pt] leading-[1.65] text-[#5d6f58]";
 const strong = "font-semibold text-[#304c35]";
 const heading = "m-0 font-heading font-normal text-[#304c35] [font-synthesis:none]";
+const names = cn(heading, "text-[19pt] leading-[1.15] tracking-[-.3pt]");
 
-// Satu halaman A5 (setengah lembar).
-function Page({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
-  return (
-    <section aria-label={label} className={cn("relative h-full w-[148.5mm] shrink-0 overflow-hidden", className)}>
-      {children}
-    </section>
-  );
-}
+// "H. Muhammad Fahmi & Hj. Nunung Nurramah" -> "Bapak H. Muhammad Fahmi & Ibu Hj. Nunung Nurramah".
+const withTitles = (parents: string) => {
+  const [father, mother] = parents.split(" & ");
+  return mother ? `Bapak ${father} & Ibu ${mother}` : parents;
+};
 
-// Lembar A4 lanskap berisi dua halaman A5. Garis lipat hanya tampil di layar.
-function Sheet({ children, label }: { children: ReactNode; label: string }) {
-  return (
-    <article
-      aria-label={label}
-      className="print-sheet is-landscape relative flex h-[210mm] w-[297mm] shrink-0 overflow-hidden bg-[#f7f8f3] text-[#304c35] shadow-[0_18px_50px_#2a3a2a40]"
-    >
-      {children}
-      <div aria-hidden="true" className="no-print absolute inset-y-0 left-1/2 border-l border-dashed border-[#30403055]" />
-    </article>
-  );
-}
+const dateParts = () => {
+  const fmt = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", ...o }).format(weddingDate(c));
+  return { day: fmt({ weekday: "long" }), date: fmt({ day: "numeric" }), monthYear: fmt({ month: "long", year: "numeric" }) };
+};
 
-function SideLabel({ children }: { children: ReactNode }) {
-  return <p className="no-print m-0 mt-6 mb-2 font-body text-[12px] font-semibold text-[#304c35]">{children}</p>;
-}
-
-// Hiasan bunga dari ilustrasi undangan digital: sudut atas dan barisan bunga bawah.
-function Flowers() {
+// Hiasan bunga di dua sudut luar halaman (atas & bawah), diambil dari ilustrasi undangan digital.
+function Corners({ side }: { side: "left" | "right" }) {
+  const x = side === "left" ? "0" : "100%";
+  const mask = (y: string): CSSProperties => {
+    const m = `radial-gradient(ellipse 46mm 64mm at ${x} ${y}, #000 55%, transparent 100%)`;
+    return { backgroundImage: `url(${ART})`, maskImage: m, WebkitMaskImage: m };
+  };
   return (
     <>
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-[64mm] bg-[length:100%_auto] bg-top bg-no-repeat [mask-image:linear-gradient(#000_60%,transparent)]"
-        style={{ backgroundImage: `url(${ART})` }}
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 -bottom-[3mm] h-[30mm] bg-[length:100%_auto] bg-bottom bg-no-repeat [mask-image:linear-gradient(transparent,#000_60%)]"
-        style={{ backgroundImage: `url(${ART})` }}
-      />
-      <div aria-hidden="true" className="absolute inset-[5mm] rounded-[2mm] border border-solid border-[#ac9b6355]" />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[72mm] bg-[length:100%_auto] bg-top bg-no-repeat" style={mask("0")} />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[72mm] bg-[length:100%_auto] bg-bottom bg-no-repeat" style={mask("100%")} />
     </>
   );
 }
@@ -62,201 +46,326 @@ function Flowers() {
 function Ornament({ className }: { className?: string }) {
   return (
     <div aria-hidden="true" className={cn("flex items-center justify-center gap-[2mm]", className)} style={{ color: GOLD }}>
-      <span className="h-px w-[12mm] bg-[linear-gradient(90deg,transparent,#ac9b63)]" />
+      <span className="h-px w-[14mm] bg-[linear-gradient(90deg,transparent,#ac9b63)]" />
       <span className="size-[1.3mm] rotate-45 border border-solid border-current" />
-      <span className="h-px w-[12mm] bg-[linear-gradient(90deg,#ac9b63,transparent)]" />
+      <span className="h-px w-[14mm] bg-[linear-gradient(90deg,#ac9b63,transparent)]" />
     </div>
   );
 }
 
-// Hal. 1: sampul depan. Foto penuh, nama mempelai, tanggal, dan nama tamu.
+// Isi halaman: kolom tengah di antara hiasan sudut, rata tengah secara vertikal.
+function Content({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("absolute inset-x-[19mm] inset-y-[20mm] flex flex-col items-center justify-center text-center", className)}>{children}</div>;
+}
+
+// Hal. 1: sampul depan. Judul & nama di atas, foto berbingkai lengkung, lalu nama tamu.
 function Cover({ guest }: { guest: Guest }) {
+  const { day, date, monthYear } = dateParts();
   return (
-    <Page label="Halaman 1: sampul depan" className="bg-[#1b221b] text-white">
-      <img src={c.heroPhoto} alt={`Foto ${couple(c)}`} className="absolute inset-0 size-full object-cover object-[center_30%]" />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(180deg,#0c100c55_0%,#0c100c00_22%,#0c100c10_45%,#0c100cd9_74%,#0c100cf2_100%)]"
-      />
-      <div aria-hidden="true" className="absolute inset-[5mm] rounded-[2mm] border border-solid border-[#ffffff55]" />
-      <div className="absolute inset-x-[12mm] bottom-[14mm] flex flex-col items-center text-center">
-        <p className="m-0 font-body text-[7.5pt] leading-[1.4] font-semibold tracking-[.32em] text-[#ffffffd9] uppercase">
-          {"Undangan Pernikahan"}
+    <Page label="Halaman 1: sampul depan">
+      <Corners side="right" />
+      <Content className="justify-start pt-[1mm]">
+        <p className="m-0 font-body text-[7.5pt] leading-[1.4] font-semibold tracking-[.32em] text-[#7d8a63] uppercase">
+          {"The Wedding of"}
         </p>
-        <h1 className="m-0 mt-[2mm] font-heading text-[34pt] leading-[1.05] font-normal tracking-[-1pt] text-white [font-synthesis:none]">
-          {couple(c)}
-        </h1>
-        <p className="m-0 mt-[2mm] font-body text-[9pt] leading-[1.4] tracking-[.08em] text-[#ffffffe0]">{fullDate(c)}</p>
-        <div className="mt-[7mm] w-full rounded-[2mm] border border-solid border-[#ffffff40] bg-[#12161199] px-[6mm] py-[3mm]">
-          <p className="m-0 font-body text-[7.5pt] leading-[1.5] text-[#ffffffc2]">{"Kepada Yth. Bapak/Ibu/Saudara/i"}</p>
-          <p className="m-0 font-heading text-[13pt] leading-[1.35] font-normal wrap-anywhere text-white">
-            {guest.invitedTo || "..............................................."}
-          </p>
-          <p className="m-0 font-body text-[7.5pt] leading-[1.5] text-[#ffffffc2]">{"di Tempat"}</p>
+        <h1 className={cn(heading, "mt-[2mm] text-[30pt] leading-[1.05] tracking-[-.8pt]")}>{couple(c)}</h1>
+        <p className={cn(body, "mt-[1.5mm] text-[8.5pt] tracking-[.06em]", strong)}>{`${day}, ${date} ${monthYear}`}</p>
+        <div className="mt-[5mm] h-[94mm] w-[72mm] overflow-hidden rounded-[36mm_36mm_2mm_2mm] border border-solid border-[#a9925d] bg-[#ddd] shadow-[2.5mm_3mm_0_#c8b88d33]">
+          <img src={c.coverPhoto} alt={`Foto ${couple(c)}`} className="size-full origin-[50%_74%] scale-[1.85] object-cover object-[center_55%]" />
         </div>
-      </div>
+        <div className="mt-[13mm] w-[90mm] rounded-[2mm] border border-solid border-[#a9925d] bg-[#fffdf4] px-[6mm] py-[3mm]">
+          <p className={cn(body, "text-[7.5pt]")}>{"Kepada Yth. Bapak/Ibu/Saudara/i"}</p>
+          <p className={cn(heading, "mt-[.5mm] text-[13.5pt] leading-[1.35] wrap-anywhere")}>
+            {guest.invitedTo || <span aria-label="Nama tamu (ditulis tangan)" className="block h-[9mm]" />}
+          </p>
+          <p className={cn(body, "text-[7.5pt]")}>{"di Tempat"}</p>
+        </div>
+        <p className={cn(body, "mt-[2mm] text-[6.5pt] italic")}>{"Mohon maaf apabila ada kesalahan penulisan nama dan gelar."}</p>
+      </Content>
     </Page>
   );
 }
 
-function Person({ photo, full, nick, child, parents, instagram }: {
-  photo: string;
-  full: string;
-  nick: string;
-  child: string;
-  parents: string;
-  instagram: string;
-}) {
-  const ig = instagramLink(instagram);
+function Person({ full, nick, child, parents }: { full: string; nick: string; child: string; parents: string }) {
   return (
-    <div className="flex w-[58mm] flex-col items-center text-center">
-      <div className="h-[64mm] w-[48mm] overflow-hidden rounded-[24mm_24mm_2mm_2mm] border border-solid border-[#a9925d] bg-[#ddd] shadow-[2mm_2.5mm_0_#c8b88d33]">
-        <img src={photo} alt={`Foto ${nick}`} className="size-full object-cover object-[center_20%]" />
-      </div>
-      <p className={cn(heading, "mt-[3.5mm] text-[12.5pt] leading-[1.2]")}>{full}</p>
-      <p className={cn(heading, "text-[12.5pt] leading-[1.2]")}>{`(${nick})`}</p>
-      <p className={cn(body, "mt-[1.5mm] text-[7pt] leading-[1.5]")}>
+    <div>
+      <p className={names}>{full}</p>
+      <p className={cn(heading, "mt-[.5mm] text-[11pt] leading-[1.2] text-[#7d8a63]")}>{`(${nick})`}</p>
+      <p className={cn(body, "mt-[1.5mm]")}>
         {child}
         <br />
-        {parents}
+        <b className={strong}>{withTitles(parents)}</b>
       </p>
-      {ig.handle && <p className={cn(body, "mt-[1mm] text-[7pt] font-semibold text-[#7d8a63]")}>{`Instagram: @${ig.handle}`}</p>}
     </div>
   );
 }
 
-// Hal. 2: salam pembuka dan kedua mempelai dengan foto.
+// Hal. 2: doa pembuka dan kedua mempelai, ditutup ayat Ar-Rum 21.
 function Couple({ guest }: { guest: Guest }) {
   const groomParents = guest.nasution && c.groomParentsNasution ? c.groomParentsNasution : c.groomParents;
   return (
     <Page label="Halaman 2: mempelai">
-      <Flowers />
-      <div className="absolute inset-x-[10mm] top-[18mm] flex flex-col items-center text-center">
+      <Corners side="left" />
+      <Content>
         <p lang="ar" dir="rtl" className="m-0 text-[15pt] leading-[1.4] [font-family:var(--font-arabic),serif]">
           {"بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ"}
         </p>
-        <p className={cn(body, "mt-[3mm] max-w-[86mm]")}>
-          <b className={strong}>{"Assalamu'alaikum Warahmatullahi Wabarakatuh"}</b>
-          <br />
+        <p className={cn(body, "mt-[3mm] max-w-[88mm] italic")}>
           {
-            "Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan pernikahan kami. Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu."
+            "Maha Suci Allah yang telah menciptakan makhluk-Nya berpasang-pasangan. Ya Allah, perkenankanlah kami merangkaikan kasih sayang yang Engkau ciptakan di antara putra-putri kami:"
           }
         </p>
-        <Ornament className="my-[4mm]" />
-        <div className="flex items-start justify-center gap-[2mm]">
-          <Person
-            photo={c.bridePhoto}
-            full={c.brideFull}
-            nick={c.bride}
-            child="Putri pertama dari"
-            parents={c.brideParents}
-            instagram={c.brideInstagram}
-          />
-          <p aria-hidden="true" className="m-0 mt-[26mm] font-heading text-[20pt] leading-none" style={{ color: GOLD }}>
+        <div className="mt-[7mm]">
+          <Person full={c.brideFull} nick={c.bride} child="Putri pertama dari" parents={c.brideParents} />
+          <p aria-hidden="true" className="m-0 my-[3mm] font-heading text-[24pt] leading-none" style={{ color: GOLD }}>
             {"&"}
           </p>
-          <Person
-            photo={c.groomPhoto}
-            full={c.groomFull}
-            nick={c.groom}
-            child="Putra pertama dari"
-            parents={groomParents}
-            instagram={c.groomInstagram}
-          />
+          <Person full={c.groomFull} nick={c.groom} child="Putra pertama dari" parents={groomParents} />
         </div>
-      </div>
-    </Page>
-  );
-}
-
-const card =
-  "w-full rounded-[1.5mm_7mm] border border-solid border-[#a6945c55] border-l-[0.8mm] border-l-[#ac9b63] bg-[#fffdf4] px-[6mm] py-[3.5mm]";
-
-// Hal. 3: ayat, waktu & tempat acara, alamat hadiah, salam penutup.
-function Event() {
-  return (
-    <Page label="Halaman 3: acara">
-      <Flowers />
-      <div className="absolute inset-x-[16mm] top-[18mm] flex flex-col items-center text-center">
-        <p className={cn(heading, "text-[17pt] leading-[1.2]")}>{"Save the Date"}</p>
-        <p className={cn(body, "mt-[2.5mm] max-w-[80mm] text-[7pt] italic")}>
+        <Ornament className="mt-[8mm] mb-[4mm]" />
+        <p className={cn(body, "max-w-[96mm] text-[7pt] italic")}>
           {
-            "“Di antara tanda-tanda (kebesaran)-Nya ialah bahwa Dia menciptakan pasangan-pasangan untukmu dari (jenis) dirimu sendiri agar kamu merasa tenteram kepadanya. Dia menjadikan di antaramu rasa cinta dan kasih sayang. Sesungguhnya pada yang demikian itu benar-benar terdapat tanda-tanda (kebesaran Allah) bagi kaum yang berpikir.”"
+            "“Di antara tanda-tanda (kebesaran)-Nya ialah bahwa Dia menciptakan pasangan-pasangan untukmu dari (jenis) dirimu sendiri agar kamu merasa tenteram kepadanya. Dia menjadikan di antaramu rasa cinta dan kasih sayang.”"
           }
         </p>
-        <p className={cn(body, "mt-[1.5mm] text-[7pt] font-semibold tracking-[.05em]")}>{"QS. Ar-Rum: 21"}</p>
-        <Ornament className="my-[4mm]" />
-
-        <section className={card}>
-          <h2 className={cn(heading, "text-[16pt] leading-[1.2]")}>{"Akad & Resepsi"}</h2>
-          <p className="m-0 mt-[1mm] font-body text-[9pt] leading-[1.4] font-semibold">{fullDate(c)}</p>
-          <p className={body}>{eventLabel(c)}</p>
-          <p className="m-0 mt-[2mm] font-body text-[8.5pt] leading-[1.4] font-semibold">{c.venue}</p>
-          <p className={body}>{c.address}</p>
-        </section>
-
-        {c.giftAddress && (
-          <section className={cn(card, "mt-[3.5mm]")}>
-            <h2 className={cn(heading, "text-[13pt] leading-[1.2]")}>{"Tanda Kasih"}</h2>
-            <p className={cn(body, "mt-[1mm] text-[7pt]")}>
-              {"Doa restu Anda adalah karunia terindah bagi kami. Bila ingin mengirimkan tanda kasih, dapat dikirim ke:"}
-            </p>
-            <p className={cn(body, "mt-[1mm] text-[7.5pt]", strong)}>{c.giftAddress}</p>
-          </section>
-        )}
-
-        <p className={cn(body, "mt-[4mm]")}>
-          {"Atas kehadiran dan doa restunya, kami ucapkan terima kasih."}
-          <br />
-          <b className={strong}>{"Wassalamu'alaikum Warahmatullahi Wabarakatuh"}</b>
-        </p>
-      </div>
+        <p className={cn(body, "mt-[1mm] text-[7pt] font-semibold tracking-[.05em]")}>{"QS. Ar-Rum: 21"}</p>
+      </Content>
     </Page>
   );
 }
 
-// Hal. 4: sampul belakang. Monogram, Our Story, tiga foto, dan keluarga yang mengundang.
-function Back() {
-  const photos = [c.gallery[4], c.gallery[5], c.gallery[13]].filter(Boolean);
+// Hal. 3: salam, blok tanggal (hari | tanggal | pukul), tempat, penutup, dan keluarga.
+function Event() {
+  const { day, date, monthYear } = dateParts();
+  const divider = "self-stretch w-px bg-[#ac9b6399]";
   return (
-    <Page label="Halaman 4: sampul belakang">
-      <Flowers />
-      <div className="absolute inset-x-[16mm] top-[20mm] flex flex-col items-center text-center">
-        <img src="/assets/ap-monogram.png" alt="" className="h-[17mm] w-auto" />
-        <p className={cn(heading, "mt-[3mm] text-[17pt] leading-[1.2]")}>{"Our Story"}</p>
-        {BEHIND_STORY.map((text) => (
-          <p key={text} className={cn(body, "mt-[1.5mm] max-w-[84mm] text-[7pt]")}>
-            {text}
-          </p>
-        ))}
-        <div className="mt-[4mm] flex gap-[2mm]">
-          {photos.map((src) => (
-            <div key={src} className="h-[50mm] w-[37mm] overflow-hidden rounded-[1.5mm] border border-solid border-[#a9925d]">
-              <img src={src} alt="" className="size-full object-cover" />
-            </div>
-          ))}
+    <Page label="Halaman 3: acara">
+      <Corners side="right" />
+      <Content>
+        <p className={cn(body, strong)}>{"Assalamu'alaikum Warahmatullahi Wabarakatuh"}</p>
+        <p className={cn(body, "mt-[2mm] max-w-[88mm]")}>
+          {
+            "Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan pernikahan putra-putri kami yang insya Allah akan dilaksanakan pada:"
+          }
+        </p>
+
+        <p className="m-0 mt-[6mm] font-body text-[7.5pt] leading-[1.4] font-semibold tracking-[.28em] text-[#7d8a63] uppercase">
+          {"Akad & Resepsi"}
+        </p>
+        <div className="mt-[3mm] flex items-center justify-center gap-[4.5mm]">
+          <p className={cn(heading, "w-[26mm] text-right text-[16pt] leading-[1.1]")}>{day}</p>
+          <span className={divider} />
+          <div>
+            <p className={cn(heading, "text-[34pt] leading-none")}>{date}</p>
+            <p className={cn(body, "mt-[1mm] text-[7pt] font-semibold tracking-[.05em]")}>{monthYear}</p>
+          </div>
+          <span className={divider} />
+          <div className="w-[26mm] text-left">
+            <p className={cn(body, "text-[7pt]")}>{"Pukul"}</p>
+            <p className={cn(heading, "text-[16pt] leading-[1.1]")}>{c.akadStart.replace(":", ".")}</p>
+            <p className={cn(body, "text-[7pt]")}>{"WIB – selesai"}</p>
+          </div>
         </div>
+
+        <p className={cn(body, "mt-[5mm]")}>{"Bertempat di"}</p>
+        <p className="m-0 font-body text-[9pt] leading-[1.4] font-semibold">{c.venue}</p>
+        <p className={body}>{c.address}</p>
+
+        <Ornament className="my-[5mm]" />
+        <p className={body}>
+          {
+            "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu kepada kedua mempelai."
+          }
+        </p>
+        <p className={cn(body, "mt-[2mm]", strong)}>{"Wassalamu'alaikum Warahmatullahi Wabarakatuh"}</p>
+
         <p className={cn(body, "mt-[6mm]")}>{"Kami yang berbahagia,"}</p>
-        <p className={cn(heading, "text-[15pt] leading-[1.25]")}>{couple(c)}</p>
-        <p className={cn(body, "text-[7pt]")}>{"beserta keluarga besar"}</p>
-      </div>
+        <div className="mt-[2mm] grid w-full grid-cols-2 gap-[5mm]">
+          <p className={cn(body, "text-[7pt]", strong)}>{`Kel. ${withTitles(c.brideParents)}`}</p>
+          <p className={cn(body, "text-[7pt]", strong)}>{`Kel. ${withTitles(c.groomParents)}`}</p>
+        </div>
+        <p className={cn(heading, "mt-[3mm] text-[17pt] leading-[1.2]")}>{couple(c)}</p>
+      </Content>
+    </Page>
+  );
+}
+
+// Denah garis (tidak berskala). Posisi jalan, sungai, dan kota diambil dari data OpenStreetMap di
+// sekitar koordinat link Google Maps (-7.4522074, 109.5067456): lokasi di tepi Jl. Raya Mandiraja
+// (jalan nasional 15) ±1,5 km barat pusat Mandiraja dan ±7 km timur Klampok. Ke barat jalan ini
+// menuju Purwokerto; dari Klampok ke utara lewat Bukateja (menyeberang Serayu) ke Purbalingga;
+// ke timur lewat Purwanegara ke Banjarnegara. Sungai Serayu sejajar di utara jalan. Patokan dari
+// pemilik acara: dekat Masjid Al-Istiqomah Bantar (posisi ikonnya di denah hanya perkiraan).
+const INK = "#304c35";
+const MUTED = "#7d8a63";
+const RIVER = "#8fb3c4";
+
+function Town({ x, y, label, dy = 30, anchor = "middle", big }: { x: number; y: number; label: string; dy?: number; anchor?: "start" | "middle" | "end"; big?: boolean }) {
+  return (
+    <g>
+      <circle cx={x} cy={y} r={big ? 11 : 8} fill="#fffdf4" stroke={INK} strokeWidth={4} />
+      <text x={x} y={y + dy} textAnchor={anchor} fontSize={big ? 25 : 21} fontWeight={big ? 600 : 500} fill={INK}>
+        {label}
+      </text>
+    </g>
+  );
+}
+
+// Label arah di ujung jalan: panah + nama kota tujuan.
+function Direction({ x, y, label, sub, anchor }: { x: number; y: number; label: string; sub?: string; anchor: "start" | "middle" | "end" }) {
+  return (
+    <text x={x} y={y} textAnchor={anchor} fill={INK}>
+      <tspan fontSize={25} fontWeight={700}>
+        {label}
+      </tspan>
+      {sub && (
+        <tspan x={x} dy={24} fontSize={18} fill={MUTED}>
+          {sub}
+        </tspan>
+      )}
+    </text>
+  );
+}
+
+function Denah() {
+  const road = { fill: "none", stroke: INK, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg viewBox="0 60 1000 740" className="size-full font-body" role="img" aria-label="Denah lokasi acara">
+      <defs>
+        <marker id="denah-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill={INK} />
+        </marker>
+      </defs>
+
+      {/* Sungai Serayu, sejajar di utara jalan raya. */}
+      <path
+        d="M0 420 C60 395 90 440 150 410 S250 365 300 385 S420 400 470 355 S580 330 640 345 S760 330 800 285 S900 255 1000 215"
+        fill="none"
+        stroke={RIVER}
+        strokeWidth={9}
+        strokeLinecap="round"
+      />
+      <text x={330} y={345} fontSize={20} fontStyle="italic" fill="#5f8799" textAnchor="middle">
+        {"Sungai Serayu"}
+      </text>
+
+      {/* Jalan ke Purbalingga: dari Klampok ke utara lewat Bukateja. */}
+      <path d="M170 590 L150 470 L125 140" {...road} strokeWidth={9} markerEnd="url(#denah-arrow)" />
+      <rect x={128} y={392} width={36} height={24} rx={3} fill="#fffdf4" stroke={INK} strokeWidth={3} transform="rotate(-6 146 404)" />
+      <text x={178} y={410} fontSize={16} fill={MUTED}>
+        {"jembatan"}
+      </text>
+      <Town x={129} y={250} label="" />
+      <text x={152} y={257} fontSize={21} fontWeight={500} fill={INK}>
+        {"Bukateja"}
+      </text>
+      <Direction x={150} y={130} label="Purbalingga" sub="lewat Bukateja" anchor="start" />
+
+      {/* Jalan raya nasional: Purwokerto – Klampok – Mandiraja – Banjarnegara. */}
+      <path d="M50 640 L170 590 L330 545 L470 520 L700 525 L790 520 L960 360" {...road} strokeWidth={14} markerStart="url(#denah-arrow)" markerEnd="url(#denah-arrow)" />
+      <text x={262} y={612} fontSize={17} fill={MUTED} textAnchor="middle">
+        {"Jl. Raya Mandiraja"}
+      </text>
+
+      <Town x={170} y={590} label="Klampok" dy={42} big />
+      <Town x={360} y={539} label="Kertayasa" dy={-22} />
+      <Town x={790} y={520} label="Mandiraja" dy={44} big />
+      <Town x={880} y={436} label="" />
+      <text x={866} y={426} fontSize={20} fontWeight={500} fill={INK} textAnchor="end">
+        {"Purwanegara"}
+      </text>
+
+      <Direction x={30} y={705} label="← Purwokerto" anchor="start" />
+      <Direction x={980} y={300} label="Banjarnegara →" anchor="end" />
+
+      {/* Jarak (perkiraan, mengikuti jalan). */}
+      <text x={420} y={660} fontSize={18} fill={MUTED} textAnchor="middle">
+        {"± 7 km dari Klampok"}
+      </text>
+      <text x={810} y={645} fontSize={18} fill={MUTED} textAnchor="middle">
+        {"± 1,5 km dari Mandiraja"}
+      </text>
+
+      {/* Patokan di atas jalan: Masjid Al-Istiqomah Bantar, dekat lokasi acara. */}
+      <g transform="translate(535 506)" fill={INK}>
+        <path d="M-18 0V-14Q-18-30 0-36Q18-30 18-14V0Z" />
+        <path d="M0-36V-44" stroke={INK} strokeWidth={2.5} />
+        <circle cx={0} cy={-47} r={3.5} />
+        <rect x={23} y={-40} width={7} height={40} />
+        <path d="M21.5-40L26.5-49L31.5-40Z" />
+      </g>
+      <text x={545} y={438} textAnchor="middle" fontSize={19} fontWeight={600} fill={INK}>
+        {"Masjid Al-Istiqomah Bantar"}
+      </text>
+
+      {/* Lokasi acara: pin di jalan, labelnya di bawah jalan. */}
+      <g transform="translate(610 522)">
+        <path d="M0 0C-8-14-26-26-26-46A26 26 0 0 1 26-46C26-26 8-14 0 0z" fill="#b3261e" stroke="#fffdf4" strokeWidth={3} />
+        <circle cx={0} cy={-46} r={9} fill="#fffdf4" />
+      </g>
+      <g transform="translate(600 600)">
+        <rect x={-150} y={-38} width={300} height={50} rx={25} fill="#fffdf4" stroke={INK} strokeWidth={2.5} />
+        <text x={0} y={-6} textAnchor="middle" fontSize={21} fontWeight={700} fill={INK}>
+          {c.venue}
+        </text>
+      </g>
+
+      {/* Mata angin. */}
+      <g transform="translate(930 130)" fill={INK}>
+        <path d="M0 -42 L14 0 L0 -10 L-14 0z" />
+        <text x={0} y={30} textAnchor="middle" fontSize={22} fontWeight={700}>
+          {"U"}
+        </text>
+      </g>
+      <text x={985} y={788} fontSize={13} fill={MUTED} textAnchor="end">
+        {"Denah tidak berskala · data jalan © OpenStreetMap"}
+      </text>
+    </svg>
+  );
+}
+
+// Hal. 4: sampul belakang berisi denah lokasi dan QR yang membuka link Google Maps undangan.
+async function Back() {
+  const qr = await mapQrSvg();
+  return (
+    <Page label="Halaman 4: denah lokasi">
+      <Corners side="left" />
+      <Content>
+        <h2 className={cn(heading, "text-[22pt] leading-[1.1] tracking-[-.5pt]")}>{"Denah Lokasi"}</h2>
+        <p className="m-0 mt-[1.5mm] font-body text-[7pt] leading-[1.4] font-semibold tracking-[.28em] text-[#7d8a63] uppercase">
+          {"Akad & Resepsi"}
+        </p>
+        <div className="mt-[5mm] h-[73mm] w-[98mm] overflow-hidden rounded-[2mm] border border-solid border-[#a9925d] bg-[#fffdf4] shadow-[2.5mm_3mm_0_#c8b88d33]">
+          <Denah />
+        </div>
+        <p className="m-0 mt-[5mm] font-body text-[9pt] leading-[1.4] font-semibold">{c.venue}</p>
+        <p className={cn(body, "max-w-[96mm]")}>{c.address}</p>
+        <p className={cn(body, "mt-[1mm]")}>
+          {"Patokan: "}
+          <b className={strong}>{"dekat Masjid Al-Istiqomah Bantar"}</b>
+        </p>
+        {qr && (
+          <div className="mt-[5mm] flex items-center gap-[4mm] text-left">
+            <div className="size-[22mm] shrink-0 rounded-[1.5mm] border border-solid border-[#a9925d] bg-[#fffdf4] p-[2mm]">
+              <div className="size-full [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
+            </div>
+            <p className={cn(body, "w-[44mm]")}>
+              <b className={strong}>{"Pindai untuk petunjuk arah"}</b>
+              <br />
+              {"Buka kamera HP dan arahkan ke kode ini untuk membuka lokasi di Google Maps."}
+            </p>
+          </div>
+        )}
+      </Content>
     </Page>
   );
 }
 
 export function Template2({ guest }: { guest: Guest }) {
   return (
-    <>
-      <SideLabel>{"Sisi luar: halaman 4 (sampul belakang) | halaman 1 (sampul depan)"}</SideLabel>
-      <Sheet label="Sisi luar booklet">
-        <Back />
-        <Cover guest={guest} />
-      </Sheet>
-      <SideLabel>{"Sisi dalam: halaman 2 | halaman 3"}</SideLabel>
-      <Sheet label="Sisi dalam booklet">
-        <Couple guest={guest} />
-        <Event />
-      </Sheet>
-    </>
+    <Booklet
+      outside={[<Back key="4" />, <Cover key="1" guest={guest} />]}
+      inside={[<Couple key="2" guest={guest} />, <Event key="3" />]}
+    />
   );
 }

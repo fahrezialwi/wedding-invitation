@@ -40,7 +40,7 @@ export default async function AdminPage({ searchParams }) {
   let content;
   if (params.tamu) content = <Perjalanan sql={sql} nama={String(params.tamu)} tab={tab} />;
   else if (tab === "template-undangan") content = <TabUndangan />;
-  else if (tab === "cetak-undangan") content = <TabCetak />;
+  else if (tab === "cetak-undangan") content = <TabCetak sql={sql} params={params} />;
   else if (tab === "undangan-terkirim") content = <TabTerkirim sql={sql} f={f} params={params} />;
   else if (tab === "rsvp-ucapan") content = <TabUcapan sql={sql} f={f} pesan={params.pesan} params={params} />;
   else if (tab === "pengunjung") content = <TabPengunjung sql={sql} f={f} params={params} />;

@@ -28,7 +28,8 @@ function Dialog({ dialogRef, title, onClose, children }) {
 }
 
 // Tombol yang membuka modal. Isi modal baru dirender saat dibuka, agar tabel tetap ringan.
-export function ModalButton({ label, title, className, children }) {
+// tip = tooltip & nama tombol untuk tombol ikon (label berupa ikon).
+export function ModalButton({ label, title, className, tip, children }) {
   const ref = useRef(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -39,7 +40,14 @@ export function ModalButton({ label, title, className, children }) {
   }, [open]);
   return (
     <>
-      <button type="button" className={className} data-open={open || undefined} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={className}
+        data-open={open || undefined}
+        data-tip={tip}
+        aria-label={tip}
+        onClick={() => setOpen(true)}
+      >
         {label}
       </button>
       {open && (

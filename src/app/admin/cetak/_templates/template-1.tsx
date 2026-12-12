@@ -2,6 +2,7 @@
 // judul "Undangan Pernikahan", mempelai, kartu Akad & Resepsi, dan kotak "Kepada Yth.".
 import { cn } from "@/lib/cn";
 import { config as c, couple, eventLabel, fullDate, type Guest } from "@/lib/invitation/config";
+import { mapQrSvg } from "./qr";
 
 const ART = "/assets/6c7330ce2dbc5c74.webp";
 const body = "m-0 font-body text-[8.5pt] leading-[1.65] text-[#5d6f58]";
@@ -31,7 +32,8 @@ function Person({ full, nick, child, parents }: { full: string; nick: string; ch
   );
 }
 
-export function Template1({ guest }: { guest: Guest }) {
+export async function Template1({ guest }: { guest: Guest }) {
+  const qr = await mapQrSvg();
   const groomParents = guest.nasution && c.groomParentsNasution ? c.groomParentsNasution : c.groomParents;
   return (
     <article
@@ -52,7 +54,7 @@ export function Template1({ guest }: { guest: Guest }) {
       />
       <div aria-hidden="true" className="absolute inset-[5mm] rounded-[2mm] border border-solid border-[#ac9b6366]" />
 
-      <div className="absolute inset-x-[20mm] top-[32mm] flex flex-col items-center text-center">
+      <div className="absolute inset-x-[20mm] top-[24mm] flex flex-col items-center text-center">
         <p lang="ar" dir="rtl" className="m-0 text-[17pt] leading-[1.4] [font-family:var(--font-arabic),serif]">
           {"بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ"}
         </p>
@@ -84,6 +86,18 @@ export function Template1({ guest }: { guest: Guest }) {
           <p className={body}>{eventLabel(c)}</p>
           <p className="m-0 mt-[1.5mm] font-body text-[9.5pt] leading-[1.4] font-semibold">{c.venue}</p>
           <p className={body}>{c.address}</p>
+          {qr && (
+            <div className="mt-[2.5mm] flex items-center justify-center gap-[3mm] text-left">
+              <div className="size-[17mm] shrink-0 rounded-[1mm] border border-solid border-[#a9925d] bg-white p-[1.5mm]">
+                <div className="size-full [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
+              </div>
+              <p className={cn(body, "w-[38mm] text-[7.5pt] leading-[1.5]")}>
+                <b className="font-semibold text-[#304c35]">{"Pindai untuk lokasi"}</b>
+                <br />
+                {"Buka petunjuk arah di Google Maps."}
+              </p>
+            </div>
+          )}
         </section>
 
         <p className={cn(body, "mt-[3.5mm] max-w-[140mm]")}>
@@ -94,13 +108,14 @@ export function Template1({ guest }: { guest: Guest }) {
           <b className="font-semibold text-[#304c35]">{"Wassalamu'alaikum Warahmatullahi Wabarakatuh"}</b>
         </p>
 
-        <div className="mt-[3.5mm] max-w-[140mm] min-w-[96mm] rounded-[1.5mm] border border-dashed border-[#ac9b63aa] bg-[#fffdf4] px-[7mm] py-[2mm]">
-          <p className={cn(body, "text-[8pt]")}>{"Kepada Yth. Bapak/Ibu/Saudara/i"}</p>
-          <p className="m-0 font-heading text-[14pt] leading-[1.35] font-normal wrap-anywhere text-[#304c35]">
-            {guest.invitedTo || "...................................................."}
-          </p>
-          <p className={cn(body, "text-[8pt]")}>{"di Tempat"}</p>
-        </div>
+      </div>
+      {/* Nama tamu di depan rumah joglo, terpisah dari isi undangan. */}
+      <div className="absolute bottom-[26mm] left-1/2 max-w-[140mm] min-w-[96mm] -translate-x-1/2 rounded-[2mm] border border-solid border-[#a9925d] bg-[#fffdf4] px-[7mm] py-[2.5mm] text-center shadow-[0_1mm_4mm_#0000001f]">
+        <p className={cn(body, "text-[8pt]")}>{"Kepada Yth. Bapak/Ibu/Saudara/i"}</p>
+        <p className="m-0 font-heading text-[14pt] leading-[1.35] font-normal wrap-anywhere text-[#304c35]">
+          {guest.invitedTo || <span aria-label="Nama tamu (ditulis tangan)" className="block h-[9mm]" />}
+        </p>
+        <p className={cn(body, "text-[8pt]")}>{"di Tempat"}</p>
       </div>
     </article>
   );

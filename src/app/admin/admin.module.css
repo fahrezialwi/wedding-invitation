@@ -573,7 +573,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
+  font-family: inherit;
   font-size: 13px;
+  letter-spacing: normal;
 }
 .check input {
   width: auto;
@@ -602,6 +605,13 @@
 .formCard .actions {
   margin-top: 4px;
   align-items: center;
+}
+/* Tombol formulir yang belum bisa dipakai (mis. nama masih kosong) tetap tampil sama seperti
+   tombol aktif, agar tab Template Undangan WA & Cetak seragam; hanya tidak bisa diklik. */
+.formCard .actions .buttonSmall:disabled,
+.formCard .actions .buttonSmall[aria-disabled="true"] {
+  opacity: 1;
+  cursor: not-allowed;
 }
 .formCard .actions .reset {
   border: 0;
@@ -993,9 +1003,67 @@
 /* Kolom Aksi: Salin pengingat + Atur (menu kecil). */
 .aksi {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 6px;
+}
+
+/* Tombol ikon di kolom Aksi, dengan tooltip dari data-tip saat disorot / difokus. */
+.iconButton,
+.iconButtonPrimary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #d9cfae;
+  border-radius: 8px;
+  background: #fffdf4;
+  color: #304c35;
+  cursor: pointer;
+}
+.iconButton:hover {
+  border-color: #ac9b63;
+  background: #f7f2e2;
+}
+.iconButtonPrimary {
+  border-color: #304c35;
+  background: #304c35;
+  color: #fff;
+}
+.iconButtonPrimary:hover {
+  background: #3d5e43;
+}
+.iconButton[data-tip]::after,
+.iconButtonPrimary[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #304c35;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 2px);
+  transition:
+    opacity 0.12s,
+    transform 0.12s;
+}
+.iconButton[data-tip]:hover::after,
+.iconButton[data-tip]:focus-visible::after,
+.iconButtonPrimary[data-tip]:hover::after,
+.iconButtonPrimary[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 .buttonSecondary {
   display: inline-block;

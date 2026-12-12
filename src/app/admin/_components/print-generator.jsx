@@ -2,30 +2,63 @@
 
 import { useEffect, useRef, useState } from "react";
 import { copyText } from "@/app/admin/_lib/wa-template";
-import { PRINT_TEMPLATES } from "@/app/admin/cetak/_templates/list";
+import { MAX_BATCH, PRINT_TEMPLATES } from "@/app/admin/cetak/_templates/list";
 import s from "@/app/admin/admin.module.css";
 
-// Link halaman cetak (/admin/cetak). Tanpa nama: kolom "Kepada Yth." dibiarkan bertitik untuk ditulis tangan.
-const printPath = (name, param, template) => {
+const KEPADA = /^kepada\s*:\s*/i;
+
+// Daftar nama (satu per baris) -> tamu. Awalan "kepada:" = keluarga Nasution (?kepada=).
+// Baris kosong dibuang, nama kembar (tanpa beda huruf besar/kecil) hanya sekali.
+const parseGuests = (text) => {
+  const seen = new Set();
+  const list = [];
+  for (const line of text.split("\n")) {
+    const kepada = KEPADA.test(line.trim());
+    const name = line.trim().replace(KEPADA, "").trim().slice(0, 100);
+    const key = name.toLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    list.push({ name, kepada });
+  }
+  return list;
+};
+
+// Link halaman cetak (/admin/cetak). Satu tamu: ?to= / ?kepada= (tanpa nama: ruang nama dibiarkan
+// kosong untuk ditulis tangan). Banyak tamu: ?g= berulang, awalan "k|" untuk keluarga Nasution.
+const printPath = ({ batch, name, param, guests, template }) => {
   const q = new URLSearchParams();
-  const n = name.trim();
-  if (n) q.set(param === "kepada" ? "kepada" : "to", n);
   if (template !== PRINT_TEMPLATES[0].id) q.set("template", template);
+  if (batch) {
+    for (const g of guests.slice(0, MAX_BATCH)) q.append("g", (g.kepada ? "k|" : "") + g.name);
+  } else if (name.trim()) {
+    q.set(param === "kepada" ? "kepada" : "to", name.trim());
+  }
   const qs = q.toString();
   return qs ? `/admin/cetak?${qs}` : "/admin/cetak";
 };
 
-// Pembuat undangan cetak A4: ketik nama -> pratinjau lembar, cetak langsung, atau buka di tab baru.
-export default function PrintGenerator({ base }) {
-  const [name, setName] = useState("");
-  const [param, setParam] = useState("to");
+const HINTS = {
+  1: "Saat mencetak: kertas A4, margin “Tidak ada”, dan centang “Grafis latar belakang”.",
+  2: "Saat mencetak: kertas A4 lanskap, margin “Tidak ada”, cetak bolak-balik (balik di sisi pendek), centang “Grafis latar belakang”, lalu lipat dua.",
+};
+
+// Pembuat undangan cetak: satu tamu (ketik nama) atau banyak tamu sekaligus (daftar nama) ->
+// pratinjau, cetak langsung, atau buka di tab baru.
+export default function PrintGenerator({ base, sent = [], initialName = "", initialParam = "to" }) {
+  const [batch, setBatch] = useState(false);
+  const [name, setName] = useState(initialName);
+  const [param, setParam] = useState(initialParam);
+  const [list, setList] = useState("");
   const [template, setTemplate] = useState(PRINT_TEMPLATES[0].id);
-  const [src, setSrc] = useState("/admin/cetak");
+  const [src, setSrc] = useState(() => printPath({ batch: false, name: initialName, param: initialParam, guests: [], template: PRINT_TEMPLATES[0].id }));
   const [height, setHeight] = useState(640);
   const [done, setDone] = useState(false);
   const frame = useRef(null);
 
-  const path = printPath(name, param, template);
+  const guests = batch ? parseGuests(list) : [];
+  const count = Math.min(guests.length, MAX_BATCH);
+  const emptyBatch = batch && guests.length === 0;
+  const path = printPath({ batch, name, param, guests, template });
   // Pratinjau dimuat ulang setelah berhenti mengetik sebentar, bukan tiap huruf.
   useEffect(() => {
     const t = setTimeout(() => setSrc(path), 450);
@@ -50,11 +83,13 @@ export default function PrintGenerator({ base }) {
     setDone(true);
     setTimeout(() => setDone(false), 1800);
   };
+  const fillFromSent = () => setList(sent.map((g) => (g.kepada ? `kepada: ${g.name}` : g.name)).join("\n"));
+  const reset = () => (batch ? setList("") : setName(""));
 
   return (
     <div className={s.grid2}>
       <div className={s.formCard}>
-        <h3 className={s.h3}>Buat undangan cetak (A4)</h3>
+        <h3 className={s.h3}>Buat undangan cetak</h3>
         <label className={s.label}>
           Template
           <select className={s.input} value={template} onChange={(e) => setTemplate(e.target.value)}>
@@ -66,50 +101,105 @@ export default function PrintGenerator({ base }) {
           </select>
         </label>
         <label className={s.label}>
-          Nama tamu
-          <input
+          Cetak untuk
+          <select
             className={s.input}
-            value={name}
-            maxLength={100}
-            placeholder="Kosongkan untuk ditulis tangan"
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-          />
-        </label>
-        <label className={s.label}>
-          Jenis undangan
-          <select className={s.input} value={param} onChange={(e) => setParam(e.target.value)}>
-            <option value="to">?to= (umum)</option>
-            <option value="kepada">?kepada= (keluarga Nasution)</option>
+            value={batch ? "banyak" : "satu"}
+            onChange={(e) => setBatch(e.target.value === "banyak")}
+          >
+            <option value="satu">Satu tamu</option>
+            <option value="banyak">Banyak tamu sekaligus</option>
           </select>
         </label>
+
+        {batch ? (
+          <>
+            <label className={s.label}>
+              Daftar nama tamu (satu nama per baris)
+              <textarea
+                className={s.input}
+                rows={10}
+                value={list}
+                placeholder={"Irfan Rahmadi dan Keluarga\nkepada: Keluarga Besar Nasution"}
+                onChange={(e) => setList(e.target.value)}
+              />
+            </label>
+            <div className={s.actions}>
+              <button type="button" className={s.buttonSmall} disabled={!sent.length} onClick={fillFromSent}>
+                Ambil dari Undangan Terkirim ({sent.length})
+              </button>
+            </div>
+            <p className={s.muted}>
+              Awali dengan “kepada:” untuk tamu keluarga Nasution. Nama yang sama hanya dicetak sekali.
+              {guests.length > 0 && <b>{` ${count} tamu = ${count} lembar kertas.`}</b>}
+            </p>
+            {guests.length > MAX_BATCH && (
+              <p className={s.muted}>
+                <b>{`Maksimal ${MAX_BATCH} tamu sekali cetak.`}</b>
+                {` Yang dicetak hanya ${MAX_BATCH} nama pertama; sisanya cetak di putaran berikutnya.`}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <label className={s.label}>
+              Nama tamu
+              <input
+                className={s.input}
+                value={name}
+                maxLength={100}
+                placeholder="Kosongkan untuk ditulis tangan"
+                onChange={(e) => setName(e.target.value)}
+                autoFocus
+              />
+            </label>
+            <label className={s.label}>
+              Jenis undangan
+              <select className={s.input} value={param} onChange={(e) => setParam(e.target.value)}>
+                <option value="to">?to= (umum)</option>
+                <option value="kepada">?kepada= (keluarga Nasution)</option>
+              </select>
+            </label>
+          </>
+        )}
+
         <div className={s.actions}>
-          <button type="button" className={s.buttonSmall} onClick={print}>
-            Cetak / Simpan PDF
+          <button type="button" className={s.buttonSmall} disabled={emptyBatch} onClick={print}>
+            {batch && count ? `Cetak ${count} tamu` : "Cetak / Simpan PDF"}
           </button>
-          <a className={s.buttonSmall} href={path} target="_blank" rel="noopener noreferrer">
+          <a
+            className={s.buttonSmall}
+            aria-disabled={emptyBatch}
+            href={emptyBatch ? undefined : path}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Buka di tab baru
           </a>
-          <button type="button" className={s.buttonSmall} onClick={copy}>
-            {done ? "Tersalin ✓" : "Salin link"}
-          </button>
-          <button type="button" className={s.reset} onClick={() => setName("")}>
+          {!batch && (
+            <button type="button" className={s.buttonSmall} onClick={copy}>
+              {done ? "Tersalin ✓" : "Salin link"}
+            </button>
+          )}
+          <button type="button" className={s.reset} onClick={reset}>
             Kosongkan
           </button>
         </div>
-        <p className={s.muted}>
-          Saat mencetak: kertas A4, margin “Tidak ada”, dan centang “Grafis latar belakang”.
-        </p>
+        <p className={s.muted}>{HINTS[template]}</p>
       </div>
       <div className={s.formCard}>
         <h3 className={s.h3}>Pratinjau</h3>
-        <iframe
-          ref={frame}
-          src={src}
-          title="Pratinjau undangan cetak"
-          onLoad={watch}
-          style={{ width: "100%", height, border: 0, borderRadius: 8, background: "#d8dbcf" }}
-        />
+        {emptyBatch ? (
+          <p className={s.muted}>Isi daftar nama tamu untuk melihat pratinjau.</p>
+        ) : (
+          <iframe
+            ref={frame}
+            src={src}
+            title="Pratinjau undangan cetak"
+            onLoad={watch}
+            style={{ width: "100%", height, border: 0, borderRadius: 8, background: "#d8dbcf" }}
+          />
+        )}
       </div>
     </div>
   );

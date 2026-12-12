@@ -6,6 +6,7 @@ import SubmitButton from "@/app/admin/_components/submit-button";
 import { hideSent, keepSent, mergeSent, restoreSent } from "@/app/admin/actions";
 import { SENT_FILTERS, fetchAliases, fetchAutoHidden, fetchSent } from "@/app/admin/_lib/queries";
 import { ModalButton } from "@/app/admin/_components/modal";
+import { PrinterIcon, SlidersIcon } from "@/app/admin/_components/action-icons";
 import NameCombobox, { NamesProvider } from "@/app/admin/_components/name-combobox";
 import { inviteLink, reminderMessage } from "@/app/admin/_lib/wa-template";
 import { SENT_STATUS, lewat, pageOf, perOf, waktu } from "@/app/admin/_lib/format";
@@ -83,8 +84,9 @@ export async function TabTerkirim({ sql, f, params }) {
         Undangan ({matched.length})
       </h2>
       <p className={s.note}>
-        Salin pengingat = pesan WA berisi link pribadi penerima (hanya yang belum RSVP). Atur = gabungkan
-        nama salah ketik ke nama yang benar, atau sembunyikan dari daftar.
+        Tombol aksi (arahkan kursor untuk keterangan): lonceng = salin pengingat, pesan WA berisi link
+        pribadi penerima (hanya yang belum RSVP); printer = cetak undangan fisik untuk penerima ini;
+        penggeser = atur, gabungkan nama salah ketik ke nama yang benar atau sembunyikan dari daftar.
       </p>
       <NamesProvider names={pool.map((g) => g.invited_to)}>
       <div className={s.tableWrap}>
@@ -141,10 +143,24 @@ export async function TabTerkirim({ sql, f, params }) {
                   <div className={s.aksi}>
                     {g.status !== "rsvp" && (
                       <ReminderButton
+                        icon
                         text={reminderMessage(g.invited_to, inviteLink(base, g.invited_to, g.param))}
                       />
                     )}
-                  <ModalButton label="Atur" title={`Atur “${g.invited_to}”`} className={s.buttonSecondary}>
+                  <Link
+                    href={`/admin?${new URLSearchParams({ tab: "cetak-undangan", nama: g.invited_to, jenis: g.param === "kepada" ? "kepada" : "to" })}`}
+                    className={s.iconButton}
+                    data-tip="Cetak undangan fisik"
+                    aria-label="Cetak undangan fisik"
+                  >
+                    <PrinterIcon />
+                  </Link>
+                  <ModalButton
+                    label={<SlidersIcon />}
+                    tip="Atur"
+                    title={`Atur “${g.invited_to}”`}
+                    className={s.iconButton}
+                  >
                     <p className={s.modalText}>Gabungkan ke nama yang benar bila ini salah ketik atau orang yang sama.</p>
                     <form action={mergeSent} className={s.tidyRow}>
                       <input type="hidden" name="nama" value={g.invited_to} />

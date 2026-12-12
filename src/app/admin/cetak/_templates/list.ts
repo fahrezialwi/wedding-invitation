@@ -9,3 +9,6 @@ export type PrintTemplateId = (typeof PRINT_TEMPLATES)[number]["id"];
 
 export const printTemplateId = (v?: string | null): PrintTemplateId =>
   PRINT_TEMPLATES.find((t) => t.id === v)?.id ?? PRINT_TEMPLATES[0].id;
+
+// Batas tamu per halaman cetak (cetak banyak sekaligus), agar link & halaman tidak terlalu berat.
+export const MAX_BATCH = 100;
