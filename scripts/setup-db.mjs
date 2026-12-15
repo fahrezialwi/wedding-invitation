@@ -127,7 +127,8 @@ await sql`ALTER TABLE guests ADD COLUMN IF NOT EXISTS greeting text NOT NULL DEF
 // (memakai browser sungguhan, jadi tercatat). Itu dimanfaatkan sebagai tanda "undangan terkirim".
 //   meta   = IP milik Meta (pratinjau Instagram/Facebook)
 //   wa     = pratinjau WhatsApp, diambil HP pengirim saat link ditempel (dicatat oleh src/proxy.js)
-//   server = server lain di luar Indonesia yang tidak pernah berinteraksi (pemindai link)
+//   server = server lain di luar Indonesia yang tidak pernah berinteraksi (pemindai link), kecuali
+//            IP itu pernah menekan "Buka Undangan" di link yang sama (tamu luar negeri membuka ulang)
 //   tamu   = pengunjung asli; yang menekan "Buka Undangan" selalu dihitung asli
 const META_NETS = [
   "31.13.24.0/21", "31.13.64.0/18", "45.64.40.0/22", "66.220.144.0/20", "69.63.176.0/20",
@@ -149,6 +150,11 @@ await sql.query(`
         THEN 'meta'
       WHEN coalesce(v.country, '') <> 'ID' AND NOT EXISTS (
         SELECT 1 FROM clicks c WHERE c.session_id = v.session_id AND v.session_id <> '')
+        -- Pengecualian: IP yang sama pernah menekan "Buka Undangan" di link yang sama = tamu di luar
+        -- negeri yang membuka ulang tanpa klik, bukan pemindai link.
+        AND NOT EXISTS (
+          SELECT 1 FROM visits t JOIN clicks c ON c.session_id = t.session_id AND c.element_id = 'open-invitation'
+          WHERE t.ip = v.ip AND t.session_id <> '' AND lower(trim(t.invited_to)) = lower(trim(v.invited_to)))
         THEN 'server'
       ELSE 'tamu'
     END AS kind
@@ -201,6 +207,14 @@ await sql`
   )`;
 // keep = tetap tampilkan nama yang sebenarnya akan disembunyikan otomatis (ketikan setengah jadi).
 await sql`ALTER TABLE sent_alias ADD COLUMN IF NOT EXISTS keep boolean NOT NULL DEFAULT false`;
+
+// Nama HP pengirim undangan (diisi di Undangan Terkirim): IP pratinjau WhatsApp -> nama, mis. "HP saya".
+await sql`
+  CREATE TABLE IF NOT EXISTS sender_hp (
+    ip          text        PRIMARY KEY,
+    nama        text        NOT NULL,
+    updated_at  timestamptz NOT NULL DEFAULT now()
+  )`;
 
 // Percobaan login admin yang salah (untuk mengunci sementara tebak-tebakan password).
 await sql`

@@ -245,6 +245,7 @@ function Terkirim({ p, rows }) {
         cols={[
           ["Penerima link", "70%", true],
           ["Dikirim", "85%", true],
+          ["Device pengirim", "70%", true],
           ["Status", "75%"],
           ["Dibuka tamu", "70%", true],
           ["RSVP", "40%"],

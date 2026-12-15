@@ -113,9 +113,31 @@ export const kindOf = (v) =>
 // browser tamu: browser dalam aplikasi Instagram/Facebook, selain itu WhatsApp.
 export const APP_NAMA = { ig: "Instagram", fb: "Facebook", wa: "WhatsApp" };
 export const lewat = (g) => (g.kirim ? APP_NAMA[g.kirim] : "pemindai link");
-// Keterangan tambahan di bawah "via …": link diteruskan penerima ke aplikasi lain.
-export const lewatCatatan = (g) =>
-  [g.diteruskan?.length > 0 && `diteruskan ke ${g.diteruskan.map((a) => APP_NAMA[a]).join(" & ")}`].filter(Boolean);
+// Keterangan tambahan di bawah "via …" (teks + isi tooltip):
+// - dikirim oleh tamu lain (link dibuat dari link undangannya sendiri),
+// - diteruskan penerima ke aplikasi lain, beserta link baru yang ia buat.
+export function lewatCatatan(g) {
+  const out = [];
+  const jamWib = (d) => waktu(d);
+  if (g.dikirim_oleh)
+    out.push({
+      teks: `dikirim oleh ${g.dikirim_oleh.nama}`,
+      tip: `Link ini dibuat ${g.dikirim_oleh.nama} dengan mengganti nama di link undangannya sendiri, lalu dikirim lewat WhatsApp (${jamWib(g.dikirim_oleh.waktu)}). Bukan dikirim oleh Anda.`,
+    });
+  const app = [...new Set([...(g.diteruskan || []), ...(g.link_baru?.length ? ["wa"] : [])])];
+  if (app.length) {
+    const baru = g.link_baru || [];
+    out.push({
+      teks: `diteruskan via ${app.map((a) => APP_NAMA[a]).join(" & ")}`,
+      tip:
+        `Penerima menempel link undangannya di ${app.map((a) => APP_NAMA[a]).join(" & ")} untuk dibagikan ke orang lain.` +
+        (baru.length
+          ? ` Ia juga membuat link baru atas nama: ${baru.map((l) => `${l.nama} (${jamWib(l.waktu)})`).join(", ")}.`
+          : " Siapa saja yang membukanya terlihat dari IP di Riwayat Akses."),
+    });
+  }
+  return out;
+}
 
 export const SENT_STATUS = { belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp: "Sudah RSVP" };
 

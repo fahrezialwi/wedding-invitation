@@ -100,19 +100,81 @@ export function appDari(ua = "", ref = "") {
   return "wa";
 }
 
-export async function fetchSent(sql, f) {
+// Link baru yang dibuat tamu dari link undangannya sendiri: di HP yang sama dengan saat tamu Y membuka
+// undangannya, ada rentetan pratinjau WhatsApp (jeda < 2 menit) yang menghapus nama Y huruf demi huruf
+// lalu mengetik nama baru X (HP pengirim yang membuat link untuk banyak nama tidak dihitung).
+// Hasil: dari = X -> {nama Y, waktu}, ke = Y -> [{nama X, waktu}].
+async function fetchLinkTurunan(sql) {
   const rows = await sql`
-    SELECT max(k.label) AS invited_to,
+    SELECT lower(trim(invited_to)) AS k, invited_to AS nama, kind, ip, created_at
+    FROM visit_kinds WHERE kind IN ('wa', 'tamu') AND ip IS NOT NULL ORDER BY created_at`;
+  const dari = new Map();
+  const ke = new Map();
+  const perIp = new Map();
+  for (const r of rows) perIp.set(r.ip, [...(perIp.get(r.ip) || []), r]);
+  for (const list of perIp.values()) {
+    // Rentetan pratinjau WA berdekatan.
+    const bursts = [];
+    for (const r of list) {
+      if (r.kind !== "wa") continue;
+      const last = bursts.at(-1);
+      if (last && new Date(r.created_at) - new Date(last.at(-1).created_at) < 120e3) last.push(r);
+      else bursts.push([r]);
+    }
+    // HP yang membuat link untuk banyak nama = HP pengirim (Anda), bukan tamu yang meneruskan.
+    const namaAkhir = new Set(bursts.map((b) => b.at(-1).k).filter((k) => k.length >= 3));
+    if (namaAkhir.size > 3) continue;
+    for (const b of bursts) {
+      const mulai = new Date(b[0].created_at);
+      const akhir = b.at(-1);
+      const x = akhir.k;
+      if (x.length < 3) continue;
+      // Y = tamu yang sebelumnya membuka link-nya sendiri dari IP ini, dan namanya dihapus di rentetan ini.
+      const pemilik = list.filter(
+        (r) => r.kind === "tamu" && r.k !== x && new Date(r.created_at) < mulai && !x.startsWith(r.k),
+      );
+      const y = [...pemilik]
+        .reverse()
+        .find((p) => b.some((r) => r.k !== p.k && p.k.startsWith(r.k) && !x.startsWith(r.k)));
+      if (!y || dari.has(x)) continue;
+      dari.set(x, { nama: y.nama.trim(), waktu: akhir.created_at });
+      ke.set(y.k, [...(ke.get(y.k) || []), { nama: akhir.nama.trim(), waktu: akhir.created_at }]);
+    }
+  }
+  return { dari, ke };
+}
+
+export async function fetchSent(sql, f) {
+  const [rows, turunan, hp] = await Promise.all([
+    fetchSentRows(sql, f),
+    fetchLinkTurunan(sql),
+    sql`SELECT ip, nama FROM sender_hp`,
+  ]);
+  turunan.namaHp = new Map(hp.map((h) => [h.ip, h.nama]));
+  return sentWithStatus(rows, turunan, f);
+}
+
+function fetchSentRows(sql, f) {
+  return sql`
+    SELECT k.k AS key, max(k.label) AS invited_to,
            max(k.param) AS param,
-           min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp')) AS dikirim,
+           min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp') AND NOT k.fwd) AS dikirim,
            min(k.created_at) AS awal,
            -- Pratinjau Meta: Instagram memakai user agent tetap (Chrome Windows, "Android 10; K", iPhone
            -- "Version/17.0", Android "Build/");
            -- pratinjau dari Facebook memakai user agent lain (mis. iPhone pengirim).
            -- Urutan aplikasi pratinjau; yang pertama = jalur kirim, berikutnya = diteruskan penerima.
            array_agg(CASE WHEN k.kind = 'meta' THEN (CASE WHEN k.fb THEN 'fb' ELSE 'ig' END) ELSE k.kind END
-                     ORDER BY k.created_at) FILTER (WHERE k.kind IN ('meta', 'wa')) AS apps,
-           count(*) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp'))::int AS pratinjau,
+                     ORDER BY k.created_at) FILTER (WHERE k.kind IN ('meta', 'wa') AND NOT k.fwd) AS apps,
+           -- Tamu menempel link-nya sendiri di WhatsApp (diteruskan, bukan dikirim oleh Anda).
+           bool_or(k.fwd) AS fwd_wa,
+           -- HP pengirim = IP pratinjau WhatsApp pertama (bukan tempelan tamu sendiri).
+           (array_agg(k.ip ORDER BY k.created_at) FILTER (WHERE k.kind = 'wa' AND NOT k.fwd))[1] AS ip_pengirim,
+           (array_agg(k.city ORDER BY k.created_at) FILTER (WHERE k.kind = 'wa' AND NOT k.fwd))[1] AS kota_pengirim,
+           -- Untuk link buatan tamu lain: pratinjau WA pertama mana pun (HP tamu pembuatnya).
+           (array_agg(k.ip ORDER BY k.created_at) FILTER (WHERE k.kind = 'wa'))[1] AS ip_wa,
+           (array_agg(k.city ORDER BY k.created_at) FILTER (WHERE k.kind = 'wa'))[1] AS kota_wa,
+           count(*) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp') AND NOT k.fwd)::int AS pratinjau,
            count(*) FILTER (WHERE k.kind = 'tamu')::int AS dibuka,
            min(k.created_at) FILTER (WHERE k.kind = 'tamu') AS pertama,
            max(k.created_at) FILTER (WHERE k.kind = 'tamu') AS terakhir,
@@ -124,23 +186,23 @@ export async function fetchSent(sql, f) {
       -- Nama yang digabung dihitung ke penerima tujuannya; yang disembunyikan dibuang.
       SELECT coalesce(nullif(a.into_k, ''), u.k) AS k,
              CASE WHEN a.into_k <> '' THEN a.into_label ELSE u.label END AS label,
-             u.param, u.kind, u.created_at, u.fb, u.ua, u.ref
+             u.param, u.kind, u.created_at, u.fb, u.ua, u.ref, u.fwd, u.ip, u.city
       FROM (
-        -- "server" (luar negeri tanpa klik) dari IP yang juga pernah tercatat sebagai tamu penerima ini
-        -- = tamu itu sendiri yang membuka ulang (mis. tamu di luar negeri), bukan pemindai link.
-        SELECT lower(trim(v.invited_to)) AS k, v.invited_to AS label, v.param,
-               CASE WHEN v.kind = 'server' AND EXISTS (
-                      SELECT 1 FROM visit_kinds t
-                      WHERE t.kind = 'tamu' AND t.ip = v.ip AND lower(trim(t.invited_to)) = lower(trim(v.invited_to)))
-                    THEN 'tamu' ELSE v.kind END AS kind,
-               v.created_at,
+        SELECT lower(trim(v.invited_to)) AS k, v.invited_to AS label, v.param, v.kind, v.created_at,
                v.user_agent !~ '(Windows NT|Android 10; K[)]|Version/17[.]0 Mobile|Build/)' AS fb,
-               v.user_agent AS ua, v.referrer AS ref
+               v.user_agent AS ua, v.referrer AS ref,
+               -- Pratinjau WA dari IP yang sama dengan tamu link ini, berselang < 10 menit dari kunjungannya
+               -- = tamu sendiri menempel link-nya di WhatsApp untuk diteruskan.
+               (v.kind = 'wa' AND EXISTS (
+                  SELECT 1 FROM visit_kinds t
+                  WHERE t.kind = 'tamu' AND t.ip = v.ip AND lower(trim(t.invited_to)) = lower(trim(v.invited_to))
+                    AND abs(extract(epoch FROM t.created_at - v.created_at)) < 600)) AS fwd,
+               v.ip, v.city
         FROM visit_kinds v WHERE v.invited_to <> ''
         -- Nama link dari RSVP juga dihitung: tamu bisa RSVP sebelum kunjungannya tercatat.
         UNION ALL
         SELECT lower(trim(invited_to)), invited_to, CASE WHEN is_nasution THEN 'kepada' ELSE 'to' END,
-               'rsvp', created_at, false, '', ''
+               'rsvp', created_at, false, '', '', false, NULL, NULL
         FROM rsvp WHERE invited_to <> ''
       ) u
       LEFT JOIN sent_alias a ON a.k = u.k
@@ -158,7 +220,10 @@ export async function fetchSent(sql, f) {
     ) r ON r.k = k.k
     WHERE (${f.q} = '' OR k.label ILIKE ${like(f.q)})
     GROUP BY k.k
-    ORDER BY coalesce(min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp')), min(k.created_at)) DESC`;
+    ORDER BY coalesce(min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp') AND NOT k.fwd), min(k.created_at)) DESC`;
+}
+
+function sentWithStatus(rows, turunan, f) {
   // Tanpa jejak pratinjau (IG/FB/WA/pemindai): aplikasi pengirim ditebak dari browser tamu saat
   // pertama membuka (browser dalam aplikasi Instagram/Facebook), selain itu dianggap WhatsApp.
   // Waktunya diperkirakan dari saat pertama dibuka (paling lambat terkirim saat itu).
@@ -172,7 +237,20 @@ export async function fetchSent(sql, f) {
     return {
       ...g,
       kirim,
-      diteruskan: [...new Set(apps.filter((a) => a !== kirim))],
+      // Diteruskan: aplikasi pratinjau lain sesudah jalur kirim, atau tamu menempel link-nya di WhatsApp
+      // (tidak untuk link yang dibuat tamu lain: tempelan itu milik pembuatnya).
+      diteruskan: [
+        ...new Set([...apps.filter((a) => a !== kirim), ...(g.fwd_wa && !turunan.dari.has(g.key) ? ["wa"] : [])]),
+      ],
+      // Link ini dibuat tamu lain dari link undangannya / link baru yang dibuat penerima ini.
+      dikirim_oleh: turunan.dari.get(g.key) || null,
+      // HP pengirim hanya diketahui untuk kiriman WhatsApp (IG/FB: pratinjau dibuat server Meta).
+      hp_pengirim: turunan.dari.has(g.key)
+        ? g.ip_wa && { ip: g.ip_wa, kota: g.kota_wa, milik: turunan.dari.get(g.key).nama }
+        : kirim === "wa" && g.ip_pengirim
+          ? { ip: g.ip_pengirim, kota: g.kota_pengirim, nama: turunan.namaHp.get(g.ip_pengirim) || "" }
+          : null,
+      link_baru: turunan.ke.get(g.key) || [],
       lewat_meta: kirim === "ig",
       lewat_fb: kirim === "fb",
       lewat_wa: kirim === "wa",

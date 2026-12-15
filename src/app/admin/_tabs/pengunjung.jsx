@@ -19,7 +19,7 @@ export async function TabPengunjung({ sql, f, params }) {
             <>
               {" "}
               “Pratinjau IG” / “Pratinjau FB” = server Meta membuka link saat dikirim lewat DM Instagram / Facebook;
-              “Pratinjau WA” = HP pengirim membuat pratinjau saat link ditempel di WhatsApp; “Server” = pembuka dari
+              “Pratinjau WA” = device pengirim membuat pratinjau saat link ditempel di WhatsApp; “Server” = pembuka dari
               luar Indonesia yang tidak menekan apa pun (biasanya pemindai link). Semuanya bukan tamu. Pembuka yang
               menekan Buka Undangan selalu dihitung tamu.
             </>

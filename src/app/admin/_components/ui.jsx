@@ -202,22 +202,8 @@ export function Pager({ params, name, page, total, anchor }) {
 }
 
 // Kotak ringkasan; bila ada href, kotak bisa diklik untuk membuka data yang terfilter.
-// Ikon "i" kecil di samping judul; keterangan muncul saat diarahkan kursor / disentuh / difokus.
-// Hanya CSS, jadi bisa dipakai di komponen server. Beberapa paragraf: bungkus dengan <TipPara>.
-export function InfoTip({ children, label = "Keterangan" }) {
-  return (
-    <span className={s.infoTip} tabIndex={0} aria-label={label}>
-      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.4" />
-        <circle cx="8" cy="4.9" r="0.95" fill="currentColor" />
-        <path d="M8 7.2v4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-      <span role="tooltip" className={s.infoTipBody}>
-        {children}
-      </span>
-    </span>
-  );
-}
+// Ikon "i" dengan tooltip keterangan (komponen klien, lihat info-tip.jsx). Beberapa paragraf: <TipPara>.
+export { default as InfoTip } from "@/app/admin/_components/info-tip";
 export const TipPara = ({ children }) => <span className={s.tipPara}>{children}</span>;
 
 // action = tombol tambahan di dalam kotak (hanya untuk kotak tanpa href).

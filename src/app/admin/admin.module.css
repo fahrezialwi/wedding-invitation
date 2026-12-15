@@ -1396,13 +1396,14 @@
   box-shadow: 0 0 0 2px #fffdf4, 0 0 0 4px #ac9b63;
 }
 .infoTipBody {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: -10px;
-  z-index: 50;
+  /* Posisi diisi info-tip.jsx (fixed terhadap layar) agar tidak terpotong kotak tabel. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3000;
   display: block;
   width: max-content;
-  max-width: min(340px, 78vw);
+  max-width: min(340px, calc(100vw - 16px));
   padding: 9px 12px;
   border-radius: 8px;
   background: #304c35;
@@ -1418,26 +1419,26 @@
   box-shadow: 0 6px 18px rgba(48, 76, 53, 0.25);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-2px);
-  transition: opacity 0.12s, transform 0.12s, visibility 0.12s;
+  transition: opacity 0.12s, visibility 0.12s;
   pointer-events: none;
 }
 .infoTipBody::before {
   content: "";
   position: absolute;
   top: -5px;
-  left: 14px;
+  left: var(--arrow-x, 14px);
   width: 10px;
   height: 10px;
   background: #304c35;
   transform: rotate(45deg);
 }
-.infoTip:hover .infoTipBody,
-.infoTip:focus .infoTipBody,
-.infoTip:focus-within .infoTipBody {
+.infoTipBody[data-up]::before {
+  top: auto;
+  bottom: -5px;
+}
+.infoTipBody[data-open] {
   opacity: 1;
   visibility: visible;
-  transform: none;
 }
 .infoTipBody b {
   color: #fff;
@@ -1461,4 +1462,18 @@
   margin: -2px 0 10px;
   font-size: 13px;
   color: #4a533c;
+}
+/* Form nama device pengirim (satu baris: kotak isian + Simpan). */
+.senderForm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 220px;
+}
+.senderForm .input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 9px;
+  font-size: 13px;
 }

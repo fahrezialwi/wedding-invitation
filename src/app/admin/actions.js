@@ -16,7 +16,10 @@ export async function login(formData) {
   await new Promise((r) => setTimeout(r, 600));
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || "unknown";
-  const ipHash = createHash("sha256").update("login:" + ip).digest("hex").slice(0, 32);
+  const ipHash = createHash("sha256")
+    .update("login:" + ip)
+    .digest("hex")
+    .slice(0, 32);
   const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
   // Setelah 10 kali salah dalam 15 menit dari IP yang sama, login dikunci sementara.
   if (sql) {
@@ -47,7 +50,11 @@ export async function logout() {
 
 /* ===== Aksi admin ===== */
 
-const clean = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const clean = (v, max) =>
+  String(v ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 
 async function guard() {
   // Server action bisa dipanggil langsung; selalu periksa sesi admin di sini.
@@ -62,7 +69,9 @@ export async function updateRsvp(formData) {
   const name = clean(formData.get("name"), 100);
   const attendance = formData.get("attendance") === "no" ? "no" : "yes";
   const pax = attendance === "yes" ? Math.min(5, Math.max(1, Number.parseInt(formData.get("pax"), 10) || 1)) : 0;
-  const message = String(formData.get("message") ?? "").trim().slice(0, 500);
+  const message = String(formData.get("message") ?? "")
+    .trim()
+    .slice(0, 500);
   // Nama di link undangan yang dipakai tamu (untuk menghubungkan RSVP ke daftar Undangan Terkirim).
   const invitedTo = clean(formData.get("invited_to"), 100);
   if (!id || !name) redirect(`/admin?tab=rsvp-ucapan&edit=${id || ""}&pesan=kurang#edit`);
@@ -144,6 +153,19 @@ export async function restoreSent(formData) {
   const sql = await guard();
   const k = keyOf(formData.get("nama"));
   if (k) await sql`DELETE FROM sent_alias WHERE k = ${k}`;
+  redirect(backTo(formData));
+}
+
+// Beri nama device pengirim (per IP); nama kosong = hapus nama.
+export async function nameSender(formData) {
+  const sql = await guard();
+  const ip = clean(formData.get("ip"), 64);
+  const nama = clean(formData.get("nama"), 40);
+  if (ip && nama)
+    await sql`
+      INSERT INTO sender_hp (ip, nama) VALUES (${ip}, ${nama})
+      ON CONFLICT (ip) DO UPDATE SET nama = EXCLUDED.nama, updated_at = now()`;
+  else if (ip) await sql`DELETE FROM sender_hp WHERE ip = ${ip}`;
   redirect(backTo(formData));
 }
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import AutoFilter from "@/app/admin/_components/auto-filter";
 import ReminderButton from "@/app/admin/_components/reminder-button";
 import SubmitButton from "@/app/admin/_components/submit-button";
-import { hideSent, keepSent, mergeSent, restoreSent } from "@/app/admin/actions";
+import { hideSent, keepSent, mergeSent, nameSender, restoreSent } from "@/app/admin/actions";
 import { SENT_FILTERS, fetchAliases, fetchAutoHidden, fetchSent } from "@/app/admin/_lib/queries";
 import { ModalButton } from "@/app/admin/_components/modal";
 import { PrinterIcon, SlidersIcon } from "@/app/admin/_components/action-icons";
@@ -35,6 +35,20 @@ export async function TabTerkirim({ sql, f, params }) {
     Object.entries(params).filter(([k, v]) => typeof v === "string" && k !== "tamu"),
   )}`;
   const rows = matched.slice((page - 1) * per, page * per);
+  // Daftar device pengirim (per IP) dari semua undangan, untuk diberi nama.
+  const senders = [
+    ...pool
+      .filter((g) => g.hp_pengirim && !g.hp_pengirim.milik)
+      .reduce((m, g) => {
+        const h = g.hp_pengirim;
+        const cur = m.get(h.ip) || { ...h, jumlah: 0, awal: g.dikirim, akhir: g.dikirim };
+        cur.jumlah += 1;
+        if (new Date(g.dikirim) < new Date(cur.awal)) cur.awal = g.dikirim;
+        if (new Date(g.dikirim) > new Date(cur.akhir)) cur.akhir = g.dikirim;
+        return m.set(h.ip, cur);
+      }, new Map())
+      .values(),
+  ].sort((a, b) => b.jumlah - a.jumlah);
   const count = (st) => pool.filter((g) => g.status === st).length;
   // Klik kotak = filter status itu (pencarian tetap); klik lagi = lepas filter.
   const sentHref = (st) => {
@@ -91,7 +105,7 @@ export async function TabTerkirim({ sql, f, params }) {
             Saat link dikirim lewat DM Instagram atau Facebook, server Meta langsung membuka link itu untuk membuat
             pratinjau. Waktu pratinjau itu dipakai sebagai tanda <b>undangan sudah terkirim</b>. Instagram dan Facebook
             dibedakan dari user agent pratinjaunya (Instagram selalu memakai user agent yang sama). Untuk WhatsApp,
-            pratinjau dibuat oleh HP pengirim saat link ditempel di chat, jadi artinya pesan <b>sudah disiapkan</b>{" "}
+            pratinjau dibuat oleh device pengirim saat link ditempel di chat, jadi artinya pesan <b>sudah disiapkan</b>{" "}
             (belum tentu sampai/dibaca; centang WA tidak bisa dilacak). Link yang dibuka pemindai link lain juga
             dihitung terkirim (&ldquo;via pemindai link&rdquo;). Penerima tanpa jejak pratinjau dilihat dari browser
             tamu saat pertama membuka: dibuka di dalam aplikasi Instagram/Facebook berarti dikirim lewat aplikasi itu,
@@ -111,6 +125,14 @@ export async function TabTerkirim({ sql, f, params }) {
               <tr>
                 <th>Penerima link</th>
                 <th>Dikirim</th>
+                <th>
+                  Device pengirim
+                  <InfoTip>
+                    Alamat IP device yang menempel link di WhatsApp saat undangan dikirim (dari pratinjau WhatsApp).
+                    Device yang memakai Wi-Fi yang sama terlihat dengan IP yang sama. Kiriman lewat Instagram/Facebook
+                    tidak menyimpan jejak pengirim karena pratinjaunya dibuat server Meta.
+                  </InfoTip>
+                </th>
                 <th>Status</th>
                 <th>Dibuka tamu</th>
                 <th>RSVP</th>
@@ -132,13 +154,28 @@ export async function TabTerkirim({ sql, f, params }) {
                         {waktu(g.dikirim)}
                         <div className={s.muted}>via {lewat(g)}</div>
                         {lewatCatatan(g).map((c) => (
-                          <div key={c} className={s.muted}>
-                            {c}
+                          <div key={c.teks} className={s.muted}>
+                            {c.teks}
+                            <InfoTip>{c.tip}</InfoTip>
                           </div>
                         ))}
                       </>
                     ) : (
                       <span className={s.muted}>Tidak terdeteksi</span>
+                    )}
+                  </td>
+                  <td className={s.nowrap}>
+                    {g.hp_pengirim ? (
+                      <>
+                        {g.hp_pengirim.nama && <div className={s.strong}>{g.hp_pengirim.nama}</div>}
+                        <span className={s.mono}>{g.hp_pengirim.ip}</span>
+                        {g.hp_pengirim.kota && !g.hp_pengirim.nama && (
+                          <div className={s.muted}>{g.hp_pengirim.kota}</div>
+                        )}
+                        {g.hp_pengirim.milik && <div className={s.muted}>Device {g.hp_pengirim.milik}</div>}
+                      </>
+                    ) : (
+                      <span className={s.muted}>—</span>
                     )}
                   </td>
                   <td>
@@ -207,12 +244,68 @@ export async function TabTerkirim({ sql, f, params }) {
                   </td>
                 </tr>
               ))}
-              {!rows.length && <Empty cols={6}>Belum ada undangan yang terdeteksi.</Empty>}
+              {!rows.length && <Empty cols={7}>Belum ada undangan yang terdeteksi.</Empty>}
             </tbody>
           </table>
         </div>
       </NamesProvider>
       <Pager params={params} name="hal" page={page} total={matched.length} anchor="tabel" />
+      {senders.length > 0 && (
+        <details className={s.tidyList} open>
+          <summary>
+            Device pengirim ({senders.length})
+            <InfoTip>
+              IP device yang mengirim undangan lewat WhatsApp. Beri nama (mis. &ldquo;HP saya&rdquo;, &ldquo;Laptop
+              Pipit&rdquo;, &ldquo;HP Mama&rdquo;) lalu Simpan; nama tampil di kolom Device pengirim. Beberapa IP boleh
+              diberi nama yang sama (mis. Wi-Fi rumah dan data seluler device yang sama). Kosongkan lalu Simpan untuk
+              menghapus nama.
+            </InfoTip>
+          </summary>
+          <div className={s.tidyScroll}>
+            <table className={s.table}>
+              <thead>
+                <tr>
+                  <th>Nama device</th>
+                  <th>IP</th>
+                  <th>Lokasi</th>
+                  <th>Undangan dikirim</th>
+                  <th>Periode</th>
+                </tr>
+              </thead>
+              <tbody>
+                {senders.map((h) => (
+                  <tr key={h.ip}>
+                    <td>
+                      <form action={nameSender} className={s.senderForm}>
+                        <input type="hidden" name="ip" value={h.ip} />
+                        <input type="hidden" name="kembali" value={here} />
+                        <input
+                          name="nama"
+                          defaultValue={h.nama}
+                          maxLength={40}
+                          placeholder="mis. HP saya"
+                          aria-label={`Nama device untuk IP ${h.ip}`}
+                          className={s.input}
+                        />
+                        <SubmitButton className={s.buttonSmall} pendingText="…">
+                          Simpan
+                        </SubmitButton>
+                      </form>
+                    </td>
+                    <td className={s.mono}>{h.ip}</td>
+                    <td>{h.kota || "—"}</td>
+                    <td>{angka(h.jumlah)}</td>
+                    <td className={s.nowrap}>
+                      {waktu(h.awal)}
+                      {waktu(h.awal) !== waktu(h.akhir) && <div className={s.muted}>s.d. {waktu(h.akhir)}</div>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
       {aliases.length > 0 && (
         <details className={s.tidyList}>
           <summary>Nama yang dirapikan ({aliases.length})</summary>
