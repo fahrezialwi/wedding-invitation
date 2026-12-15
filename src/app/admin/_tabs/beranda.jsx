@@ -1,10 +1,9 @@
 // Tab Beranda: ringkasan angka, grafik, dan per penerima link.
-import { fetchSent, readFilters } from "@/app/admin/_lib/queries";
+import { fetchIpBreakdown, fetchSent, readFilters } from "@/app/admin/_lib/queries";
 import {
   SECTIONS,
   angka,
   durasi,
-  lokasi,
   pageOf,
   perangkat,
   perOf,
@@ -15,11 +14,10 @@ import {
 } from "@/app/admin/_lib/format";
 import {
   BarList,
-  BrowserCell,
   Empty,
   InfoTip,
+  IpBreakdown,
   Pager,
-  PerangkatCell,
   RsvpCell,
   Stat,
   TamuLink,
@@ -464,100 +462,6 @@ export async function TabRangkuman({ sql, params }) {
         <Pager params={params} name="hal_penerima" page={pageG} total={totalOf(guests)} anchor="per-penerima" />
       </section>
     </>
-  );
-}
-
-// Rincian per alamat IP untuk penerima di halaman ini (satu IP ≈ satu orang/jaringan).
-// Hasil: Map kunci penerima -> daftar IP, urut dari yang pertama membuka.
-async function fetchIpBreakdown(sql, keys) {
-  if (!keys.length) return new Map();
-  const rows = await sql`
-    WITH v AS (
-      SELECT *, lower(trim(invited_to)) AS k FROM visits_asli
-      WHERE lower(trim(invited_to)) = ANY(${keys})
-    ),
-    dur AS (
-      SELECT s.k, s.ip, sum(d.m)::int AS durasi
-      FROM (SELECT DISTINCT k, ip, session_id FROM v WHERE session_id <> '') s
-      JOIN (
-        SELECT session_id, max(value) AS m FROM events_asli
-        WHERE type = 'duration' AND session_id <> '' GROUP BY 1
-      ) d ON d.session_id = s.session_id
-      GROUP BY s.k, s.ip
-    )
-    SELECT v.k, v.ip, count(*)::int AS dibuka,
-           count(DISTINCT nullif(v.session_id, ''))::int AS sesi,
-           count(DISTINCT v.user_agent)::int AS perangkat_n,
-           min(v.created_at) AS pertama, max(v.created_at) AS terakhir,
-           (array_agg(v.user_agent ORDER BY v.created_at DESC))[1] AS user_agent,
-           (array_agg(v.os_version ORDER BY v.created_at DESC))[1] AS os_version,
-           (array_agg(v.device_model ORDER BY v.created_at DESC))[1] AS device_model,
-           (array_agg(v.screen ORDER BY v.created_at DESC))[1] AS screen,
-           (array_agg(v.city ORDER BY v.created_at DESC))[1] AS city,
-           (array_agg(v.region ORDER BY v.created_at DESC))[1] AS region,
-           (array_agg(v.country ORDER BY v.created_at DESC))[1] AS country,
-           coalesce(max(dur.durasi), 0)::int AS durasi
-    FROM v
-    LEFT JOIN dur ON dur.k = v.k AND dur.ip IS NOT DISTINCT FROM v.ip
-    GROUP BY v.k, v.ip
-    ORDER BY v.k, min(v.created_at)`;
-  const map = new Map();
-  for (const r of rows) {
-    if (!map.has(r.k)) map.set(r.k, []);
-    map.get(r.k).push(r);
-  }
-  return map;
-}
-
-function IpBreakdown({ ips }) {
-  return (
-    <div className={s.detailBox}>
-      <h4 className={s.h4}>
-        Rincian per alamat IP ({ips.length})
-        <InfoTip>
-          IP yang sama biasanya satu orang atau satu jaringan (mis. Wi-Fi rumah); IP berbeda kemungkinan orang lain yang
-          menerima link terusan.
-        </InfoTip>
-      </h4>
-      <table className={s.table}>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>IP</th>
-            <th>Lokasi</th>
-            <th>Perangkat</th>
-            <th>Browser</th>
-            <th>Dibuka</th>
-            <th>Lama membaca</th>
-            <th>Pertama</th>
-            <th>Terakhir</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ips.map((v, i) => (
-            <tr key={v.ip || i}>
-              <td>{i + 1}</td>
-              <td className={s.nowrap}>
-                {v.ip ? <a href={`/admin?tab=pengunjung&sumber=semua&q=${encodeURIComponent(v.ip)}`}>{v.ip}</a> : "—"}
-                {i === 0 && <span className={s.badge}>pertama membuka</span>}
-              </td>
-              <td>{lokasi(v)}</td>
-              <td>
-                <PerangkatCell v={v} />
-                {v.perangkat_n > 1 && <div className={s.muted}>+{v.perangkat_n - 1} perangkat lain</div>}
-              </td>
-              <BrowserCell ua={v.user_agent} />
-              <td className={s.nowrap}>
-                {v.dibuka}×{v.sesi > 0 && v.sesi !== v.dibuka && <span className={s.muted}> ({v.sesi} sesi)</span>}
-              </td>
-              <td className={s.nowrap}>{durasi(v.durasi)}</td>
-              <td className={s.nowrap}>{waktu(v.pertama)}</td>
-              <td className={s.nowrap}>{waktu(v.terakhir)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 

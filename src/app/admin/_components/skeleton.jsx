@@ -239,7 +239,7 @@ function Terkirim({ p, rows }) {
         select={SENT_STATUS[p.get("status")] || "Semua status"}
         dates={false}
       />
-      <Heading>Undangan</Heading>
+      <Heading>Undangan Terkirim</Heading>
       <Table
         rows={rows}
         cols={[

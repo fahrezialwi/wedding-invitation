@@ -319,3 +319,79 @@ function sentWithStatus(rows, turunan, f) {
     (g) => matchQuery(g) && (!f.status || !SENT_FILTERS.includes(f.status) || match(g)),
   );
 }
+
+// Rincian per alamat IP untuk penerima di halaman ini (satu IP ≈ satu orang/jaringan).
+// mergeAliases = true ikut menyertakan kunjungan dari nama yang digabung lewat sent_alias.
+// Hasil: Map kunci penerima -> daftar IP, urut dari yang pertama membuka.
+export async function fetchIpBreakdown(sql, keys, { mergeAliases = false } = {}) {
+  if (!keys.length) return new Map();
+  const rows = mergeAliases
+    ? await sql`
+      WITH v AS (
+        SELECT v.*, coalesce(nullif(a.into_k, ''), lower(trim(v.invited_to))) AS k
+        FROM visits_asli v
+        LEFT JOIN sent_alias a ON a.k = lower(trim(v.invited_to))
+        WHERE coalesce(nullif(a.into_k, ''), lower(trim(v.invited_to))) = ANY(${keys})
+      ),
+      dur AS (
+        SELECT s.k, s.ip, sum(d.m)::int AS durasi
+        FROM (SELECT DISTINCT k, ip, session_id FROM v WHERE session_id <> '') s
+        JOIN (
+          SELECT session_id, max(value) AS m FROM events_asli
+          WHERE type = 'duration' AND session_id <> '' GROUP BY 1
+        ) d ON d.session_id = s.session_id
+        GROUP BY s.k, s.ip
+      )
+      SELECT v.k, v.ip, count(*)::int AS dibuka,
+             count(DISTINCT nullif(v.session_id, ''))::int AS sesi,
+             count(DISTINCT v.user_agent)::int AS perangkat_n,
+             min(v.created_at) AS pertama, max(v.created_at) AS terakhir,
+             (array_agg(v.user_agent ORDER BY v.created_at DESC))[1] AS user_agent,
+             (array_agg(v.os_version ORDER BY v.created_at DESC))[1] AS os_version,
+             (array_agg(v.device_model ORDER BY v.created_at DESC))[1] AS device_model,
+             (array_agg(v.screen ORDER BY v.created_at DESC))[1] AS screen,
+             (array_agg(v.city ORDER BY v.created_at DESC))[1] AS city,
+             (array_agg(v.region ORDER BY v.created_at DESC))[1] AS region,
+             (array_agg(v.country ORDER BY v.created_at DESC))[1] AS country,
+             coalesce(max(dur.durasi), 0)::int AS durasi
+      FROM v
+      LEFT JOIN dur ON dur.k = v.k AND dur.ip IS NOT DISTINCT FROM v.ip
+      GROUP BY v.k, v.ip
+      ORDER BY v.k, min(v.created_at)`
+    : await sql`
+      WITH v AS (
+        SELECT *, lower(trim(invited_to)) AS k FROM visits_asli
+        WHERE lower(trim(invited_to)) = ANY(${keys})
+      ),
+      dur AS (
+        SELECT s.k, s.ip, sum(d.m)::int AS durasi
+        FROM (SELECT DISTINCT k, ip, session_id FROM v WHERE session_id <> '') s
+        JOIN (
+          SELECT session_id, max(value) AS m FROM events_asli
+          WHERE type = 'duration' AND session_id <> '' GROUP BY 1
+        ) d ON d.session_id = s.session_id
+        GROUP BY s.k, s.ip
+      )
+      SELECT v.k, v.ip, count(*)::int AS dibuka,
+             count(DISTINCT nullif(v.session_id, ''))::int AS sesi,
+             count(DISTINCT v.user_agent)::int AS perangkat_n,
+             min(v.created_at) AS pertama, max(v.created_at) AS terakhir,
+             (array_agg(v.user_agent ORDER BY v.created_at DESC))[1] AS user_agent,
+             (array_agg(v.os_version ORDER BY v.created_at DESC))[1] AS os_version,
+             (array_agg(v.device_model ORDER BY v.created_at DESC))[1] AS device_model,
+             (array_agg(v.screen ORDER BY v.created_at DESC))[1] AS screen,
+             (array_agg(v.city ORDER BY v.created_at DESC))[1] AS city,
+             (array_agg(v.region ORDER BY v.created_at DESC))[1] AS region,
+             (array_agg(v.country ORDER BY v.created_at DESC))[1] AS country,
+             coalesce(max(dur.durasi), 0)::int AS durasi
+      FROM v
+      LEFT JOIN dur ON dur.k = v.k AND dur.ip IS NOT DISTINCT FROM v.ip
+      GROUP BY v.k, v.ip
+      ORDER BY v.k, min(v.created_at)`;
+  const map = new Map();
+  for (const r of rows) {
+    if (!map.has(r.k)) map.set(r.k, []);
+    map.get(r.k).push(r);
+  }
+  return map;
+}

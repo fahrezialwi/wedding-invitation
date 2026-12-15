@@ -42,6 +42,7 @@ export const waktu = (v) =>
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hour12: false,
   }) + " WIB";
 
@@ -178,4 +179,10 @@ export const sectionName = Object.fromEntries(SECTIONS);
 export const SECTION_LABEL = Object.fromEntries(SECTIONS);
 
 export const jam = (v) =>
-  new Date(v).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
+  new Date(v).toLocaleTimeString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });

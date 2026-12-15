@@ -907,7 +907,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 7px 12px;
+  min-height: 46px;
+  padding: 7px 14px;
   border: 1px solid #d9ccaa;
   border-radius: 8px;
   background: #fffdf4;

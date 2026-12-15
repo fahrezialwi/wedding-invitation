@@ -6,7 +6,7 @@
 import { Children, useId, useState } from "react";
 import s from "@/app/admin/admin.module.css";
 
-export function ExpandRow({ cells, toggleAt, toggleLabel, toggleTip, detail, cols }) {
+export function ExpandRow({ cells, toggleAt, toggleLabel, toggleTip, toggleFooter, detail, cols }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const list = Children.toArray(cells);
@@ -32,6 +32,7 @@ export function ExpandRow({ cells, toggleAt, toggleLabel, toggleTip, detail, col
                   {toggleLabel}
                 </button>
               )}
+              {toggleFooter}
             </td>
           ) : (
             cell

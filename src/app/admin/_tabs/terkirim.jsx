@@ -4,14 +4,25 @@ import AutoFilter from "@/app/admin/_components/auto-filter";
 import ReminderButton from "@/app/admin/_components/reminder-button";
 import SubmitButton from "@/app/admin/_components/submit-button";
 import { hideSent, keepSent, mergeSent, nameSender, restoreSent, setSentSender } from "@/app/admin/actions";
-import { SENT_FILTERS, fetchAliases, fetchAutoHidden, fetchSent } from "@/app/admin/_lib/queries";
+import { SENT_FILTERS, fetchAliases, fetchAutoHidden, fetchIpBreakdown, fetchSent } from "@/app/admin/_lib/queries";
+import { ExpandRow } from "@/app/admin/_components/expand-row";
 import { ModalButton } from "@/app/admin/_components/modal";
 import { PrinterIcon, SlidersIcon } from "@/app/admin/_components/action-icons";
 import NameCombobox, { NamesProvider } from "@/app/admin/_components/name-combobox";
 import { inviteLink, reminderMessage } from "@/app/admin/_lib/wa-template";
 import { SENT_STATUS, angka, lewat, lewatCatatan, pageOf, perOf, waktu } from "@/app/admin/_lib/format";
 import { siteUrl } from "@/app/admin/_lib/site-url";
-import { Empty, ExportLink, InfoTip, Pager, RsvpCell, Stat, TamuLink, TipPara } from "@/app/admin/_components/ui";
+import {
+  Empty,
+  ExportLink,
+  InfoTip,
+  IpBreakdown,
+  Pager,
+  RsvpCell,
+  Stat,
+  TamuLink,
+  TipPara,
+} from "@/app/admin/_components/ui";
 import s from "@/app/admin/admin.module.css";
 import Select from "@/components/ui/select";
 
@@ -35,6 +46,11 @@ export async function TabTerkirim({ sql, f, params }) {
     Object.entries(params).filter(([k, v]) => typeof v === "string" && k !== "tamu"),
   )}`;
   const rows = matched.slice((page - 1) * per, page * per);
+  const ipsOf = await fetchIpBreakdown(
+    sql,
+    rows.filter((g) => g.dibuka > 0).map((g) => g.key),
+    { mergeAliases: true },
+  );
   // Daftar IP pengirim beserta device yang terlihat di tiap IP, untuk diberi nama per pasangan IP + device.
   const senders = [
     ...pool
@@ -110,7 +126,7 @@ export async function TabTerkirim({ sql, f, params }) {
         <ExportLink jenis="undangan" f={f} />
       </AutoFilter>
       <h2 className={s.h2} id="tabel">
-        Undangan ({angka(matched.length)})
+        Undangan Terkirim ({angka(matched.length)})
         <InfoTip>
           <TipPara>
             Saat link dikirim lewat DM Instagram atau Facebook, server Meta langsung membuka link itu untuk membuat
@@ -156,149 +172,162 @@ export async function TabTerkirim({ sql, f, params }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((g) => (
-                <tr key={g.invited_to}>
-                  <td>
-                    <div className={s.strong}>
-                      <TamuLink tab="undangan-terkirim" nama={g.invited_to} />
-                    </div>
-                    <div className={s.muted}>?{g.param || "to"}=</div>
-                  </td>
-                  <td className={s.nowrap}>
-                    {g.hp_pengirim ? (
-                      <>
+              {rows.map((g) => {
+                const ips = ipsOf.get(g.key) || [];
+                return (
+                  <ExpandRow
+                    key={g.invited_to}
+                    cols={7}
+                    toggleAt={4}
+                    toggleLabel={`${ips.length} IP`}
+                    toggleTip="Lihat rincian per alamat IP"
+                    toggleFooter={g.dibuka ? <div className={s.muted}>terakhir {waktu(g.terakhir)}</div> : null}
+                    detail={ips.length > 0 && <IpBreakdown ips={ips} />}
+                    cells={[
+                      <td key="nama">
                         <div className={s.strong}>
-                          {g.hp_pengirim.milik ? (
-                            <>
-                              {g.hp_pengirim.milik} <span className={s.muted}>(tamu)</span>
-                            </>
-                          ) : (
-                            g.hp_pengirim.nama.join(" / ") || <span className={s.mono}>{g.hp_pengirim.ip}</span>
-                          )}
+                          <TamuLink tab="undangan-terkirim" nama={g.invited_to} />
                         </div>
-                        <div className={s.muted}>
-                          {[
-                            g.hp_pengirim.nama?.length || g.hp_pengirim.milik ? g.hp_pengirim.ip : "",
-                            g.hp_pengirim.kota,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </div>
-                      </>
-                    ) : (
-                      <span className={s.muted}>
-                        Tidak tercatat
-                        <InfoTip>
-                          {g.kirim === "ig" || g.kirim === "fb"
-                            ? `Dikirim lewat ${g.kirim === "ig" ? "Instagram" : "Facebook"}: pratinjau link dibuat server Meta, bukan oleh HP pengirim, jadi IP pengirim tidak pernah sampai ke situs.`
-                            : g.kirim === "wa"
-                              ? "Pratinjau WhatsApp tidak masuk saat link dikirim (pesan terkirim sebelum pratinjau dimuat, atau pratinjau dimatikan/dihapus), jadi pengirimnya tidak tercatat."
-                              : "Link ini hanya dibuka pemindai link, tanpa pratinjau dari HP pengirim."}
-                        </InfoTip>
-                      </span>
-                    )}
-                  </td>
-                  <td className={s.nowrap}>
-                    {g.dikirim ? (
-                      <>
-                        {waktu(g.dikirim)}
-                        <div className={s.muted}>via {lewat(g)}</div>
-                        {lewatCatatan(g).map((c) => (
-                          <div key={c.teks} className={s.muted}>
-                            {c.teks}
-                            <InfoTip>{c.tip}</InfoTip>
-                          </div>
-                        ))}
-                      </>
-                    ) : (
-                      <span className={s.muted}>Tidak terdeteksi</span>
-                    )}
-                  </td>
-                  <td>
-                    <span className={s[`st_${g.status}`]}>{SENT_STATUS[g.status]}</span>
-                  </td>
-                  <td className={s.nowrap}>
-                    {g.dibuka ? (
-                      <>
-                        {g.dibuka}× {g.dibuka > 1 && <span className={s.badge}>kembali</span>}
-                        <div className={s.muted}>terakhir {waktu(g.terakhir)}</div>
-                      </>
-                    ) : g.attendance ? (
-                      // Sudah RSVP tapi tidak ada kunjungan: RSVP masuk sebelum kunjungan mulai dicatat (6 Des 2026).
-                      <span className={s.muted}>tidak tercatat (sebelum pencatatan dimulai)</span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td>
-                    <RsvpCell attendance={g.attendance} pax={g.pax} nama={g.rsvp_name} />
-                  </td>
-                  <td>
-                    <div className={s.aksi}>
-                      {g.status !== "rsvp" && (
-                        <ReminderButton
-                          icon
-                          text={reminderMessage(g.invited_to, inviteLink(base, g.invited_to, g.param))}
-                        />
-                      )}
-                      <Link
-                        href={`/admin?${new URLSearchParams({ tab: "cetak-undangan", nama: g.invited_to, jenis: g.param === "kepada" ? "kepada" : "to" })}`}
-                        className={s.iconButton}
-                        data-tip="Cetak undangan fisik"
-                        aria-label="Cetak undangan fisik"
-                      >
-                        <PrinterIcon />
-                      </Link>
-                      <ModalButton
-                        label={<SlidersIcon />}
-                        tip="Atur"
-                        title={`Atur “${g.invited_to}”`}
-                        className={s.iconButton}
-                      >
-                        <p className={s.modalText}>
-                          Tetapkan pengirim khusus untuk undangan ini. Kosongkan lalu Simpan untuk kembali otomatis dari
-                          IP.
-                        </p>
-                        <form action={setSentSender} className={s.tidyRow}>
-                          <input type="hidden" name="nama" value={g.invited_to} />
-                          <input type="hidden" name="kembali" value={here} />
-                          <input
-                            name="pengirim"
-                            defaultValue={g.pengirim_manual || ""}
-                            list="daftar-pengirim"
-                            maxLength={40}
-                            placeholder={g.hp_pengirim?.nama?.join(" / ") || g.hp_pengirim?.milik || "Nama pengirim…"}
-                            className={s.input}
-                          />
-                          <SubmitButton className={s.buttonSmall}>Simpan</SubmitButton>
-                        </form>
-                        <div className={s.modalFoot}>
-                          <p className={s.modalText}>
-                            Gabungkan ke nama yang benar bila ini salah ketik atau orang yang sama.
-                          </p>
-                          <form action={mergeSent} className={s.tidyRow}>
-                            <input type="hidden" name="nama" value={g.invited_to} />
-                            <input type="hidden" name="kembali" value={here} />
-                            <NameCombobox
-                              name="into"
-                              required
-                              exclude={g.invited_to}
-                              placeholder="Gabungkan ke nama…"
-                              className={s.input}
+                        <div className={s.muted}>?{g.param || "to"}=</div>
+                      </td>,
+                      <td key="pengirim" className={s.nowrap}>
+                        {g.hp_pengirim ? (
+                          <>
+                            <div className={s.strong}>
+                              {g.hp_pengirim.milik ? (
+                                <>
+                                  {g.hp_pengirim.milik} <span className={s.muted}>(tamu)</span>
+                                </>
+                              ) : (
+                                g.hp_pengirim.nama.join(" / ") || <span className={s.mono}>{g.hp_pengirim.ip}</span>
+                              )}
+                            </div>
+                            <div className={s.muted}>
+                              {[
+                                g.hp_pengirim.nama?.length || g.hp_pengirim.milik ? g.hp_pengirim.ip : "",
+                                g.hp_pengirim.kota,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </div>
+                          </>
+                        ) : (
+                          <span className={s.muted}>
+                            Tidak tercatat
+                            <InfoTip>
+                              {g.kirim === "ig" || g.kirim === "fb"
+                                ? `Dikirim lewat ${g.kirim === "ig" ? "Instagram" : "Facebook"}: pratinjau link dibuat server Meta, bukan oleh HP pengirim, jadi IP pengirim tidak pernah sampai ke situs.`
+                                : g.kirim === "wa"
+                                  ? "Pratinjau WhatsApp tidak masuk saat link dikirim (pesan terkirim sebelum pratinjau dimuat, atau pratinjau dimatikan/dihapus), jadi pengirimnya tidak tercatat."
+                                  : "Link ini hanya dibuka pemindai link, tanpa pratinjau dari HP pengirim."}
+                            </InfoTip>
+                          </span>
+                        )}
+                      </td>,
+                      <td key="dikirim" className={s.nowrap}>
+                        {g.dikirim ? (
+                          <>
+                            {waktu(g.dikirim)}
+                            <div className={s.muted}>via {lewat(g)}</div>
+                            {lewatCatatan(g).map((c) => (
+                              <div key={c.teks} className={s.muted}>
+                                {c.teks}
+                                <InfoTip>{c.tip}</InfoTip>
+                              </div>
+                            ))}
+                          </>
+                        ) : (
+                          <span className={s.muted}>Tidak terdeteksi</span>
+                        )}
+                      </td>,
+                      <td key="status">
+                        <span className={s[`st_${g.status}`]}>{SENT_STATUS[g.status]}</span>
+                      </td>,
+                      <span key="dibuka">
+                        {g.dibuka ? (
+                          <>
+                            {g.dibuka}× {g.dibuka > 1 && <span className={s.badge}>kembali</span>}
+                          </>
+                        ) : g.attendance ? (
+                          // Sudah RSVP tapi tidak ada kunjungan: RSVP masuk sebelum kunjungan mulai dicatat (6 Des 2026).
+                          <span className={s.muted}>tidak tercatat (sebelum pencatatan dimulai)</span>
+                        ) : (
+                          "—"
+                        )}
+                      </span>,
+                      <td key="rsvp">
+                        <RsvpCell attendance={g.attendance} pax={g.pax} nama={g.rsvp_name} />
+                      </td>,
+                      <td key="aksi">
+                        <div className={s.aksi}>
+                          {g.status !== "rsvp" && (
+                            <ReminderButton
+                              icon
+                              text={reminderMessage(g.invited_to, inviteLink(base, g.invited_to, g.param))}
                             />
-                            <SubmitButton className={s.buttonSmall}>Gabungkan</SubmitButton>
-                          </form>
+                          )}
+                          <Link
+                            href={`/admin?${new URLSearchParams({ tab: "cetak-undangan", nama: g.invited_to, jenis: g.param === "kepada" ? "kepada" : "to" })}`}
+                            className={s.iconButton}
+                            data-tip="Cetak undangan fisik"
+                            aria-label="Cetak undangan fisik"
+                          >
+                            <PrinterIcon />
+                          </Link>
+                          <ModalButton
+                            label={<SlidersIcon />}
+                            tip="Atur"
+                            title={`Atur “${g.invited_to}”`}
+                            className={s.iconButton}
+                          >
+                            <p className={s.modalText}>
+                              Tetapkan pengirim khusus untuk undangan ini. Kosongkan lalu Simpan untuk kembali otomatis
+                              dari IP.
+                            </p>
+                            <form action={setSentSender} className={s.tidyRow}>
+                              <input type="hidden" name="nama" value={g.invited_to} />
+                              <input type="hidden" name="kembali" value={here} />
+                              <input
+                                name="pengirim"
+                                defaultValue={g.pengirim_manual || ""}
+                                list="daftar-pengirim"
+                                maxLength={40}
+                                placeholder={
+                                  g.hp_pengirim?.nama?.join(" / ") || g.hp_pengirim?.milik || "Nama pengirim…"
+                                }
+                                className={s.input}
+                              />
+                              <SubmitButton className={s.buttonSmall}>Simpan</SubmitButton>
+                            </form>
+                            <div className={s.modalFoot}>
+                              <p className={s.modalText}>
+                                Gabungkan ke nama yang benar bila ini salah ketik atau orang yang sama.
+                              </p>
+                              <form action={mergeSent} className={s.tidyRow}>
+                                <input type="hidden" name="nama" value={g.invited_to} />
+                                <input type="hidden" name="kembali" value={here} />
+                                <NameCombobox
+                                  name="into"
+                                  required
+                                  exclude={g.invited_to}
+                                  placeholder="Gabungkan ke nama…"
+                                  className={s.input}
+                                />
+                                <SubmitButton className={s.buttonSmall}>Gabungkan</SubmitButton>
+                              </form>
+                            </div>
+                            <form action={hideSent} className={s.modalFoot}>
+                              <input type="hidden" name="nama" value={g.invited_to} />
+                              <input type="hidden" name="kembali" value={here} />
+                              <SubmitButton className={s.linkDanger}>Sembunyikan dari daftar</SubmitButton>
+                            </form>
+                          </ModalButton>
                         </div>
-                        <form action={hideSent} className={s.modalFoot}>
-                          <input type="hidden" name="nama" value={g.invited_to} />
-                          <input type="hidden" name="kembali" value={here} />
-                          <SubmitButton className={s.linkDanger}>Sembunyikan dari daftar</SubmitButton>
-                        </form>
-                      </ModalButton>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                      </td>,
+                    ]}
+                  />
+                );
+              })}
               {!rows.length && <Empty cols={7}>Belum ada undangan yang terdeteksi.</Empty>}
             </tbody>
           </table>
@@ -306,7 +335,7 @@ export async function TabTerkirim({ sql, f, params }) {
       </NamesProvider>
       <Pager params={params} name="hal" page={page} total={matched.length} anchor="tabel" />
       {senders.length > 0 && (
-        <details className={s.tidyList} open>
+        <details className={s.tidyList}>
           <summary>
             Pengirim ({senders.length} IP)
             <InfoTip>

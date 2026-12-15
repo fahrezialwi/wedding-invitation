@@ -1,9 +1,10 @@
 // Komponen kecil yang dipakai lebih dari satu tab admin.
 import Link from "next/link";
 import AutoFilter from "@/app/admin/_components/auto-filter";
+import InfoTip from "@/app/admin/_components/info-tip";
 import { PAGE_SIZE } from "@/app/admin/_lib/queries";
 import { browserInfo, perangkatDetail } from "@/app/admin/_lib/device";
-import { PER_OPTIONS, RSVP_STATUS, isPageParam, perOf, perangkat } from "@/app/admin/_lib/format";
+import { PER_OPTIONS, RSVP_STATUS, durasi, isPageParam, lokasi, perOf, perangkat, waktu } from "@/app/admin/_lib/format";
 import s from "@/app/admin/admin.module.css";
 import Select from "@/components/ui/select";
 
@@ -243,5 +244,57 @@ export function Empty({ cols, children }) {
         {children}
       </td>
     </tr>
+  );
+}
+
+export function IpBreakdown({ ips }) {
+  return (
+    <div className={s.detailBox}>
+      <h4 className={s.h4}>
+        Rincian per alamat IP ({ips.length})
+        <InfoTip>
+          IP yang sama biasanya satu orang atau satu jaringan (mis. Wi-Fi rumah); IP berbeda kemungkinan orang lain yang
+          menerima link terusan.
+        </InfoTip>
+      </h4>
+      <table className={s.table}>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>IP</th>
+            <th>Lokasi</th>
+            <th>Perangkat</th>
+            <th>Browser</th>
+            <th>Dibuka</th>
+            <th>Lama membaca</th>
+            <th>Pertama</th>
+            <th>Terakhir</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ips.map((v, i) => (
+            <tr key={v.ip || i}>
+              <td>{i + 1}</td>
+              <td className={s.nowrap}>
+                {v.ip ? <a href={`/admin?tab=pengunjung&sumber=semua&q=${encodeURIComponent(v.ip)}`}>{v.ip}</a> : "—"}
+                {i === 0 && <span className={s.badge}>pertama membuka</span>}
+              </td>
+              <td>{lokasi(v)}</td>
+              <td>
+                <PerangkatCell v={v} />
+                {v.perangkat_n > 1 && <div className={s.muted}>+{v.perangkat_n - 1} perangkat lain</div>}
+              </td>
+              <BrowserCell ua={v.user_agent} />
+              <td className={s.nowrap}>
+                {v.dibuka}×{v.sesi > 0 && v.sesi !== v.dibuka && <span className={s.muted}> ({v.sesi} sesi)</span>}
+              </td>
+              <td className={s.nowrap}>{durasi(v.durasi)}</td>
+              <td className={s.nowrap}>{waktu(v.pertama)}</td>
+              <td className={s.nowrap}>{waktu(v.terakhir)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

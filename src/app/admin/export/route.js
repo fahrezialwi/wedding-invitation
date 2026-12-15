@@ -7,7 +7,7 @@ import { fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilter
 const MAX_ROWS = 50000;
 
 const wib = (v) =>
-  v ? new Date(v).toLocaleString("sv-SE", { timeZone: "Asia/Jakarta", hour12: false }).slice(0, 16) : "";
+  v ? new Date(v).toLocaleString("sv-SE", { timeZone: "Asia/Jakarta", hour12: false }).slice(0, 19) : "";
 
 // Kolom per jenis ekspor: [judul, fungsi nilai].
 const COLUMNS = {
