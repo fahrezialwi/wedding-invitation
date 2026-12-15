@@ -1,0 +1,122 @@
+/* Dropdown buatan sendiri (lihat select.tsx). Ukuran & warna kotak pemicu ikut className dari
+   pemakai (mis. .input di admin); di sini hanya tata letak isi, panah, dan daftar pilihan. */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  /* Sama dengan <select>/<input> di gaya dasar: lebar penuh, tinggi minimal 46px. */
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  /* Panah latar dari gaya <select> lama tidak dipakai: panah digambar sebagai SVG. */
+  background-image: none !important;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.trigger:focus-visible,
+.trigger[data-open] {
+  outline: none;
+  border-color: #304c35;
+  box-shadow: 0 0 0 2px #53694d22;
+}
+.trigger:disabled,
+.trigger[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chevron {
+  flex: none;
+  color: #304c35;
+  transition: transform 0.15s;
+}
+.trigger[data-open] .chevron {
+  transform: rotate(180deg);
+}
+
+.list {
+  position: fixed;
+  z-index: 3000;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid #e6dcc0;
+  border-radius: 10px;
+  background: #fffdf4;
+  color: #304c35;
+  box-shadow: 0 12px 28px #283a2530;
+  font-size: 14px;
+  line-height: 1.4;
+  animation: pop 0.12s ease-out;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+.option[aria-selected="true"] {
+  font-weight: 600;
+}
+.option[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.active {
+  background: #e6eddd;
+}
+.optionText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.check {
+  flex: none;
+  color: #304c35;
+}
+
+/* Varian undangan (formulir RSVP): lebih kecil, mengikuti kolom isian undangan. */
+.invite.list {
+  border-color: #dce5d4;
+  background: #f8faf3;
+  font-size: 12px;
+}
+.invite .option {
+  min-height: 38px;
+}
+.invite .active {
+  background: #e6eddd;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    animation: none;
+  }
+  .chevron {
+    transition: none;
+  }
+}

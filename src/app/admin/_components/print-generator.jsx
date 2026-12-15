@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { copyText } from "@/app/admin/_lib/wa-template";
 import { MAX_BATCH, PRINT_TEMPLATES } from "@/app/admin/cetak/_templates/list";
 import s from "@/app/admin/admin.module.css";
+import Select from "@/components/ui/select";
 
 const KEPADA = /^kepada\s*:\s*/i;
 
@@ -50,7 +51,9 @@ export default function PrintGenerator({ base, sent = [], initialName = "", init
   const [param, setParam] = useState(initialParam);
   const [list, setList] = useState("");
   const [template, setTemplate] = useState(PRINT_TEMPLATES[0].id);
-  const [src, setSrc] = useState(() => printPath({ batch: false, name: initialName, param: initialParam, guests: [], template: PRINT_TEMPLATES[0].id }));
+  const [src, setSrc] = useState(() =>
+    printPath({ batch: false, name: initialName, param: initialParam, guests: [], template: PRINT_TEMPLATES[0].id }),
+  );
   const [height, setHeight] = useState(640);
   const [done, setDone] = useState(false);
   const frame = useRef(null);
@@ -92,24 +95,24 @@ export default function PrintGenerator({ base, sent = [], initialName = "", init
         <h3 className={s.h3}>Buat undangan cetak</h3>
         <label className={s.label}>
           Template
-          <select className={s.input} value={template} onChange={(e) => setTemplate(e.target.value)}>
-            {PRINT_TEMPLATES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+          <Select
+            className={s.input}
+            value={template}
+            onChange={setTemplate}
+            options={PRINT_TEMPLATES.map((t) => ({ value: t.id, label: t.label }))}
+          />
         </label>
         <label className={s.label}>
           Cetak untuk
-          <select
+          <Select
             className={s.input}
             value={batch ? "banyak" : "satu"}
-            onChange={(e) => setBatch(e.target.value === "banyak")}
-          >
-            <option value="satu">Satu tamu</option>
-            <option value="banyak">Banyak tamu sekaligus</option>
-          </select>
+            onChange={(v) => setBatch(v === "banyak")}
+            options={[
+              { value: "satu", label: "Satu tamu" },
+              { value: "banyak", label: "Banyak tamu sekaligus" },
+            ]}
+          />
         </label>
 
         {batch ? (
@@ -155,10 +158,15 @@ export default function PrintGenerator({ base, sent = [], initialName = "", init
             </label>
             <label className={s.label}>
               Jenis undangan
-              <select className={s.input} value={param} onChange={(e) => setParam(e.target.value)}>
-                <option value="to">?to= (umum)</option>
-                <option value="kepada">?kepada= (keluarga Nasution)</option>
-              </select>
+              <Select
+                className={s.input}
+                value={param}
+                onChange={setParam}
+                options={[
+                  { value: "to", label: "?to= (umum)" },
+                  { value: "kepada", label: "?kepada= (keluarga Nasution)" },
+                ]}
+              />
             </label>
           </>
         )}

@@ -1,7 +1,7 @@
 // Tab Aktivitas Klik.
 import { fetchClicks, fetchEvents } from "@/app/admin/_lib/queries";
-import { EVENT_LABEL, durasi, pageOf, perOf, sectionName, totalOf, waktu } from "@/app/admin/_lib/format";
-import { Empty, Filters, Pager } from "@/app/admin/_components/ui";
+import { EVENT_LABEL, angka, durasi, pageOf, perOf, sectionName, totalOf, waktu } from "@/app/admin/_lib/format";
+import { Empty, Filters, InfoTip, Pager } from "@/app/admin/_components/ui";
 import s from "@/app/admin/admin.module.css";
 
 export async function TabKlik({ sql, f, params }) {
@@ -30,7 +30,9 @@ export async function TabKlik({ sql, f, params }) {
   return (
     <>
       <section className={s.section}>
-        <h2 className={s.h2} id="klik-per-tombol">Klik per tombol ({totalOf(summary)})</h2>
+        <h2 className={s.h2} id="klik-per-tombol">
+          Klik per tombol ({angka(totalOf(summary))})
+        </h2>
         <div className={s.tableWrap}>
           <table className={s.table}>
             <thead>
@@ -69,7 +71,9 @@ export async function TabKlik({ sql, f, params }) {
           jenis="klik"
           extraExport={["event", "Unduh CSV aktivitas"]}
         />
-        <h2 className={s.h2} id="riwayat-klik">Riwayat klik ({total})</h2>
+        <h2 className={s.h2} id="riwayat-klik">
+          Riwayat klik ({angka(total)})
+        </h2>
         <div className={s.tableWrap}>
           <table className={s.table}>
             <thead>
@@ -111,8 +115,9 @@ export async function TabKlik({ sql, f, params }) {
       </section>
 
       <section className={s.section}>
-        <h2 className={s.h2} id="riwayat-aktivitas">Riwayat aktivitas ({totalEv})</h2>
-        <p className={s.note}>Section yang dilihat, lama membaca, musik, dan progres video.</p>
+        <h2 className={s.h2} id="riwayat-aktivitas">
+          Riwayat aktivitas ({angka(totalEv)})<InfoTip>Section yang dilihat, lama membaca, musik, dan progres video.</InfoTip>
+        </h2>
         <div className={s.tableWrap}>
           <table className={s.table}>
             <thead>

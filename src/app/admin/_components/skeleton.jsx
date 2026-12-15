@@ -6,18 +6,24 @@ import { useSearchParams } from "next/navigation";
 import wedding from "@/config/wedding.json";
 import { OLD_TABS, PER_OPTIONS, RSVP_STATUS, SENT_STATUS, TABS } from "@/app/admin/_lib/format";
 import s from "@/app/admin/admin.module.css";
+import Select from "@/components/ui/select";
 
 const Bar = ({ w = "100%", h = 12, m }) => (
   <span className={s.skel} style={{ width: w, height: h, margin: m }} aria-hidden="true" />
 );
 
-const SUMBER = { asli: "Tamu asli", bot: "Pratinjau link & bot", semua: "Semua" };
+const SUMBER = {
+  asli: "Tamu asli",
+  bot: "Pratinjau link & bot",
+  semua: "Semua",
+};
 
 // params: objek searchParams biasa (dari server) atau URLSearchParams (dari useSearchParams).
 function readTab(params) {
-  const p = params instanceof URLSearchParams ? params : new URLSearchParams(
-    Object.entries(params || {}).filter(([, v]) => typeof v === "string"),
-  );
+  const p =
+    params instanceof URLSearchParams
+      ? params
+      : new URLSearchParams(Object.entries(params || {}).filter(([, v]) => typeof v === "string"));
   const asked = OLD_TABS[p.get("tab")] || p.get("tab");
   return [p, TABS.some(([k]) => k === asked) ? asked : "beranda"];
 }
@@ -46,11 +52,7 @@ function Filters({ p, placeholder, select, dates = true, exports = ["Unduh CSV"]
         placeholder={placeholder}
         className={`${s.input} ${s.search}`}
       />
-      {select && (
-        <select tabIndex={-1} className={s.input} value="x" onChange={() => {}}>
-          <option value="x">{select}</option>
-        </select>
-      )}
+      {select && <Select readOnly tabIndex={-1} className={s.input} options={[{ value: "x", label: select }]} />}
       {dates && (
         <>
           <label className={s.dateLabel}>
@@ -126,8 +128,9 @@ function Beranda({ rows }) {
       <Stats
         labels={[
           "Kunjungan tamu",
-          "Undangan via IG",
-          "Undangan via WA",
+          "Undangan via WhatsApp",
+          "Undangan via Instagram",
+          "Undangan via Facebook",
           "Penerima yang membuka",
           "Belum dibuka",
           "Penerima yang kembali lagi",
@@ -135,15 +138,13 @@ function Beranda({ rows }) {
           "Rata-rata lama membaca",
           "Klik tombol",
           "IP unik",
-          "RSVP",
-          "Ucapan",
+          "RSVP & Ucapan",
           "Hadir",
           "Tidak hadir",
         ]}
       />
       <section className={s.section}>
         <h2 className={s.h2}>Kunjungan per hari</h2>
-        <p className={s.note}>30 hari terakhir (WIB), hanya tamu asli. Arahkan kursor ke batang untuk detail.</p>
         <div className={s.chartCard}>
           <div className={s.chart} style={{ height: 244 }}>
             <Bar w="100%" h="100%" m="0" />
@@ -151,13 +152,20 @@ function Beranda({ rows }) {
         </div>
       </section>
       <div className={s.grid2}>
+        {/* Sama dengan urutan 12 kartu di Beranda. */}
         {[
           "Dari buka link sampai RSVP",
-          "Kecepatan buka undangan",
           "Sampai mana tamu menggulir",
           "Lama membaca per kunjungan",
-          "Video prewedding",
+          "Jam paling ramai dibuka",
+          "Link paling menyebar",
+          "Lokasi teratas",
+          "Perangkat teratas",
+          "Kecepatan buka undangan",
+          "Tombol paling sering diklik",
           "Galeri dilihat",
+          "Video prewedding",
+          "Musik latar",
         ].map((title) => (
           <section key={title} className={s.rankCard}>
             <h3 className={s.h3}>{title}</h3>
@@ -215,7 +223,15 @@ function Terkirim({ p, rows }) {
   return (
     <section className={s.section}>
       <Stats
-        labels={["Penerima link", "Undangan via IG", "Undangan via WA", "Belum dibuka", "Sudah dibuka", "Sudah RSVP"]}
+        labels={[
+          "Penerima link",
+          "Undangan via WhatsApp",
+          "Undangan via Instagram",
+          "Undangan via Facebook",
+          "Belum dibuka",
+          "Sudah dibuka",
+          "Sudah RSVP",
+        ]}
       />
       <Filters
         p={p}
@@ -224,10 +240,6 @@ function Terkirim({ p, rows }) {
         dates={false}
       />
       <Heading>Undangan</Heading>
-      <p className={s.note}>
-        Salin pengingat = pesan WA berisi link pribadi penerima (hanya yang belum RSVP). Atur = gabungkan nama salah
-        ketik ke nama yang benar, atau sembunyikan dari daftar.
-      </p>
       <Table
         rows={rows}
         cols={[

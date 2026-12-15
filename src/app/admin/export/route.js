@@ -1,14 +1,13 @@
 // Ekspor CSV (bisa dibuka di Excel / Google Sheets). Hanya untuk admin yang sudah masuk.
 import { neon } from "@neondatabase/serverless";
 import { isLoggedIn } from "@/app/admin/_lib/auth";
+import { APP_NAMA, lewat } from "@/app/admin/_lib/format";
 import { fetchClicks, fetchEvents, fetchRsvp, fetchSent, fetchVisits, readFilters } from "@/app/admin/_lib/queries";
 
 const MAX_ROWS = 50000;
 
 const wib = (v) =>
-  v
-    ? new Date(v).toLocaleString("sv-SE", { timeZone: "Asia/Jakarta", hour12: false }).slice(0, 16)
-    : "";
+  v ? new Date(v).toLocaleString("sv-SE", { timeZone: "Asia/Jakarta", hour12: false }).slice(0, 16) : "";
 
 // Kolom per jenis ekspor: [judul, fungsi nilai].
 const COLUMNS = {
@@ -37,7 +36,11 @@ const COLUMNS = {
     ["Referrer", (r) => r.referrer],
     ["URL", (r) => r.url],
     ["Session", (r) => r.session_id],
-    ["Sumber", (r) => ({ tamu: "Tamu", meta: "Pratinjau Instagram", wa: "Pratinjau WhatsApp", server: "Server/pemindai" })[r.kind]],
+    [
+      "Sumber",
+      (r) =>
+        ({ tamu: "Tamu", meta: "Pratinjau Instagram", wa: "Pratinjau WhatsApp", server: "Server/pemindai" })[r.kind],
+    ],
   ],
   klik: [
     ["Waktu (WIB)", (r) => wib(r.created_at)],
@@ -54,7 +57,8 @@ const COLUMNS = {
     ["Penerima link", (r) => r.invited_to],
     ["Param", (r) => r.param],
     ["Dikirim (WIB)", (r) => wib(r.dikirim)],
-    ["Lewat", (r) => (r.wa_perkiraan ? "WhatsApp (perkiraan)" : r.dikirim ? [r.lewat_meta && "Instagram", r.lewat_wa && "WhatsApp"].filter(Boolean).join(" & ") || "Pemindai link" : "")],
+    ["Lewat", (r) => (r.dikirim ? lewat(r).replace(/^pemindai/, "Pemindai") : "")],
+    ["Diteruskan ke", (r) => (r.diteruskan || []).map((a) => APP_NAMA[a]).join(" & ")],
     ["Status", (r) => ({ belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp: "Sudah RSVP" })[r.status]],
     ["Dibuka tamu (kali)", (r) => r.dibuka],
     ["Pertama dibuka", (r) => wib(r.pertama)],

@@ -5,13 +5,15 @@ export const LIMIT = 1000;
 // Baris per halaman bawaan untuk tabel di admin (bisa diganti 10/25/50 lewat ?per=).
 export const PAGE_SIZE = 10;
 
-const STATUSES = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig", "wa", "hadir", "tidak", "ucapan"];
+const STATUSES = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig", "wa", "fb", "hadir", "tidak", "ucapan"];
 
 // Filter dari query string: q (teks), dari & sampai (tanggal WIB, YYYY-MM-DD).
 export function readFilters(params = {}) {
   const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : null);
   return {
-    q: String(params.q || "").trim().slice(0, 100),
+    q: String(params.q || "")
+      .trim()
+      .slice(0, 100),
     from: date(params.dari),
     to: date(params.sampai),
     // Sumber kunjungan: asli (bawaan), bot (pratinjau Meta + pemindai server), semua.
@@ -74,7 +76,7 @@ export function fetchEvents(sql, f, limit = LIMIT, offset = 0) {
 // Undangan terkirim per penerima link: kapan link dikirim (terdeteksi dari pratinjau Meta/pemindai),
 // apakah tamunya sudah membuka sendiri, dan status RSVP-nya.
 // Nilai status yang berlaku untuk daftar Undangan Terkirim.
-export const SENT_FILTERS = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig", "wa"];
+export const SENT_FILTERS = ["belum", "dibuka", "rsvp", "pernah", "kembali", "ig", "wa", "fb"];
 
 // Nama yang disembunyikan / digabung (untuk ditampilkan dan dibatalkan di Undangan Terkirim).
 export function fetchAliases(sql) {
@@ -90,31 +92,55 @@ export function fetchAutoHidden(sql) {
     ORDER BY h.t DESC, length(h.k) DESC`;
 }
 
+// Aplikasi tempat link dibuka, dari user agent / referrer tamu: browser dalam aplikasi Instagram
+// ("Instagram 458…", referrer instagram.com) atau Facebook/Messenger (FBAN/FBAV/FB_IAB); selain itu WhatsApp.
+export function appDari(ua = "", ref = "") {
+  if (/Instagram/.test(ua || "") || /instagram\.com/i.test(ref || "")) return "ig";
+  if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger/.test(ua || "") || /facebook\.com/i.test(ref || "")) return "fb";
+  return "wa";
+}
+
 export async function fetchSent(sql, f) {
   const rows = await sql`
     SELECT max(k.label) AS invited_to,
            max(k.param) AS param,
            min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp')) AS dikirim,
            min(k.created_at) AS awal,
-           bool_or(k.kind = 'meta') AS lewat_meta,
-           bool_or(k.kind = 'wa') AS lewat_wa,
+           -- Pratinjau Meta: Instagram memakai user agent tetap (Chrome Windows, "Android 10; K", iPhone
+           -- "Version/17.0", Android "Build/");
+           -- pratinjau dari Facebook memakai user agent lain (mis. iPhone pengirim).
+           -- Urutan aplikasi pratinjau; yang pertama = jalur kirim, berikutnya = diteruskan penerima.
+           array_agg(CASE WHEN k.kind = 'meta' THEN (CASE WHEN k.fb THEN 'fb' ELSE 'ig' END) ELSE k.kind END
+                     ORDER BY k.created_at) FILTER (WHERE k.kind IN ('meta', 'wa')) AS apps,
            count(*) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp'))::int AS pratinjau,
            count(*) FILTER (WHERE k.kind = 'tamu')::int AS dibuka,
            min(k.created_at) FILTER (WHERE k.kind = 'tamu') AS pertama,
            max(k.created_at) FILTER (WHERE k.kind = 'tamu') AS terakhir,
+           -- Browser tamu saat pertama membuka: dipakai menebak aplikasi pengirim bila tanpa pratinjau.
+           (array_agg(k.ua ORDER BY k.created_at) FILTER (WHERE k.kind = 'tamu'))[1] AS ua_pertama,
+           (array_agg(k.ref ORDER BY k.created_at) FILTER (WHERE k.kind = 'tamu'))[1] AS ref_pertama,
            max(r.name) AS rsvp_name, max(r.attendance) AS attendance, max(r.pax) AS pax
     FROM (
       -- Nama yang digabung dihitung ke penerima tujuannya; yang disembunyikan dibuang.
       SELECT coalesce(nullif(a.into_k, ''), u.k) AS k,
              CASE WHEN a.into_k <> '' THEN a.into_label ELSE u.label END AS label,
-             u.param, u.kind, u.created_at
+             u.param, u.kind, u.created_at, u.fb, u.ua, u.ref
       FROM (
-        SELECT lower(trim(invited_to)) AS k, invited_to AS label, param, kind, created_at
-        FROM visit_kinds WHERE invited_to <> ''
+        -- "server" (luar negeri tanpa klik) dari IP yang juga pernah tercatat sebagai tamu penerima ini
+        -- = tamu itu sendiri yang membuka ulang (mis. tamu di luar negeri), bukan pemindai link.
+        SELECT lower(trim(v.invited_to)) AS k, v.invited_to AS label, v.param,
+               CASE WHEN v.kind = 'server' AND EXISTS (
+                      SELECT 1 FROM visit_kinds t
+                      WHERE t.kind = 'tamu' AND t.ip = v.ip AND lower(trim(t.invited_to)) = lower(trim(v.invited_to)))
+                    THEN 'tamu' ELSE v.kind END AS kind,
+               v.created_at,
+               v.user_agent !~ '(Windows NT|Android 10; K[)]|Version/17[.]0 Mobile|Build/)' AS fb,
+               v.user_agent AS ua, v.referrer AS ref
+        FROM visit_kinds v WHERE v.invited_to <> ''
         -- Nama link dari RSVP juga dihitung: tamu bisa RSVP sebelum kunjungannya tercatat.
         UNION ALL
         SELECT lower(trim(invited_to)), invited_to, CASE WHEN is_nasution THEN 'kepada' ELSE 'to' END,
-               'rsvp', created_at
+               'rsvp', created_at, false, '', ''
         FROM rsvp WHERE invited_to <> ''
       ) u
       LEFT JOIN sent_alias a ON a.k = u.k
@@ -133,23 +159,34 @@ export async function fetchSent(sql, f) {
     WHERE (${f.q} = '' OR k.label ILIKE ${like(f.q)})
     GROUP BY k.k
     ORDER BY coalesce(min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp')), min(k.created_at)) DESC`;
-  // Tanpa jejak pratinjau (IG/WA/pemindai) = dianggap dikirim lewat WhatsApp; waktunya
-  // diperkirakan dari saat pertama dibuka (paling lambat terkirim saat itu).
+  // Tanpa jejak pratinjau (IG/FB/WA/pemindai): aplikasi pengirim ditebak dari browser tamu saat
+  // pertama membuka (browser dalam aplikasi Instagram/Facebook), selain itu dianggap WhatsApp.
+  // Waktunya diperkirakan dari saat pertama dibuka (paling lambat terkirim saat itu).
+  // Dengan pratinjau: aplikasi pratinjau pertama = jalur kirim; aplikasi lain sesudahnya = link
+  // diteruskan penerima (mis. dikirim via Facebook lalu ditempel penerima di WhatsApp).
   const withStatus = rows.map((g) => {
-    const perkiraan = !g.dikirim;
+    const apps = g.apps || [];
+    // Tanpa pratinjau: aplikasi dari browser tamu saat pertama membuka.
+    const dariBrowser = g.dikirim ? "" : appDari(g.ua_pertama, g.ref_pertama);
+    const kirim = apps[0] || dariBrowser; // kosong = hanya pemindai link
     return {
       ...g,
-      wa_perkiraan: perkiraan,
-      lewat_wa: g.lewat_wa || perkiraan,
+      kirim,
+      diteruskan: [...new Set(apps.filter((a) => a !== kirim))],
+      lewat_meta: kirim === "ig",
+      lewat_fb: kirim === "fb",
+      lewat_wa: kirim === "wa",
       dikirim: g.dikirim || g.pertama || g.awal,
       status: g.attendance ? "rsvp" : g.dibuka ? "dibuka" : "belum",
     };
   });
-  const match = {
-    ig: (g) => g.lewat_meta,
-    wa: (g) => g.lewat_wa,
-    pernah: (g) => g.dibuka > 0,
-    kembali: (g) => g.dibuka > 1,
-  }[f.status] || ((g) => g.status === f.status);
+  const match =
+    {
+      ig: (g) => g.lewat_meta,
+      wa: (g) => g.lewat_wa,
+      fb: (g) => g.lewat_fb,
+      pernah: (g) => g.dibuka > 0,
+      kembali: (g) => g.dibuka > 1,
+    }[f.status] || ((g) => g.status === f.status);
   return f.status && SENT_FILTERS.includes(f.status) ? withStatus.filter(match) : withStatus;
 }

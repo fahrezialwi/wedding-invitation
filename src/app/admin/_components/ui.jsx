@@ -5,6 +5,7 @@ import { PAGE_SIZE } from "@/app/admin/_lib/queries";
 import { browserInfo, perangkatDetail } from "@/app/admin/_lib/device";
 import { PER_OPTIONS, RSVP_STATUS, isPageParam, perOf, perangkat } from "@/app/admin/_lib/format";
 import s from "@/app/admin/admin.module.css";
+import Select from "@/components/ui/select";
 
 export function PerangkatCell({ v }) {
   const os = perangkat(v.user_agent).split(" · ")[0];
@@ -71,21 +72,29 @@ export function Filters({ tab, f, placeholder, jenis, extraExport, sumber, rsvpS
       <input type="hidden" name="tab" value={tab} />
       <input name="q" defaultValue={f.q} placeholder={placeholder} className={`${s.input} ${s.search}`} />
       {sumber && (
-        <select name="sumber" defaultValue={f.sumber} className={s.input}>
-          <option value="asli">Tamu asli</option>
-          <option value="bot">Pratinjau link & bot</option>
-          <option value="semua">Semua</option>
-        </select>
+        <Select
+          name="sumber"
+          defaultValue={f.sumber}
+          className={s.input}
+          aria-label="Sumber kunjungan"
+          options={[
+            { value: "asli", label: "Tamu asli" },
+            { value: "bot", label: "Pratinjau link & bot" },
+            { value: "semua", label: "Semua" },
+          ]}
+        />
       )}
       {rsvpStatus && (
-        <select name="status" defaultValue={status} className={s.input}>
-          <option value="">Semua RSVP</option>
-          {Object.entries(RSVP_STATUS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <Select
+          name="status"
+          defaultValue={status}
+          className={s.input}
+          aria-label="Status RSVP"
+          options={[
+            { value: "", label: "Semua RSVP" },
+            ...Object.entries(RSVP_STATUS).map(([k, v]) => ({ value: k, label: v })),
+          ]}
+        />
       )}
       <label className={s.dateLabel}>
         Dari
@@ -193,11 +202,31 @@ export function Pager({ params, name, page, total, anchor }) {
 }
 
 // Kotak ringkasan; bila ada href, kotak bisa diklik untuk membuka data yang terfilter.
-export function Stat({ label, value, href, active }) {
+// Ikon "i" kecil di samping judul; keterangan muncul saat diarahkan kursor / disentuh / difokus.
+// Hanya CSS, jadi bisa dipakai di komponen server. Beberapa paragraf: bungkus dengan <TipPara>.
+export function InfoTip({ children, label = "Keterangan" }) {
+  return (
+    <span className={s.infoTip} tabIndex={0} aria-label={label}>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="8" cy="4.9" r="0.95" fill="currentColor" />
+        <path d="M8 7.2v4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+      <span role="tooltip" className={s.infoTipBody}>
+        {children}
+      </span>
+    </span>
+  );
+}
+export const TipPara = ({ children }) => <span className={s.tipPara}>{children}</span>;
+
+// action = tombol tambahan di dalam kotak (hanya untuk kotak tanpa href).
+export function Stat({ label, value, href, active, action }) {
   const body = (
     <>
-      <div className={s.statValue}>{value}</div>
+      <div className={s.statValue}>{typeof value === "number" ? value.toLocaleString("id-ID") : value}</div>
       <div className={s.statLabel}>{label}</div>
+      {action && !href && <div className={s.statAction}>{action}</div>}
     </>
   );
   if (!href) return <div className={s.stat}>{body}</div>;

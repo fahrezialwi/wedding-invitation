@@ -1,7 +1,7 @@
 // Tab Pengunjung.
 import { fetchVisits } from "@/app/admin/_lib/queries";
-import { KIND, lokasi, pageOf, perOf, totalOf, waktu } from "@/app/admin/_lib/format";
-import { BrowserCell, Empty, Filters, Pager, PerangkatCell, TamuLink } from "@/app/admin/_components/ui";
+import { KIND, angka, kindOf, lokasi, pageOf, perOf, totalOf, waktu } from "@/app/admin/_lib/format";
+import { BrowserCell, Empty, Filters, InfoTip, Pager, PerangkatCell, TamuLink } from "@/app/admin/_components/ui";
 import s from "@/app/admin/admin.module.css";
 
 export async function TabPengunjung({ sql, f, params }) {
@@ -11,7 +11,21 @@ export async function TabPengunjung({ sql, f, params }) {
   return (
     <section className={s.section}>
       <Filters tab="pengunjung" f={f} placeholder="Cari penerima / kota / IP / perangkat" jenis="pengunjung" sumber />
-      <h2 className={s.h2} id="tabel">Pengunjung ({total})</h2>
+      <h2 className={s.h2} id="tabel">
+        Pengunjung ({angka(total)})
+        <InfoTip>
+          Lokasi adalah perkiraan dari alamat IP, bukan GPS.
+          {f.sumber !== "asli" && (
+            <>
+              {" "}
+              “Pratinjau IG” / “Pratinjau FB” = server Meta membuka link saat dikirim lewat DM Instagram / Facebook;
+              “Pratinjau WA” = HP pengirim membuat pratinjau saat link ditempel di WhatsApp; “Server” = pembuka dari
+              luar Indonesia yang tidak menekan apa pun (biasanya pemindai link). Semuanya bukan tamu. Pembuka yang
+              menekan Buka Undangan selalu dihitung tamu.
+            </>
+          )}
+        </InfoTip>
+      </h2>
       <div className={s.tableWrap}>
         <table className={s.table}>
           <thead>
@@ -31,9 +45,7 @@ export async function TabPengunjung({ sql, f, params }) {
             {visits.map((v) => (
               <tr key={v.id}>
                 <td className={s.nowrap}>{waktu(v.created_at)}</td>
-                <td className={s.strong}>
-                  {v.invited_to ? <TamuLink tab="pengunjung" nama={v.invited_to} /> : "—"}
-                </td>
+                <td className={s.strong}>{v.invited_to ? <TamuLink tab="pengunjung" nama={v.invited_to} /> : "—"}</td>
                 <td>{v.param || "—"}</td>
                 <td>
                   {v.latitude != null && v.longitude != null ? (
@@ -55,7 +67,7 @@ export async function TabPengunjung({ sql, f, params }) {
                 <BrowserCell ua={v.user_agent} />
                 {f.sumber !== "asli" && (
                   <td>
-                    <span className={s[`kind_${v.kind}`]}>{KIND[v.kind]}</span>
+                    <span className={s[`kind_${v.kind}`]}>{KIND[kindOf(v)]}</span>
                   </td>
                 )}
               </tr>

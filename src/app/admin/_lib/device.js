@@ -49,6 +49,9 @@ function model(ua, hint) {
   return "";
 }
 
+// Model HP saja (mis. "Redmi Note 9", "iPhone 13"); kosong bila tidak diketahui.
+export const modelHp = (v) => model(v.user_agent || "", v.device_model);
+
 // "393x873@3" -> "393×873"
 const layar = (screen) => {
   const m = String(screen || "").match(/^(\d+)x(\d+)/);

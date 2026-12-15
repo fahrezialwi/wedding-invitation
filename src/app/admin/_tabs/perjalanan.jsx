@@ -1,12 +1,14 @@
 // Perjalanan per tamu (dibuka lewat ?tamu=nama).
 import Link from "next/link";
 import ReminderButton from "@/app/admin/_components/reminder-button";
-import { perangkatDetail } from "@/app/admin/_lib/device";
+import AutoFilter from "@/app/admin/_components/auto-filter";
+import { browserInfo, modelHp, perangkatDetail } from "@/app/admin/_lib/device";
 import { inviteLink, reminderMessage } from "@/app/admin/_lib/wa-template";
-import { KIND, SECTION_LABEL, durasi, jam, lokasi, perangkat, waktu } from "@/app/admin/_lib/format";
+import { KIND, SECTION_LABEL, kindOf, TABS, durasi, jam, lokasi, perangkat, waktu } from "@/app/admin/_lib/format";
 import { siteUrl } from "@/app/admin/_lib/site-url";
-import { Stat } from "@/app/admin/_components/ui";
+import { InfoTip, Stat, TipPara } from "@/app/admin/_components/ui";
 import s from "@/app/admin/admin.module.css";
+import Select from "@/components/ui/select";
 
 // Satu langkah di linimasa dari klik/event.
 export function langkah(item) {
@@ -18,18 +20,25 @@ export function langkah(item) {
     return { teks: `Klik: ${label}` };
   }
   if (item.type === "section")
-    return { teks: `Melihat bagian ${SECTION_LABEL[item.name] || item.name}`, penting: item.name === "rsvp" };
+    return {
+      teks: `Melihat bagian ${SECTION_LABEL[item.name] || item.name}`,
+      penting: item.name === "rsvp",
+    };
   if (item.type === "music") return { teks: `Musik ${item.name}` };
   if (item.type === "galeri")
-    return { teks: `Membuka galeri: ${item.name === "video" ? "video prewedding" : item.name.replace("foto-", "foto ")}` };
+    return {
+      teks: `Membuka galeri: ${item.name === "video" ? "video prewedding" : item.name.replace("foto-", "foto ")}`,
+    };
   if (item.type === "video") {
     const [v, tahap] = item.name.split(":");
-    return { teks: `${v === "live" ? "Live streaming" : "Video prewedding"} ${tahap === "mulai" ? "diputar" : `ditonton ${tahap}`}` };
+    return {
+      teks: `${v === "live" ? "Live streaming" : "Video prewedding"} ${tahap === "mulai" ? "diputar" : `ditonton ${tahap}`}`,
+    };
   }
   return { teks: `${item.type}: ${item.name}` };
 }
 
-export async function Perjalanan({ sql, nama, tab }) {
+export async function Perjalanan({ sql, nama, tab, params = {} }) {
   const key = nama.trim().toLowerCase();
   // Nama lain yang digabung ke tamu ini (di Undangan Terkirim) ikut ditampilkan.
   const merged = await sql`SELECT k, label FROM sent_alias WHERE into_k = ${key}`;
@@ -54,12 +63,36 @@ export async function Perjalanan({ sql, nama, tab }) {
   const pratinjau = visits.filter((v) => v.kind !== "tamu");
   const sudahRsvp = rsvps.some((r) => r.jenis === "rsvp");
 
+  // Nomor IP sesuai urutan pertama kali muncul (IP ke-1 = yang pertama membuka link).
+  const ipNo = new Map();
+  tamu.forEach((v) => v.ip && !ipNo.has(v.ip) && ipNo.set(v.ip, ipNo.size + 1));
+
+  // Filter kunjungan per IP. Tiap pilihan diberi keterangan lokasi, browser, dan HP
+  // (dari kunjungan terakhir IP itu) agar mudah dikenali.
+  const pilihIp = String(params.ip || "");
+  const aktif = Boolean(pilihIp);
+  const opsiIp = [...ipNo.keys()].map((ip) => {
+    const dariIp = tamu.filter((v) => v.ip === ip);
+    const v = dariIp[dariIp.length - 1];
+    const hp = modelHp(v) || perangkat(v.user_agent).split(" · ")[0];
+    const ket = [lokasi(v) === "—" ? "" : lokasi(v), browserInfo(v.user_agent || "").nama, hp]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      ip,
+      teks: `IP ke-${ipNo.get(ip)} · ${ip}${ket ? ` — ${ket}` : ""} (${dariIp.length}×)`,
+    };
+  });
+  const tampil = aktif ? tamu.filter((v) => v.ip === pilihIp) : tamu;
+
   // Kelompokkan per kunjungan (session_id). Kunjungan lama tanpa sesi berdiri sendiri.
   const sesi = new Map();
-  tamu.forEach((v, i) => sesi.set(v.session_id || `tanpa-${i}`, { v, items: [], durasi: 0 }));
+  tampil.forEach((v, i) => sesi.set(v.session_id || `tanpa-${i}`, { v, items: [], durasi: 0 }));
   const masuk = (item) => {
     const g = item.session_id && sesi.get(item.session_id);
     if (!g) return;
+    // Data kecepatan muat (perf) hanya untuk statistik, tidak ditampilkan sebagai langkah.
+    if (item.type === "perf") return;
     if (item.type === "duration") g.durasi = Math.max(g.durasi, Number(item.value) || 0);
     else g.items.push(item);
   };
@@ -71,44 +104,97 @@ export async function Perjalanan({ sql, nama, tab }) {
     sampaiRsvp: g.items.some((it) => it.type === "section" && it.name === "rsvp"),
   }));
 
+  // RSVP digabung ke kotak kunjungan tempat RSVP itu dikirim: kunjungan terakhir yang dimulai
+  // sebelum RSVP masuk (maks. 6 jam sebelumnya). Yang tidak cocok tampil sendiri.
+  const lepas = [];
+  rsvps.forEach((r) => {
+    const t = new Date(r.created_at);
+    const k = kunjungan
+      .filter((x) => new Date(x.v.created_at) <= t && t - new Date(x.v.created_at) <= 6 * 3600e3)
+      .sort((a, b) => new Date(b.v.created_at) - new Date(a.v.created_at))[0];
+    if (k) (k.rsvp ||= []).push(r);
+    else lepas.push(r);
+  });
+
   // Satu linimasa: kunjungan + RSVP + pratinjau link, urut waktu.
+  // Saat filter IP aktif hanya kunjungan dari IP itu (beserta RSVP yang dikirim di kunjungan itu).
   const linimasa = [
     ...kunjungan.map((k) => ({ t: k.v.created_at, k })),
-    ...rsvps.map((r) => ({ t: r.created_at, r })),
-    ...pratinjau.map((p) => ({ t: p.created_at, p })),
+    ...(aktif ? [] : lepas.map((r) => ({ t: r.created_at, r }))),
+    ...(aktif ? [] : pratinjau.map((p) => ({ t: p.created_at, p }))),
   ].sort((a, b) => new Date(a.t) - new Date(b.t));
   const totalDurasi = kunjungan.reduce((n, k) => n + k.durasi, 0);
-  const kembali = `/admin?tab=${tab}`;
+  const ipTampil = new Set(tampil.map((v) => v.ip).filter(Boolean)).size;
+  const tabLabel = TABS.find(([id]) => id === tab)?.[1] || "daftar";
+  const kembali = `/admin?tab=${tab}${tab === "beranda" ? "#per-penerima" : ""}`;
 
   return (
     <section className={s.section}>
-      <Link href={kembali} className={s.resetButton}>
-        ← Kembali
+      <Link href={kembali} className={s.backLink}>
+        <span aria-hidden="true">←</span> Kembali ke {tabLabel}
       </Link>
-      <h2 className={s.h2}>Perjalanan: {label}</h2>
-      {merged.length > 0 && (
-        <p className={s.note}>Termasuk nama yang digabung: {merged.map((m) => m.label).join(", ")}.</p>
-      )}
+      <h2 className={s.h2}>
+        Riwayat Akses: {label}
+        <InfoTip>
+          <TipPara>Semua kunjungan, langkah di halaman undangan, dan RSVP dari link penerima ini, urut waktu.</TipPara>
+          {ipNo.size > 1 && (
+            <TipPara>
+              Dibuka dari {ipNo.size} alamat IP berbeda — kemungkinan link ini diteruskan ke orang lain (mis. grup WA).
+              Urutan IP (ke-1, ke-2, …) mengikuti kapan IP itu pertama kali membuka link.
+            </TipPara>
+          )}
+          {merged.length > 0 && (
+            <TipPara>Termasuk nama yang digabung: {merged.map((m) => m.label).join(", ")}.</TipPara>
+          )}
+          {aktif && (
+            <TipPara>
+              Filter IP aktif: menampilkan {tampil.length} dari {tamu.length} kunjungan. Pratinjau link disembunyikan.
+            </TipPara>
+          )}
+        </InfoTip>
+      </h2>
       <section className={s.stats}>
-        <Stat label="Kunjungan" value={tamu.length} />
+        <Stat label="Kunjungan" value={aktif ? `${tampil.length} / ${tamu.length}` : tamu.length} />
+        <Stat label="IP berbeda" value={aktif ? `${ipTampil} / ${ipNo.size}` : ipNo.size} />
         <Stat label="Total lama membaca" value={durasi(totalDurasi)} />
         <Stat label="Sampai bagian RSVP" value={`${kunjungan.filter((k) => k.sampaiRsvp).length}×`} />
-        <Stat label="RSVP" value={sudahRsvp ? "Sudah" : "Belum"} />
+        <Stat
+          label="RSVP"
+          value={sudahRsvp ? "Sudah" : "Belum"}
+          action={!sudahRsvp && <ReminderButton text={reminderMessage(label, inviteLink(base, label, param))} />}
+        />
       </section>
-      {!sudahRsvp && (
-        <p className={s.note}>
-          Belum RSVP.{" "}
-          <ReminderButton text={reminderMessage(label, inviteLink(base, label, param))} />
-        </p>
+      {ipNo.size > 1 && (
+        <AutoFilter className={s.filters}>
+          <input type="hidden" name="tab" value={tab} />
+          <input type="hidden" name="tamu" value={nama} />
+          <Select
+            name="ip"
+            defaultValue={pilihIp}
+            className={`${s.input} ${s.ipSelect}`}
+            aria-label="Filter IP"
+            options={[
+              { value: "", label: `Semua IP (${ipNo.size})` },
+              ...opsiIp.map((o) => ({ value: o.ip, label: o.teks })),
+            ]}
+          />
+          {aktif && (
+            <Link href={`/admin?tab=${tab}&tamu=${encodeURIComponent(nama)}`} className={s.resetButton}>
+              ✕ Reset
+            </Link>
+          )}
+        </AutoFilter>
       )}
-      {!linimasa.length && <p className={s.muted}>Belum ada aktivitas untuk nama ini.</p>}
+      {!linimasa.length && (
+        <p className={s.muted}>{aktif ? "Tidak ada kunjungan dari IP ini." : "Belum ada aktivitas untuk nama ini."}</p>
+      )}
       <ol className={s.timeline}>
         {linimasa.map((e, i) => {
           if (e.p)
             return (
               <li key={`p${i}`} className={s.tlMinor}>
                 <span className={s.tlTime}>{waktu(e.t)}</span>
-                Pratinjau link dibuat ({KIND[e.p.kind]}) — tanda undangan terkirim
+                Pratinjau link dibuat ({KIND[kindOf(e.p)]}) — tanda undangan terkirim
               </li>
             );
           if (e.r)
@@ -120,12 +206,23 @@ export async function Perjalanan({ sql, nama, tab }) {
                 {e.r.message && <div className={s.muted}>“{e.r.message}”</div>}
               </li>
             );
-          const { v, items, durasi: lama, sampaiRsvp } = e.k;
+          const { v, items, durasi: lama, sampaiRsvp, rsvp } = e.k;
           return (
-            <li key={`k${i}`} className={s.tlVisit}>
+            <li key={`k${i}`} className={rsvp ? `${s.tlVisit} ${s.tlRsvp}` : s.tlVisit}>
               <div>
                 <span className={s.tlTime}>{waktu(e.t)}</span>
-                <b>Membuka link</b> · {perangkat(v.user_agent)}
+                {v.ip ? (
+                  <>
+                    <b>IP {v.ip}</b>{" "}
+                    <span className={s.muted}>
+                      ({ipNo.get(v.ip) === 1 ? "IP pertama yang membuka" : `IP ke-${ipNo.get(v.ip)}`})
+                    </span>{" "}
+                    membuka link
+                  </>
+                ) : (
+                  <b>Membuka link</b>
+                )}{" "}
+                · {perangkat(v.user_agent)}
                 {perangkatDetail(v) && <> · {perangkatDetail(v)}</>} · {lokasi(v)}
               </div>
               <div className={s.muted}>
@@ -145,6 +242,14 @@ export async function Perjalanan({ sql, nama, tab }) {
                   })}
                 </ul>
               )}
+              {rsvp?.map((r) => (
+                <div key={`${r.jenis}${r.id}${r.created_at}`} className={s.tlRsvpBox}>
+                  <span className={s.tlTime}>{jam(r.created_at)}</span>
+                  <b>{r.jenis === "rsvp" ? "Mengirim RSVP" : "Jawaban RSVP sebelum diubah"}</b> atas nama {r.name} —{" "}
+                  {r.attendance === "yes" ? `hadir (${r.pax} orang)` : "tidak hadir"}
+                  {r.message && <div className={`${s.muted} ${s.tlQuote}`}>“{r.message}”</div>}
+                </div>
+              ))}
             </li>
           );
         })}

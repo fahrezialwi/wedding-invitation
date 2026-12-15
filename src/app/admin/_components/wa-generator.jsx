@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { copyText, inviteLink, waMessage, waUrl } from "@/app/admin/_lib/wa-template";
 import s from "@/app/admin/admin.module.css";
+import Select from "@/components/ui/select";
 
 // Pembuat pesan undangan WA: ketik nama -> pesan siap disalin/dikirim. Tidak menyimpan apa pun.
 export default function WaGenerator({ base }) {
@@ -66,10 +67,15 @@ export default function WaGenerator({ base }) {
         <div className={s.row}>
           <label className={s.label}>
             Jenis link
-            <select className={s.input} value={param} onChange={(e) => setParam(e.target.value)}>
-              <option value="to">?to= (umum)</option>
-              <option value="kepada">?kepada= (keluarga Nasution)</option>
-            </select>
+            <Select
+              className={s.input}
+              value={param}
+              onChange={setParam}
+              options={[
+                { value: "to", label: "?to= (umum)" },
+                { value: "kepada", label: "?kepada= (keluarga Nasution)" },
+              ]}
+            />
           </label>
           <label className={s.label}>
             No. WhatsApp (opsional)

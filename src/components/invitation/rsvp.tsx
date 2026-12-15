@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { wishDate } from "@/lib/invitation/format";
 import { isRsvpOpen, rsvpDeadlineLabel } from "@/lib/rsvp-deadline";
 import { useClientValue } from "@/lib/use-client-value";
+import Select from "@/components/ui/select";
 
 // Contoh ucapan: satu tombol di bawah kolom; tiap ketukan mengisi contoh berikutnya (berputar).
 const WISH_SUGGESTIONS = [
@@ -31,8 +32,8 @@ const card = (border: string) => cn("border border-solid", border, "border-l-[3p
 // Kolom isian (input, select, textarea).
 const control =
   "rounded-[8px] border border-solid border-[#dce5d4] bg-[#f8faf3] p-2.5 min-h-[43px] font-body text-[12px] text-[#304c35] aria-invalid:border-[#b5654a]";
-// <select>: panah bawah dari gaya dasar, sedikit lebih ke dalam.
-const selectControl = cn(control, "bg-position-[right_10px_center] pr-7");
+// Dropdown (komponen Select): kotak sama dengan kolom isian, teks rata kiri.
+const selectControl = cn(control, "w-full px-2.5");
 const labelText = "font-body text-[11px] font-medium tracking-normal text-[#5f7459]";
 const field = "mb-4";
 // Tombol ringan krem bergaris emas: contoh ucapan, simpan ke kalender, lihat lokasi.
@@ -437,33 +438,31 @@ export function Rsvp() {
         <div className="grid grid-cols-[1fr_98px] gap-2">
           <div className={field}>
             <label className={labelText} htmlFor="attendance">{"Konfirmasi kehadiran *"}</label>
-            <select
+            <Select
+              variant="invite"
               className={selectControl}
               id="attendance"
               name="attendance"
-              required
               value={attendance}
-              onChange={(e) => setAttendance(e.target.value as Attendance)}
-            >
-              <option value="yes">{"Dengan senang hati hadir"}</option>
-              <option value="no">{"Maaf, belum dapat hadir"}</option>
-            </select>
+              onChange={(v) => setAttendance(v as Attendance)}
+              options={[
+                { value: "yes", label: "Dengan senang hati hadir" },
+                { value: "no", label: "Maaf, belum dapat hadir" },
+              ]}
+            />
           </div>
           <div className={field}>
             <label className={labelText} htmlFor="pax">{"Jumlah tamu"}</label>
-            <select
+            <Select
+              variant="invite"
               className={selectControl}
               id="pax"
               name="pax"
               value={pax}
               disabled={attendance !== "yes"}
-              required={attendance === "yes"}
-              onChange={(e) => setPax(e.target.value)}
-            >
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>{`${n} orang`}</option>
-              ))}
-            </select>
+              onChange={setPax}
+              options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} orang` }))}
+            />
           </div>
         </div>
         <div className={field}>

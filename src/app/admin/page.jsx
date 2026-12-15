@@ -38,7 +38,7 @@ export default async function AdminPage({ searchParams }) {
   const f = readFilters(params);
 
   let content;
-  if (params.tamu) content = <Perjalanan sql={sql} nama={String(params.tamu)} tab={tab} />;
+  if (params.tamu) content = <Perjalanan sql={sql} nama={String(params.tamu)} tab={tab} params={params} />;
   else if (tab === "template-undangan") content = <TabUndangan />;
   else if (tab === "cetak-undangan") content = <TabCetak sql={sql} params={params} />;
   else if (tab === "undangan-terkirim") content = <TabTerkirim sql={sql} f={f} params={params} />;

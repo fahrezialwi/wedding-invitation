@@ -53,7 +53,8 @@ export const calDate = (iso, opt) => {
 
 export const tanggalPendek = (iso) => calDate(iso, { day: "numeric", month: "short" });
 
-export const tanggalPanjang = (iso) => calDate(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+export const tanggalPanjang = (iso) =>
+  calDate(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 // 75 -> "1 mnt 15 dtk"
 export const durasi = (sec) => {
@@ -98,13 +99,23 @@ export function perangkat(ua = "") {
   return app ? `${os} · ${app}` : os;
 }
 
-export const KIND = { tamu: "Tamu", meta: "Pratinjau IG", wa: "Pratinjau WA", server: "Server" };
+// Angka dengan pemisah ribuan format Indonesia: 2970 -> "2.970".
+export const angka = (n) => (Number(n) || 0).toLocaleString("id-ID");
 
-// Lewat mana undangan terdeteksi terkirim.
-export const lewat = (g) =>
-  g.wa_perkiraan
-    ? "WhatsApp (perkiraan)"
-    : [g.lewat_meta && "Instagram", g.lewat_wa && "WhatsApp"].filter(Boolean).join(" & ") || "pemindai link";
+export const KIND = { tamu: "Tamu", meta: "Pratinjau IG", fb: "Pratinjau FB", wa: "Pratinjau WA", server: "Server" };
+// Pratinjau Meta dari Facebook: user agent selain yang selalu dipakai Instagram (sama dengan fetchSent).
+export const kindOf = (v) =>
+  v.kind === "meta" && !/Windows NT|Android 10; K\)|Version\/17\.0 Mobile|Build\//.test(v.user_agent || "")
+    ? "fb"
+    : v.kind;
+
+// Lewat mana undangan terkirim (g.kirim dari fetchSent). Tanpa pratinjau, aplikasi ditentukan dari
+// browser tamu: browser dalam aplikasi Instagram/Facebook, selain itu WhatsApp.
+export const APP_NAMA = { ig: "Instagram", fb: "Facebook", wa: "WhatsApp" };
+export const lewat = (g) => (g.kirim ? APP_NAMA[g.kirim] : "pemindai link");
+// Keterangan tambahan di bawah "via …": link diteruskan penerima ke aplikasi lain.
+export const lewatCatatan = (g) =>
+  [g.diteruskan?.length > 0 && `diteruskan ke ${g.diteruskan.map((a) => APP_NAMA[a]).join(" & ")}`].filter(Boolean);
 
 export const SENT_STATUS = { belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp: "Sudah RSVP" };
 
@@ -112,8 +123,9 @@ export const SENT_STATUS = { belum: "Belum dibuka", dibuka: "Sudah dibuka", rsvp
 Object.assign(SENT_STATUS, {
   pernah: "Pernah dibuka tamu",
   kembali: "Dibuka lebih dari sekali",
-  ig: "Undangan via IG",
-  wa: "Undangan via WA",
+  wa: "Undangan via WhatsApp",
+  ig: "Undangan via Instagram",
+  fb: "Undangan via Facebook",
 });
 
 export const RSVP_STATUS = { hadir: "Hadir", tidak: "Tidak hadir", ucapan: "Ada ucapan" };

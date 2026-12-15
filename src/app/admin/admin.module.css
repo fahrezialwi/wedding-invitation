@@ -1280,3 +1280,185 @@
   padding: 9px 12px;
   font-size: 13px;
 }
+
+/* Baris tabel yang bisa dibuka (rincian per IP di Beranda). */
+.expandButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 0 8px;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid #d8cba4;
+  border-radius: 999px;
+  background: #fffdf4;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: normal;
+  color: #304c35;
+  cursor: pointer;
+  vertical-align: 1px;
+}
+.expandButton:hover,
+.expandButton[aria-expanded="true"] {
+  background: #304c35;
+  border-color: #304c35;
+  color: #fffdf4;
+}
+.expandCaret {
+  display: inline-block;
+  font-size: 10px;
+  transition: transform 0.15s;
+}
+.expandButton[aria-expanded="true"] .expandCaret {
+  transform: rotate(90deg);
+}
+.table tr.rowOpen td {
+  background: #fbf8ee;
+  border-bottom-color: transparent;
+}
+.table tr.detailRow > td {
+  padding: 4px 12px 14px;
+  background: #fbf8ee;
+}
+.detailBox {
+  padding: 4px 0 0 12px;
+  border-left: 3px solid #d8cba4;
+}
+.detailBox .note {
+  margin-top: 0;
+}
+.detailBox .table {
+  background: #fffdf4;
+  border: 1px solid #e6dcc0;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.detailBox .table th {
+  position: static;
+}
+
+/* Tautan kembali di halaman perjalanan tamu. */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 2px 0;
+  color: #6b7b62;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.backLink span {
+  transition: transform 0.15s;
+}
+.backLink:hover {
+  color: #304c35;
+}
+.backLink:hover span {
+  transform: translateX(-3px);
+}
+.filters .ipSelect {
+  max-width: 100%;
+}
+/* RSVP yang dikirim di dalam satu kunjungan (digabung ke kotak kunjungan). */
+.tlRsvpBox {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e6dcc0;
+  color: #304c35;
+}
+.tlQuote {
+  margin: 4px 0 0 54px;
+  line-height: 1.55;
+}
+.statAction {
+  margin-top: 8px;
+}
+
+/* Keterangan dalam tooltip: ikon "i" di samping judul. */
+.infoTip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  vertical-align: -1px;
+  color: #ac9b63;
+  cursor: help;
+  outline: none;
+}
+.infoTip:hover,
+.infoTip:focus-visible {
+  color: #304c35;
+}
+.infoTip:focus-visible {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fffdf4, 0 0 0 4px #ac9b63;
+}
+.infoTipBody {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -10px;
+  z-index: 50;
+  display: block;
+  width: max-content;
+  max-width: min(340px, 78vw);
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #304c35;
+  color: #f7f3e6;
+  font-family: "DM Sans", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  box-shadow: 0 6px 18px rgba(48, 76, 53, 0.25);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-2px);
+  transition: opacity 0.12s, transform 0.12s, visibility 0.12s;
+  pointer-events: none;
+}
+.infoTipBody::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 14px;
+  width: 10px;
+  height: 10px;
+  background: #304c35;
+  transform: rotate(45deg);
+}
+.infoTip:hover .infoTipBody,
+.infoTip:focus .infoTipBody,
+.infoTip:focus-within .infoTipBody {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.infoTipBody b {
+  color: #fff;
+}
+.tipPara {
+  display: block;
+}
+.tipPara + .tipPara {
+  margin-top: 6px;
+}
+.h4 {
+  display: flex;
+  align-items: center;
+  margin: 2px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #304c35;
+}
+/* Kalimat ringkas di atas daftar batang dalam kartu Beranda. */
+.cardLead {
+  margin: -2px 0 10px;
+  font-size: 13px;
+  color: #4a533c;
+}
