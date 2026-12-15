@@ -43,10 +43,7 @@ export default function InfoTip({ children, label = "Keterangan" }) {
   }, [open, place]);
 
   const show = () => setOpen(true);
-  const hide = () => {
-    setOpen(false);
-    setPos(null);
-  };
+  const hide = () => setOpen(false);
 
   return (
     <span
