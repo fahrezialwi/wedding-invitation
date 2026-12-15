@@ -3,7 +3,7 @@ import Link from "next/link";
 import AutoFilter from "@/app/admin/_components/auto-filter";
 import ReminderButton from "@/app/admin/_components/reminder-button";
 import SubmitButton from "@/app/admin/_components/submit-button";
-import { hideSent, keepSent, mergeSent, nameSender, restoreSent } from "@/app/admin/actions";
+import { hideSent, keepSent, mergeSent, nameSender, restoreSent, setSentSender } from "@/app/admin/actions";
 import { SENT_FILTERS, fetchAliases, fetchAutoHidden, fetchSent } from "@/app/admin/_lib/queries";
 import { ModalButton } from "@/app/admin/_components/modal";
 import { PrinterIcon, SlidersIcon } from "@/app/admin/_components/action-icons";
@@ -35,10 +35,10 @@ export async function TabTerkirim({ sql, f, params }) {
     Object.entries(params).filter(([k, v]) => typeof v === "string" && k !== "tamu"),
   )}`;
   const rows = matched.slice((page - 1) * per, page * per);
-  // Daftar device pengirim (per IP) dari semua undangan, untuk diberi nama.
+  // Daftar IP pengirim beserta device yang terlihat di tiap IP, untuk diberi nama per pasangan IP + device.
   const senders = [
     ...pool
-      .filter((g) => g.hp_pengirim && !g.hp_pengirim.milik)
+      .filter((g) => g.hp_pengirim?.ip && !g.hp_pengirim.milik)
       .reduce((m, g) => {
         const h = g.hp_pengirim;
         const cur = m.get(h.ip) || { ...h, jumlah: 0, awal: g.dikirim, akhir: g.dikirim };
@@ -49,6 +49,12 @@ export async function TabTerkirim({ sql, f, params }) {
       }, new Map())
       .values(),
   ].sort((a, b) => b.jumlah - a.jumlah);
+  const senderNames = [
+    ...new Set([
+      ...senders.flatMap((h) => (h.devices || []).map((d) => d.nama)),
+      ...pool.map((g) => g.pengirim_manual),
+    ].filter(Boolean)),
+  ].sort();
   const count = (st) => pool.filter((g) => g.status === st).length;
   // Klik kotak = filter status itu (pencarian tetap); klik lagi = lepas filter.
   const sentHref = (st) => {
@@ -80,7 +86,12 @@ export async function TabTerkirim({ sql, f, params }) {
       </section>
       <AutoFilter className={s.filters}>
         <input type="hidden" name="tab" value="undangan-terkirim" />
-        <input name="q" defaultValue={f.q} placeholder="Cari nama penerima" className={`${s.input} ${s.search}`} />
+        <input
+          name="q"
+          defaultValue={f.q}
+          placeholder="Cari nama penerima, pengirim, atau IP pengirim"
+          className={`${s.input} ${s.search}`}
+        />
         <Select
           name="status"
           defaultValue={SENT_FILTERS.includes(f.status) ? f.status : ""}
@@ -119,20 +130,25 @@ export async function TabTerkirim({ sql, f, params }) {
         </InfoTip>
       </h2>
       <NamesProvider names={pool.map((g) => g.invited_to)}>
+        <datalist id="daftar-pengirim">
+          {senderNames.map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
         <div className={s.tableWrap}>
           <table className={s.table}>
             <thead>
               <tr>
                 <th>Penerima link</th>
-                <th>Dikirim</th>
                 <th>
-                  Device pengirim
+                  Pengirim
                   <InfoTip>
-                    Alamat IP device yang menempel link di WhatsApp saat undangan dikirim (dari pratinjau WhatsApp).
-                    Device yang memakai Wi-Fi yang sama terlihat dengan IP yang sama. Kiriman lewat Instagram/Facebook
-                    tidak menyimpan jejak pengirim karena pratinjaunya dibuat server Meta.
+                    Pemilik device yang menempel link di WhatsApp saat undangan dikirim (dari pratinjau WhatsApp); nama
+                    diatur per device di tabel Pengirim di bawah. Belum diberi nama = IP-nya saja. &ldquo;Tidak
+                    tercatat&rdquo; = kiriman Instagram/Facebook, atau pratinjau WhatsApp tidak masuk.
                   </InfoTip>
                 </th>
+                <th>Dikirim</th>
                 <th>Status</th>
                 <th>Dibuka tamu</th>
                 <th>RSVP</th>
@@ -149,6 +165,40 @@ export async function TabTerkirim({ sql, f, params }) {
                     <div className={s.muted}>?{g.param || "to"}=</div>
                   </td>
                   <td className={s.nowrap}>
+                    {g.hp_pengirim ? (
+                      <>
+                        <div className={s.strong}>
+                          {g.hp_pengirim.milik ? (
+                            <>
+                              {g.hp_pengirim.milik} <span className={s.muted}>(tamu)</span>
+                            </>
+                          ) : (
+                            g.hp_pengirim.nama.join(" / ") || <span className={s.mono}>{g.hp_pengirim.ip}</span>
+                          )}
+                        </div>
+                        <div className={s.muted}>
+                          {[
+                            g.hp_pengirim.nama?.length || g.hp_pengirim.milik ? g.hp_pengirim.ip : "",
+                            g.hp_pengirim.kota,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </div>
+                      </>
+                    ) : (
+                      <span className={s.muted}>
+                        Tidak tercatat
+                        <InfoTip>
+                          {g.kirim === "ig" || g.kirim === "fb"
+                            ? `Dikirim lewat ${g.kirim === "ig" ? "Instagram" : "Facebook"}: pratinjau link dibuat server Meta, bukan oleh HP pengirim, jadi IP pengirim tidak pernah sampai ke situs.`
+                            : g.kirim === "wa"
+                              ? "Pratinjau WhatsApp tidak masuk saat link dikirim (pesan terkirim sebelum pratinjau dimuat, atau pratinjau dimatikan/dihapus), jadi pengirimnya tidak tercatat."
+                              : "Link ini hanya dibuka pemindai link, tanpa pratinjau dari HP pengirim."}
+                        </InfoTip>
+                      </span>
+                    )}
+                  </td>
+                  <td className={s.nowrap}>
                     {g.dikirim ? (
                       <>
                         {waktu(g.dikirim)}
@@ -162,20 +212,6 @@ export async function TabTerkirim({ sql, f, params }) {
                       </>
                     ) : (
                       <span className={s.muted}>Tidak terdeteksi</span>
-                    )}
-                  </td>
-                  <td className={s.nowrap}>
-                    {g.hp_pengirim ? (
-                      <>
-                        {g.hp_pengirim.nama && <div className={s.strong}>{g.hp_pengirim.nama}</div>}
-                        <span className={s.mono}>{g.hp_pengirim.ip}</span>
-                        {g.hp_pengirim.kota && !g.hp_pengirim.nama && (
-                          <div className={s.muted}>{g.hp_pengirim.kota}</div>
-                        )}
-                        {g.hp_pengirim.milik && <div className={s.muted}>Device {g.hp_pengirim.milik}</div>}
-                      </>
-                    ) : (
-                      <span className={s.muted}>—</span>
                     )}
                   </td>
                   <td>
@@ -220,20 +256,39 @@ export async function TabTerkirim({ sql, f, params }) {
                         className={s.iconButton}
                       >
                         <p className={s.modalText}>
-                          Gabungkan ke nama yang benar bila ini salah ketik atau orang yang sama.
+                          Tetapkan pengirim khusus untuk undangan ini. Kosongkan lalu Simpan untuk kembali otomatis dari
+                          IP.
                         </p>
-                        <form action={mergeSent} className={s.tidyRow}>
+                        <form action={setSentSender} className={s.tidyRow}>
                           <input type="hidden" name="nama" value={g.invited_to} />
                           <input type="hidden" name="kembali" value={here} />
-                          <NameCombobox
-                            name="into"
-                            required
-                            exclude={g.invited_to}
-                            placeholder="Gabungkan ke nama…"
+                          <input
+                            name="pengirim"
+                            defaultValue={g.pengirim_manual || ""}
+                            list="daftar-pengirim"
+                            maxLength={40}
+                            placeholder={g.hp_pengirim?.nama?.join(" / ") || g.hp_pengirim?.milik || "Nama pengirim…"}
                             className={s.input}
                           />
-                          <SubmitButton className={s.buttonSmall}>Gabungkan</SubmitButton>
+                          <SubmitButton className={s.buttonSmall}>Simpan</SubmitButton>
                         </form>
+                        <div className={s.modalFoot}>
+                          <p className={s.modalText}>
+                            Gabungkan ke nama yang benar bila ini salah ketik atau orang yang sama.
+                          </p>
+                          <form action={mergeSent} className={s.tidyRow}>
+                            <input type="hidden" name="nama" value={g.invited_to} />
+                            <input type="hidden" name="kembali" value={here} />
+                            <NameCombobox
+                              name="into"
+                              required
+                              exclude={g.invited_to}
+                              placeholder="Gabungkan ke nama…"
+                              className={s.input}
+                            />
+                            <SubmitButton className={s.buttonSmall}>Gabungkan</SubmitButton>
+                          </form>
+                        </div>
                         <form action={hideSent} className={s.modalFoot}>
                           <input type="hidden" name="nama" value={g.invited_to} />
                           <input type="hidden" name="kembali" value={here} />
@@ -253,55 +308,82 @@ export async function TabTerkirim({ sql, f, params }) {
       {senders.length > 0 && (
         <details className={s.tidyList} open>
           <summary>
-            Device pengirim ({senders.length})
+            Pengirim ({senders.length} IP)
             <InfoTip>
-              IP device yang mengirim undangan lewat WhatsApp. Beri nama (mis. &ldquo;HP saya&rdquo;, &ldquo;Laptop
-              Pipit&rdquo;, &ldquo;HP Mama&rdquo;) lalu Simpan; nama tampil di kolom Device pengirim. Beberapa IP boleh
-              diberi nama yang sama (mis. Wi-Fi rumah dan data seluler device yang sama). Kosongkan lalu Simpan untuk
-              menghapus nama.
+              Tiap IP tempat undangan dikirim lewat WhatsApp, beserta device yang pernah membuka undangan dari IP itu.
+              Beri nama pemilik per device di tiap IP (mis. &ldquo;Alwi&rdquo;, &ldquo;Pipit&rdquo;, &ldquo;Mama&rdquo;)
+              lalu Simpan; device yang sama di IP lain diberi nama terpisah. Pratinjau WhatsApp tidak menyebut
+              device-nya, jadi bila di satu IP ada beberapa nama, kolom Pengirim menampilkan semuanya (mis. &ldquo;Alwi
+              / Pipit&rdquo;). Kosongkan lalu Simpan untuk menghapus nama.
             </InfoTip>
           </summary>
           <div className={s.tidyScroll}>
-            <table className={s.table}>
+            <table className={`${s.table} ${s.senderTable}`}>
               <thead>
                 <tr>
-                  <th>Nama device</th>
                   <th>IP</th>
-                  <th>Lokasi</th>
+                  <th>Device</th>
+                  <th>Nama pengirim</th>
                   <th>Undangan dikirim</th>
                   <th>Periode</th>
                 </tr>
               </thead>
-              <tbody>
-                {senders.map((h) => (
-                  <tr key={h.ip}>
-                    <td>
-                      <form action={nameSender} className={s.senderForm}>
-                        <input type="hidden" name="ip" value={h.ip} />
-                        <input type="hidden" name="kembali" value={here} />
-                        <input
-                          name="nama"
-                          defaultValue={h.nama}
-                          maxLength={40}
-                          placeholder="mis. HP saya"
-                          aria-label={`Nama device untuk IP ${h.ip}`}
-                          className={s.input}
-                        />
-                        <SubmitButton className={s.buttonSmall} pendingText="…">
-                          Simpan
-                        </SubmitButton>
-                      </form>
-                    </td>
-                    <td className={s.mono}>{h.ip}</td>
-                    <td>{h.kota || "—"}</td>
-                    <td>{angka(h.jumlah)}</td>
-                    <td className={s.nowrap}>
-                      {waktu(h.awal)}
-                      {waktu(h.awal) !== waktu(h.akhir) && <div className={s.muted}>s.d. {waktu(h.akhir)}</div>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              {senders.map((h) => (
+                <tbody key={h.ip}>
+                  {h.devices.map((d, i) => (
+                    <tr key={d.label}>
+                      {i === 0 && (
+                        <td rowSpan={h.devices.length}>
+                          <span className={s.mono}>{h.ip}</span>
+                          {h.kota && <div className={s.muted}>{h.kota}</div>}
+                        </td>
+                      )}
+                      <td className={s.nowrap}>
+                        {d.label ? (
+                          <>
+                            {d.label}
+                            <div className={s.muted}>dibuka {angka(d.n)}×</div>
+                          </>
+                        ) : (
+                          <span className={s.muted}>
+                            Tidak diketahui
+                            <InfoTip>
+                              Dari IP ini belum pernah ada yang membuka undangan, jadi device-nya tidak terlihat.
+                            </InfoTip>
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <form action={nameSender} className={s.senderForm}>
+                          <input type="hidden" name="ip" value={h.ip} />
+                          <input type="hidden" name="device" value={d.label} />
+                          <input type="hidden" name="kembali" value={here} />
+                          <input
+                            name="nama"
+                            defaultValue={d.nama}
+                            maxLength={40}
+                            placeholder="mis. Alwi"
+                            aria-label={`Nama pengirim untuk ${d.label || "device tidak diketahui"} di IP ${h.ip}`}
+                            className={s.input}
+                          />
+                          <SubmitButton className={s.buttonSmall} pendingText="…">
+                            Simpan
+                          </SubmitButton>
+                        </form>
+                      </td>
+                      {i === 0 && (
+                        <>
+                          <td rowSpan={h.devices.length}>{angka(h.jumlah)}</td>
+                          <td rowSpan={h.devices.length} className={s.nowrap}>
+                            {waktu(h.awal)}
+                            {waktu(h.awal) !== waktu(h.akhir) && <div className={s.muted}>s.d. {waktu(h.akhir)}</div>}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
             </table>
           </div>
         </details>

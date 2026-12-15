@@ -1,5 +1,6 @@
 // Query bersama untuk halaman admin dan ekspor CSV.
 // Kunci penghubung antar tabel: lower(trim(invited_to)).
+import { ringkasDevice } from "@/app/admin/_lib/device";
 
 export const LIMIT = 1000;
 // Baris per halaman bawaan untuk tabel di admin (bisa diganti 10/25/50 lewat ?per=).
@@ -83,6 +84,17 @@ export function fetchAliases(sql) {
   return sql`SELECT k, label, into_k, into_label, created_at FROM sent_alias WHERE NOT keep ORDER BY created_at DESC`;
 }
 
+// Device yang pernah membuka undangan dari IP yang juga mengirim pratinjau WhatsApp (per IP).
+// Pratinjau WhatsApp tidak menyebut device-nya, jadi pengirim = salah satu device di jaringan itu.
+async function fetchDeviceIp(sql) {
+  const rows = await sql`
+    SELECT ip, user_agent, device_model, os_version, count(*)::int AS n
+    FROM visits_asli WHERE ip IN (SELECT ip FROM visit_kinds WHERE kind = 'wa')
+    GROUP BY 1, 2, 3, 4`;
+  const per = rows.reduce((m, r) => m.set(r.ip, [...(m.get(r.ip) || []), r]), new Map());
+  return new Map([...per].map(([ip, list]) => [ip, ringkasDevice(list)]));
+}
+
 // Ketikan setengah jadi yang disembunyikan otomatis (yang belum ditandai tetap tampil / dirapikan manual).
 export function fetchAutoHidden(sql) {
   return sql`
@@ -145,16 +157,29 @@ async function fetchLinkTurunan(sql) {
 }
 
 export async function fetchSent(sql, f) {
-  const [rows, turunan, hp] = await Promise.all([
-    fetchSentRows(sql, f),
+  const [rows, turunan, deviceIp, nama, manualRows] = await Promise.all([
+    fetchSentRows(sql),
     fetchLinkTurunan(sql),
-    sql`SELECT ip, nama FROM sender_hp`,
+    fetchDeviceIp(sql),
+    sql`SELECT ip, device, nama FROM sender_name`,
+    sql`SELECT k, nama FROM sent_sender`,
   ]);
-  turunan.namaHp = new Map(hp.map((h) => [h.ip, h.nama]));
+  // Nama diberikan per pasangan IP + device (device "" = belum ada device terlihat di IP itu).
+  const namaDi = new Map(nama.map((d) => [`${d.ip}|${d.device}`, d.nama]));
+  turunan.manualSender = new Map(manualRows.map((r) => [r.k, r.nama]));
+  // Device di IP pengirim (+ nama yang diberikan); nama pengirim = nama device bernama di IP itu.
+  turunan.hpDari = (ip) => {
+    const terlihat = deviceIp.get(ip) || [];
+    const devices = (terlihat.length ? terlihat : [{ label: "", n: 0 }]).map((d) => ({
+      ...d,
+      nama: namaDi.get(`${ip}|${d.label}`) || "",
+    }));
+    return { devices, nama: [...new Set(devices.map((d) => d.nama).filter(Boolean))] };
+  };
   return sentWithStatus(rows, turunan, f);
 }
 
-function fetchSentRows(sql, f) {
+function fetchSentRows(sql) {
   return sql`
     SELECT k.k AS key, max(k.label) AS invited_to,
            max(k.param) AS param,
@@ -218,7 +243,6 @@ function fetchSentRows(sql, f) {
         WHERE r.invited_to <> ''
       ) x ORDER BY mk, created_at DESC
     ) r ON r.k = k.k
-    WHERE (${f.q} = '' OR k.label ILIKE ${like(f.q)})
     GROUP BY k.k
     ORDER BY coalesce(min(k.created_at) FILTER (WHERE k.kind NOT IN ('tamu', 'rsvp') AND NOT k.fwd), min(k.created_at)) DESC`;
 }
@@ -234,6 +258,21 @@ function sentWithStatus(rows, turunan, f) {
     // Tanpa pratinjau: aplikasi dari browser tamu saat pertama membuka.
     const dariBrowser = g.dikirim ? "" : appDari(g.ua_pertama, g.ref_pertama);
     const kirim = apps[0] || dariBrowser; // kosong = hanya pemindai link
+    const autoHp = turunan.dari.has(g.key)
+      ? g.ip_wa && { ip: g.ip_wa, kota: g.kota_wa, milik: turunan.dari.get(g.key).nama }
+      : kirim === "wa" && g.ip_pengirim
+        ? { ip: g.ip_pengirim, kota: g.kota_pengirim, ...turunan.hpDari(g.ip_pengirim) }
+        : null;
+    const manual = turunan.manualSender?.get(g.key) || "";
+    const hp_pengirim = manual
+      ? {
+          ip: autoHp?.ip || "",
+          kota: autoHp?.kota || "",
+          devices: autoHp?.devices || [],
+          nama: [manual],
+          manual: true,
+        }
+      : autoHp;
     return {
       ...g,
       kirim,
@@ -244,12 +283,10 @@ function sentWithStatus(rows, turunan, f) {
       ],
       // Link ini dibuat tamu lain dari link undangannya / link baru yang dibuat penerima ini.
       dikirim_oleh: turunan.dari.get(g.key) || null,
-      // HP pengirim hanya diketahui untuk kiriman WhatsApp (IG/FB: pratinjau dibuat server Meta).
-      hp_pengirim: turunan.dari.has(g.key)
-        ? g.ip_wa && { ip: g.ip_wa, kota: g.kota_wa, milik: turunan.dari.get(g.key).nama }
-        : kirim === "wa" && g.ip_pengirim
-          ? { ip: g.ip_pengirim, kota: g.kota_pengirim, nama: turunan.namaHp.get(g.ip_pengirim) || "" }
-          : null,
+      pengirim_manual: manual,
+      // HP pengirim hanya diketahui untuk kiriman WhatsApp (IG/FB: pratinjau dibuat server Meta),
+      // kecuali sudah ditetapkan manual per penerima link.
+      hp_pengirim,
       link_baru: turunan.ke.get(g.key) || [],
       lewat_meta: kirim === "ig",
       lewat_fb: kirim === "fb",
@@ -258,6 +295,18 @@ function sentWithStatus(rows, turunan, f) {
       status: g.attendance ? "rsvp" : g.dibuka ? "dibuka" : "belum",
     };
   });
+  const q = (f.q || "").toLowerCase();
+  const matchQuery = (g) => {
+    if (!q) return true;
+    const h = g.hp_pengirim;
+    return (
+      (g.invited_to || "").toLowerCase().includes(q) ||
+      (h?.ip || "").toLowerCase().includes(q) ||
+      (h?.milik || "").toLowerCase().includes(q) ||
+      (g.dikirim_oleh?.nama || "").toLowerCase().includes(q) ||
+      (h?.nama || []).join(" / ").toLowerCase().includes(q)
+    );
+  };
   const match =
     {
       ig: (g) => g.lewat_meta,
@@ -266,5 +315,7 @@ function sentWithStatus(rows, turunan, f) {
       pernah: (g) => g.dibuka > 0,
       kembali: (g) => g.dibuka > 1,
     }[f.status] || ((g) => g.status === f.status);
-  return f.status && SENT_FILTERS.includes(f.status) ? withStatus.filter(match) : withStatus;
+  return withStatus.filter(
+    (g) => matchQuery(g) && (!f.status || !SENT_FILTERS.includes(f.status) || match(g)),
+  );
 }

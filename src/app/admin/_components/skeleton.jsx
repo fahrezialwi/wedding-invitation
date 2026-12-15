@@ -235,7 +235,7 @@ function Terkirim({ p, rows }) {
       />
       <Filters
         p={p}
-        placeholder="Cari nama penerima"
+        placeholder="Cari nama penerima, pengirim, atau IP pengirim"
         select={SENT_STATUS[p.get("status")] || "Semua status"}
         dates={false}
       />
@@ -244,8 +244,8 @@ function Terkirim({ p, rows }) {
         rows={rows}
         cols={[
           ["Penerima link", "70%", true],
+          ["Pengirim", "70%", true],
           ["Dikirim", "85%", true],
-          ["Device pengirim", "70%", true],
           ["Status", "75%"],
           ["Dibuka tamu", "70%", true],
           ["RSVP", "40%"],

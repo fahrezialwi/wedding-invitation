@@ -4,14 +4,42 @@
 
 // Kode model iPhone (dari user agent Instagram/Facebook) ke nama yang dikenal.
 const IPHONE = {
-  "10,1": "8", "10,4": "8", "10,2": "8 Plus", "10,5": "8 Plus", "10,3": "X", "10,6": "X",
-  "11,2": "XS", "11,4": "XS Max", "11,6": "XS Max", "11,8": "XR",
-  "12,1": "11", "12,3": "11 Pro", "12,5": "11 Pro Max", "12,8": "SE (2020)",
-  "13,1": "12 mini", "13,2": "12", "13,3": "12 Pro", "13,4": "12 Pro Max",
-  "14,4": "13 mini", "14,5": "13", "14,2": "13 Pro", "14,3": "13 Pro Max", "14,6": "SE (2022)",
-  "14,7": "14", "14,8": "14 Plus", "15,2": "14 Pro", "15,3": "14 Pro Max",
-  "15,4": "15", "15,5": "15 Plus", "16,1": "15 Pro", "16,2": "15 Pro Max",
-  "17,3": "16", "17,4": "16 Plus", "17,1": "16 Pro", "17,2": "16 Pro Max", "17,5": "16e",
+  "10,1": "8",
+  "10,4": "8",
+  "10,2": "8 Plus",
+  "10,5": "8 Plus",
+  "10,3": "X",
+  "10,6": "X",
+  "11,2": "XS",
+  "11,4": "XS Max",
+  "11,6": "XS Max",
+  "11,8": "XR",
+  "12,1": "11",
+  "12,3": "11 Pro",
+  "12,5": "11 Pro Max",
+  "12,8": "SE (2020)",
+  "13,1": "12 mini",
+  "13,2": "12",
+  "13,3": "12 Pro",
+  "13,4": "12 Pro Max",
+  "14,4": "13 mini",
+  "14,5": "13",
+  "14,2": "13 Pro",
+  "14,3": "13 Pro Max",
+  "14,6": "SE (2022)",
+  "14,7": "14",
+  "14,8": "14 Plus",
+  "15,2": "14 Pro",
+  "15,3": "14 Pro Max",
+  "15,4": "15",
+  "15,5": "15 Plus",
+  "16,1": "15 Pro",
+  "16,2": "15 Pro Max",
+  "17,3": "16",
+  "17,4": "16 Plus",
+  "17,1": "16 Pro",
+  "17,2": "16 Pro Max",
+  "17,5": "16e",
 };
 
 function osVersion(ua, hint) {
@@ -101,4 +129,69 @@ export function browserInfo(ua = "") {
     return { nama, versi: shortVersion(m[1]), catatan };
   }
   return { nama: ua ? "Lainnya" : "—", versi: "", catatan: "" };
+}
+
+// Kode model Android -> merek (kode model sendiri sulit dikenali).
+const MEREK = [
+  [/^SM-/, "Samsung"],
+  [/^(M|2\d{3})\d{3}[A-Z0-9]+$/, "Xiaomi/Redmi"],
+  [/^[IV]2\d{3}/, "vivo"],
+  [/^CPH\d/, "OPPO"],
+  [/^RMX\d/, "realme"],
+  [/^Infinix/i, "Infinix"],
+  [/^TECNO/i, "TECNO"],
+];
+const MODEL_DIKENAL = { "SM-A546E": "Samsung Galaxy A54 5G", "SM-A536E": "Samsung Galaxy A53 5G" };
+const denganMerek = (m) => {
+  if (MODEL_DIKENAL[m]) return MODEL_DIKENAL[m];
+  const merek = MEREK.find(([re]) => re.test(m))?.[1];
+  return merek && !m.toLowerCase().startsWith(merek.toLowerCase()) ? `${merek} ${m}` : m;
+};
+
+// Device ringkas (tanpa layar) untuk mengenali HP/komputer, mis. "iPhone 14 · iOS 27.0".
+function ringkas(v) {
+  const ua = v.user_agent || "";
+  const os = osVersion(ua, v.os_version);
+  const m = model(ua, v.device_model);
+  const jenis = /iPad/.test(ua)
+    ? "iPad"
+    : /iPhone/.test(ua)
+      ? "iPhone"
+      : /Android/.test(ua)
+        ? "Android"
+        : /Windows/.test(ua)
+          ? "PC Windows"
+          : /Mac OS X/.test(ua)
+            ? "Mac"
+            : "Lainnya";
+  const nama = m && m !== jenis ? denganMerek(m) : jenis === "Android" ? "HP Android" : jenis;
+  const osSpesifik = /\d/.test(os) ? os : "";
+  const tampil =
+    jenis.startsWith("PC") || jenis === "Mac" ? os || jenis : [nama, osSpesifik].filter(Boolean).join(" · ");
+  return { jenis, os: osSpesifik, spesifik: Boolean(m && m !== jenis), label: tampil };
+}
+
+// Daftar device dari kunjungan (sudah dikelompokkan per user agent), dirapikan:
+// entri umum (tanpa model/versi) digabung ke satu-satunya entri spesifik yang cocok.
+export function ringkasDevice(rows) {
+  const per = new Map();
+  for (const v of rows) {
+    const r = ringkas(v);
+    const cur = per.get(r.label) || { ...r, n: 0 };
+    cur.n += Number(v.n) || 1;
+    // Entri dengan model diketahui lebih spesifik dari entri tanpa model.
+    cur.spesifik ||= r.spesifik;
+    per.set(r.label, cur);
+  }
+  const list = [...per.values()];
+  for (const g of list.filter((x) => !x.spesifik || !x.os)) {
+    const cocok = list.filter(
+      (x) => x !== g && x.jenis === g.jenis && (x.spesifik || x.os) && (!g.os || x.os === g.os) && x.n > 0,
+    );
+    if (cocok.length === 1 && (cocok[0].spesifik || !g.os)) {
+      cocok[0].n += g.n;
+      g.n = 0;
+    }
+  }
+  return list.filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
 }

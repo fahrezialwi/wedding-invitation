@@ -1463,7 +1463,7 @@
   font-size: 13px;
   color: #4a533c;
 }
-/* Form nama device pengirim (satu baris: kotak isian + Simpan). */
+/* Form nama pengirim (satu baris: kotak isian + Simpan). */
 .senderForm {
   display: flex;
   align-items: center;
@@ -1476,4 +1476,11 @@
   min-height: 0;
   padding: 6px 9px;
   font-size: 13px;
+}
+/* Tabel Pengirim: satu kelompok baris per IP (sel IP & jumlah digabung), garis tebal antar-IP. */
+.senderTable td {
+  vertical-align: top;
+}
+.senderTable tbody + tbody {
+  border-top: 2px solid #e3e0cf;
 }

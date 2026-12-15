@@ -208,10 +208,21 @@ await sql`
 // keep = tetap tampilkan nama yang sebenarnya akan disembunyikan otomatis (ketikan setengah jadi).
 await sql`ALTER TABLE sent_alias ADD COLUMN IF NOT EXISTS keep boolean NOT NULL DEFAULT false`;
 
-// Nama HP pengirim undangan (diisi di Undangan Terkirim): IP pratinjau WhatsApp -> nama, mis. "HP saya".
+// Nama pengirim undangan per pasangan IP + device (diisi di Undangan Terkirim),
+// mis. 103.136.57.139 + "iPhone · iOS 18.7" -> "Pipit". device "" = device di IP itu tidak diketahui.
 await sql`
-  CREATE TABLE IF NOT EXISTS sender_hp (
-    ip          text        PRIMARY KEY,
+  CREATE TABLE IF NOT EXISTS sender_name (
+    ip          text        NOT NULL,
+    device      text        NOT NULL DEFAULT '',
+    nama        text        NOT NULL,
+    updated_at  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (ip, device)
+  )`;
+
+// Pengirim manual per penerima link (menggantikan tebakan dari IP saat satu IP dipakai bersama).
+await sql`
+  CREATE TABLE IF NOT EXISTS sent_sender (
+    k           text        PRIMARY KEY,
     nama        text        NOT NULL,
     updated_at  timestamptz NOT NULL DEFAULT now()
   )`;

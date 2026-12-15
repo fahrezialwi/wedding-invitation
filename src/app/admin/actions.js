@@ -156,16 +156,32 @@ export async function restoreSent(formData) {
   redirect(backTo(formData));
 }
 
-// Beri nama device pengirim (per IP); nama kosong = hapus nama.
+// Beri nama pengirim per pasangan IP + device (device kosong = device di IP itu tidak diketahui);
+// nama kosong = hapus nama.
 export async function nameSender(formData) {
   const sql = await guard();
   const ip = clean(formData.get("ip"), 64);
+  const device = clean(formData.get("device"), 120);
   const nama = clean(formData.get("nama"), 40);
   if (ip && nama)
     await sql`
-      INSERT INTO sender_hp (ip, nama) VALUES (${ip}, ${nama})
-      ON CONFLICT (ip) DO UPDATE SET nama = EXCLUDED.nama, updated_at = now()`;
-  else if (ip) await sql`DELETE FROM sender_hp WHERE ip = ${ip}`;
+      INSERT INTO sender_name (ip, device, nama) VALUES (${ip}, ${device}, ${nama})
+      ON CONFLICT (ip, device) DO UPDATE SET nama = EXCLUDED.nama, updated_at = now()`;
+  else if (ip) await sql`DELETE FROM sender_name WHERE ip = ${ip} AND device = ${device}`;
+  redirect(backTo(formData));
+}
+
+// Tetapkan pengirim manual untuk satu penerima link (menggantikan tebakan dari IP);
+// pengirim kosong = kembali otomatis dari IP.
+export async function setSentSender(formData) {
+  const sql = await guard();
+  const k = keyOf(formData.get("nama"));
+  const pengirim = clean(formData.get("pengirim"), 40);
+  if (k && pengirim)
+    await sql`
+      INSERT INTO sent_sender (k, nama) VALUES (${k}, ${pengirim})
+      ON CONFLICT (k) DO UPDATE SET nama = EXCLUDED.nama, updated_at = now()`;
+  else if (k) await sql`DELETE FROM sent_sender WHERE k = ${k}`;
   redirect(backTo(formData));
 }
 
