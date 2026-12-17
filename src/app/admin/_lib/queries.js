@@ -86,14 +86,21 @@ export function fetchAliases(sql) {
 
 // Device yang pernah membuka undangan dari IP yang juga mengirim pratinjau WhatsApp (per IP).
 // Pratinjau WhatsApp tidak menyebut device-nya, jadi pengirim = salah satu device di jaringan itu.
+// Juga dikembalikan tiap kunjungannya (per IP) untuk menebak device pengirim dari waktu kirim.
 async function fetchDeviceIp(sql) {
   const rows = await sql`
-    SELECT ip, user_agent, device_model, os_version, count(*)::int AS n
-    FROM visits_asli WHERE ip IN (SELECT ip FROM visit_kinds WHERE kind = 'wa')
-    GROUP BY 1, 2, 3, 4`;
-  const per = rows.reduce((m, r) => m.set(r.ip, [...(m.get(r.ip) || []), r]), new Map());
-  return new Map([...per].map(([ip, list]) => [ip, ringkasDevice(list)]));
+    SELECT ip, created_at, user_agent, device_model, os_version
+    FROM visits_asli WHERE ip IN (SELECT ip FROM visit_kinds WHERE kind = 'wa')`;
+  const per = rows.reduce((m, r) => m.set(r.ip, [...(m.get(r.ip) || []), { ...r, n: 1 }]), new Map());
+  return {
+    ringkas: new Map([...per].map(([ip, list]) => [ip, ringkasDevice(list)])),
+    kunjungan: per,
+  };
 }
+
+// Selisih waktu kirim dan kunjungan device di IP yang sama agar device itu dianggap pengirimnya
+// (pengirim biasanya membuka undangannya sendiri sekitar waktu mengirim untuk mengecek).
+const DEKAT_KIRIM_MS = 10 * 60 * 1000;
 
 // Ketikan setengah jadi yang disembunyikan otomatis (yang belum ditandai tetap tampil / dirapikan manual).
 export function fetchAutoHidden(sql) {
@@ -167,14 +174,30 @@ export async function fetchSent(sql, f) {
   // Nama diberikan per pasangan IP + device (device "" = belum ada device terlihat di IP itu).
   const namaDi = new Map(nama.map((d) => [`${d.ip}|${d.device}`, d.nama]));
   turunan.manualSender = new Map(manualRows.map((r) => [r.k, r.nama]));
-  // Device di IP pengirim (+ nama yang diberikan); nama pengirim = nama device bernama di IP itu.
-  turunan.hpDari = (ip) => {
-    const terlihat = deviceIp.get(ip) || [];
+  // Device di IP pengirim (+ nama yang diberikan). Bila tepat satu device dari IP itu membuka undangan
+  // dalam ±10 menit dari waktu kirim, device itulah pengirimnya; selain itu semua nama di IP itu.
+  turunan.hpDari = (ip, waktu) => {
+    const terlihat = deviceIp.ringkas.get(ip) || [];
     const devices = (terlihat.length ? terlihat : [{ label: "", n: 0 }]).map((d) => ({
       ...d,
       nama: namaDi.get(`${ip}|${d.label}`) || "",
     }));
-    return { devices, nama: [...new Set(devices.map((d) => d.nama).filter(Boolean))] };
+    const t = new Date(waktu).getTime();
+    const dekat = ringkasDevice(
+      (deviceIp.kunjungan.get(ip) || []).filter(
+        (v) => Math.abs(new Date(v.created_at).getTime() - t) <= DEKAT_KIRIM_MS,
+      ),
+    );
+    const tebakan = dekat.length === 1 ? devices.find((d) => d.label === dekat[0].label) : null;
+    if (tebakan)
+      return { devices, nama: tebakan.nama ? [tebakan.nama] : [], perangkat: [tebakan.label], dariWaktu: true };
+    const bernama = devices.filter((d) => d.nama && d.label);
+    return {
+      devices,
+      nama: [...new Set(devices.map((d) => d.nama).filter(Boolean))],
+      // Device bernama di IP ini (keterangan di bawah nama pengirim).
+      perangkat: bernama.map((d) => d.label),
+    };
   };
   return sentWithStatus(rows, turunan, f);
 }
@@ -261,7 +284,7 @@ function sentWithStatus(rows, turunan, f) {
     const autoHp = turunan.dari.has(g.key)
       ? g.ip_wa && { ip: g.ip_wa, kota: g.kota_wa, milik: turunan.dari.get(g.key).nama }
       : kirim === "wa" && g.ip_pengirim
-        ? { ip: g.ip_pengirim, kota: g.kota_pengirim, ...turunan.hpDari(g.ip_pengirim) }
+        ? { ip: g.ip_pengirim, kota: g.kota_pengirim, ...turunan.hpDari(g.ip_pengirim, g.dikirim) }
         : null;
     const manual = turunan.manualSender?.get(g.key) || "";
     const hp_pengirim = manual
@@ -270,6 +293,7 @@ function sentWithStatus(rows, turunan, f) {
           kota: autoHp?.kota || "",
           devices: autoHp?.devices || [],
           nama: [manual],
+          perangkat: (autoHp?.devices || []).filter((d) => d.nama === manual && d.label).map((d) => d.label),
           manual: true,
         }
       : autoHp;
@@ -315,9 +339,7 @@ function sentWithStatus(rows, turunan, f) {
       pernah: (g) => g.dibuka > 0,
       kembali: (g) => g.dibuka > 1,
     }[f.status] || ((g) => g.status === f.status);
-  return withStatus.filter(
-    (g) => matchQuery(g) && (!f.status || !SENT_FILTERS.includes(f.status) || match(g)),
-  );
+  return withStatus.filter((g) => matchQuery(g) && (!f.status || !SENT_FILTERS.includes(f.status) || match(g)));
 }
 
 // Rincian per alamat IP untuk penerima di halaman ini (satu IP ≈ satu orang/jaringan).

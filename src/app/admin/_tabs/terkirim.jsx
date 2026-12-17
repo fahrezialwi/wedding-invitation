@@ -66,10 +66,11 @@ export async function TabTerkirim({ sql, f, params }) {
       .values(),
   ].sort((a, b) => b.jumlah - a.jumlah);
   const senderNames = [
-    ...new Set([
-      ...senders.flatMap((h) => (h.devices || []).map((d) => d.nama)),
-      ...pool.map((g) => g.pengirim_manual),
-    ].filter(Boolean)),
+    ...new Set(
+      [...senders.flatMap((h) => (h.devices || []).map((d) => d.nama)), ...pool.map((g) => g.pengirim_manual)].filter(
+        Boolean,
+      ),
+    ),
   ].sort();
   const count = (st) => pool.filter((g) => g.status === st).length;
   // Klik kotak = filter status itu (pencarian tetap); klik lagi = lepas filter.
@@ -160,8 +161,11 @@ export async function TabTerkirim({ sql, f, params }) {
                   Pengirim
                   <InfoTip>
                     Pemilik device yang menempel link di WhatsApp saat undangan dikirim (dari pratinjau WhatsApp); nama
-                    diatur per device di tabel Pengirim di bawah. Belum diberi nama = IP-nya saja. &ldquo;Tidak
-                    tercatat&rdquo; = kiriman Instagram/Facebook, atau pratinjau WhatsApp tidak masuk.
+                    diatur per device di tabel Pengirim di bawah. Pratinjau WhatsApp tidak menyebut device-nya, jadi
+                    bila tepat satu device dari IP yang sama membuka undangan dalam ±10 menit dari waktu kirim, device
+                    itu dianggap pengirimnya; selain itu tampil semua nama di IP itu (mis. &ldquo;Alwi / Mama&rdquo;).
+                    Belum diberi nama = IP-nya saja. &ldquo;Tidak tercatat&rdquo; = kiriman Instagram/Facebook, atau
+                    pratinjau WhatsApp tidak masuk.
                   </InfoTip>
                 </th>
                 <th>Dikirim</th>

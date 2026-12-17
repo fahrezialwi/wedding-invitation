@@ -176,23 +176,48 @@ await sql`
     SELECT 1 FROM visit_kinds v WHERE v.session_id = e.session_id AND v.kind <> 'tamu')`;
 // Ketikan setengah jadi: WhatsApp membuat pratinjau link sambil nama diketik ("B", "Ba", "Bapak E", ...).
 // Nama dianggap ketikan setengah jadi bila: hanya punya pratinjau WhatsApp, tidak pernah dibuka tamu,
-// tidak ada RSVP-nya, dan merupakan awalan nama lain yang tercatat dalam 10 menit yang sama.
+// tidak ada RSVP-nya, dan salah satu dari:
+//   1. awalan nama lain yang tercatat dalam 10 menit (dibandingkan per pratinjau, jadi ketikan saat
+//      menghapus nama lama, mis. "Fikri da" dari "Fikri dan Keluarga", juga tertangkap);
+//   2. diikuti pratinjau lain dari IP yang sama dalam 30 detik dengan 4 huruf awal yang sama
+//      (nama diedit di tengah, mis. "Barnabas Tambun" -> "Barnabas JaTambun" -> "Barnabas Jamot Tambun",
+//      atau "Wahyu dan" -> "Wahyu Wicaksana"), atau dalam 5 detik dengan huruf awal yang sama (salah ketik
+//      cepat, mis. "Fkri" -> "Fikri"); pratinjau hapus mundur sesudahnya tidak dihitung.
 await sql`
   CREATE OR REPLACE VIEW sent_auto_hidden AS
-  WITH g AS (
-    SELECT lower(trim(invited_to)) AS k, max(invited_to) AS label, min(created_at) AS t,
-           bool_and(kind = 'wa') AS only_wa
-    FROM visit_kinds WHERE invited_to <> '' GROUP BY 1
+  WITH v AS (
+    SELECT lower(trim(invited_to)) AS k, invited_to AS label, created_at AS t, ip, kind
+    FROM visit_kinds WHERE invited_to <> ''
+  ),
+  g AS (
+    SELECT k, max(label) AS label, min(t) AS t, bool_and(kind = 'wa') AS only_wa FROM v GROUP BY k
+  ),
+  c AS (
+    SELECT a.k, b.k AS bk, b.label AS blabel, 1 AS prio
+    FROM v a JOIN v b ON b.k <> a.k AND left(b.k, length(a.k)) = a.k
+      AND abs(extract(epoch FROM b.t - a.t)) < 600
+    WHERE a.kind = 'wa'
+    UNION ALL
+    SELECT a.k, b.k, b.label, 2
+    FROM v a JOIN v b ON b.k <> a.k AND b.kind = 'wa' AND b.ip = a.ip
+      AND b.t > a.t AND b.t - a.t < interval '30 seconds'
+      AND left(b.k, 1) = left(a.k, 1)
+      AND ((length(a.k) >= 4 AND left(b.k, 4) = left(a.k, 4)) OR b.t - a.t < interval '5 seconds')
+      -- Bukan hapus mundur sesudah nama selesai (mis. "Zulkipli" -> "Zulkipl"): itu bukan edit nama.
+      AND left(a.k, length(b.k)) <> b.k
+    WHERE a.kind = 'wa'
+  ),
+  h AS (
+    SELECT g.* FROM g
+    WHERE g.only_wa
+      AND EXISTS (SELECT 1 FROM c WHERE c.k = g.k)
+      AND NOT EXISTS (SELECT 1 FROM rsvp r WHERE r.invited_to <> '' AND lower(trim(r.invited_to)) = g.k)
   )
-  SELECT a.k, a.label, a.t,
-    (SELECT b.label FROM g b
-      WHERE b.k <> a.k AND left(b.k, length(a.k)) = a.k AND abs(extract(epoch FROM b.t - a.t)) < 600
-      ORDER BY length(b.k) DESC LIMIT 1) AS lengkap
-  FROM g a
-  WHERE a.only_wa
-    AND NOT EXISTS (SELECT 1 FROM rsvp r WHERE r.invited_to <> '' AND lower(trim(r.invited_to)) = a.k)
-    AND EXISTS (SELECT 1 FROM g b
-      WHERE b.k <> a.k AND left(b.k, length(a.k)) = a.k AND abs(extract(epoch FROM b.t - a.t)) < 600)`;
+  SELECT h.k, h.label, h.t,
+    -- Nama lengkap yang dimaksud: utamakan yang tidak ikut tersembunyi, lalu awalan, lalu terpanjang.
+    (SELECT c.blabel FROM c WHERE c.k = h.k
+      ORDER BY (c.bk IN (SELECT k FROM h)), c.prio, length(c.bk) DESC LIMIT 1) AS lengkap
+  FROM h`;
 await sql`CREATE INDEX IF NOT EXISTS clicks_session_idx ON clicks (session_id)`;
 await sql`CREATE INDEX IF NOT EXISTS events_session_idx ON events (session_id)`;
 await sql`CREATE INDEX IF NOT EXISTS visits_session_idx ON visits (session_id)`;
