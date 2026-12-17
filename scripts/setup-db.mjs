@@ -13,7 +13,7 @@ await sql`
     name        text        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
     attendance  text        NOT NULL CHECK (attendance IN ('yes', 'no')),
     pax         smallint    NOT NULL DEFAULT 0 CHECK (pax BETWEEN 0 AND 5),
-    message     text        NOT NULL DEFAULT '' CHECK (char_length(message) <= 500),
+    message     text        NOT NULL DEFAULT '' CHECK (char_length(message) <= 1000),
     is_nasution boolean     NOT NULL DEFAULT false,
     ip_hash     text,
     created_at  timestamptz NOT NULL DEFAULT now()
@@ -26,6 +26,9 @@ await sql`CREATE INDEX IF NOT EXISTS rsvp_created_at_idx ON rsvp (created_at DES
 // Ubah jawaban: saat RSVP dikirim, browser tamu menerima kunci rahasia acak; hanya sidik
 // jarinya (edit_token_hash) yang disimpan. Kiriman berikutnya dari browser itu mengubah
 // jawaban lama (bukan menambah baru). Isi sebelumnya disimpan di rsvp_history.
+// Batas ucapan dinaikkan dari 500 ke 1000 karakter (untuk database yang sudah ada).
+await sql`ALTER TABLE rsvp DROP CONSTRAINT IF EXISTS rsvp_message_check`;
+await sql`ALTER TABLE rsvp ADD CONSTRAINT rsvp_message_check CHECK (char_length(message) <= 1000)`;
 await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS edit_count integer NOT NULL DEFAULT 0`;
 await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS updated_at timestamptz`;
 await sql`ALTER TABLE rsvp ADD COLUMN IF NOT EXISTS edit_token_hash text`;

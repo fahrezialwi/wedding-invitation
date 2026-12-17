@@ -189,7 +189,7 @@ export function EditForm({ r, kurang, penerima }) {
       </div>
       <label className={s.label}>
         Ucapan
-        <textarea className={s.input} name="message" defaultValue={r.message} maxLength={500} rows={4} />
+        <textarea className={s.input} name="message" defaultValue={r.message} maxLength={1000} rows={4} />
       </label>
       <div className={s.actions}>
         <SubmitButton className={s.buttonSmall} pendingText="Menyimpan…">

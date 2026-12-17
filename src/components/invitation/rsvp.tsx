@@ -184,7 +184,7 @@ function WishList({ data }: { data: ReturnType<typeof useWishes> }) {
             <article className="border-0 border-b border-solid border-[#dce5d4] py-[15px]" key={w.created_at + w.name}>
               <h4 className="m-0 mb-[5px] font-body text-[12px] font-semibold wrap-anywhere">{w.name.slice(0, 100)}</h4>
               {w.message.trim() ? (
-                <p className={wishText}>{w.message.slice(0, 500)}</p>
+                <p className={wishText}>{w.message.slice(0, 1000)}</p>
               ) : (
                 <p className={cn(wishText, "italic opacity-85")}>
                   {w.attendance === "yes" ? "Akan hadir" : w.attendance === "no" ? "Berhalangan hadir" : "Telah mengonfirmasi"}
@@ -314,7 +314,7 @@ export function Rsvp() {
     const i = suggestionIndex(now);
     const base = i < 0 ? now : now.slice(0, now.length - WISH_SUGGESTIONS[i].length).trimEnd();
     const text = WISH_SUGGESTIONS[(i + 1) % WISH_SUGGESTIONS.length];
-    setMessage((base ? `${base} ${text}` : text).slice(0, 500));
+    setMessage((base ? `${base} ${text}` : text).slice(0, 1000));
     clearWarn("wish-message");
     messageRef.current?.focus();
   };
@@ -482,7 +482,7 @@ export function Rsvp() {
               className={cn(control, "peer min-h-24 pr-[42px]")}
               id="wish-message"
               name="message"
-              maxLength={500}
+              maxLength={1000}
               required
               placeholder="Tuliskan doa dan harapan Anda…"
               ref={messageRef}
@@ -507,7 +507,7 @@ export function Rsvp() {
             </button>
             <div className="mt-0.5 shrink-0 font-body text-[9px] text-[#73816b]">
               <span id="message-count">{message.length}</span>
-              {"/500"}
+              {"/1000"}
             </div>
           </div>
         </div>

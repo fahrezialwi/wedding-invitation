@@ -115,7 +115,7 @@ export async function POST(request) {
   const attendance = body.attendance === "yes" ? "yes" : body.attendance === "no" ? "no" : "";
   // Ucapan wajib diisi; boleh berisi baris baru, hanya dirapikan ujungnya.
   const message =
-    typeof body.message === "string" ? body.message.trim().slice(0, 500) : "";
+    typeof body.message === "string" ? body.message.trim().slice(0, 1000) : "";
   const pax =
     attendance === "yes" ? Math.min(5, Math.max(1, Number.parseInt(body.pax, 10) || 1)) : 0;
   const isNasution = body.isNasution === true;

@@ -71,7 +71,7 @@ export async function updateRsvp(formData) {
   const pax = attendance === "yes" ? Math.min(5, Math.max(1, Number.parseInt(formData.get("pax"), 10) || 1)) : 0;
   const message = String(formData.get("message") ?? "")
     .trim()
-    .slice(0, 500);
+    .slice(0, 1000);
   // Nama di link undangan yang dipakai tamu (untuk menghubungkan RSVP ke daftar Undangan Terkirim).
   const invitedTo = clean(formData.get("invited_to"), 100);
   if (!id || !name) redirect(`/admin?tab=rsvp-ucapan&edit=${id || ""}&pesan=kurang#edit`);
